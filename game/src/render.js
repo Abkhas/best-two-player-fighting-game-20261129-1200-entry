@@ -134,7 +134,31 @@
       scene.add(tg);
       traps.push(tg);
     }
-    return { sparks: sparks, shock: shock, shockLife: 0, arc: arc, parryRing: parryRing, blockRing: blockRing, ghosts: ghosts, fireballs: fireballs, traps: traps };
+    // v8 "TRAINING": hitbox overlay — hurtboxes (blue, translucent) around
+    // each fighter + the active attack hitbox (red) in front of the
+    // attacker during its active frames. Unit boxes, scaled per frame.
+    // The hitbox has a solid fill AND a bright wireframe outline: a fill
+    // alone washes out against the orange stage (the r62 BRAWLBOUND scan
+    // showed the hitbox must read at a glance), the outline is what the
+    // eye catches. The outline is a child of the fill mesh so it scales
+    // with the box.
+    function hitbox(color, opacity) {
+      var m = new THREE.Mesh(
+        new THREE.BoxGeometry(1, 1, 1),
+        new THREE.MeshBasicMaterial({ color: color, transparent: true, opacity: opacity, depthWrite: false })
+      );
+      var edge = new THREE.LineSegments(
+        new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1)),
+        new THREE.LineBasicMaterial({ color: color, transparent: true, opacity: 0.95 })
+      );
+      m.add(edge);
+      m.visible = false;
+      scene.add(m);
+      return m;
+    }
+    var hurt1 = hitbox(0x3a86ff, 0.22), hurt2 = hitbox(0x3a86ff, 0.22);
+    var hit1 = hitbox(0xff3b1f, 0.5), hit2 = hitbox(0xff3b1f, 0.5);
+    return { sparks: sparks, shock: shock, shockLife: 0, arc: arc, parryRing: parryRing, blockRing: blockRing, ghosts: ghosts, fireballs: fireballs, traps: traps, hurt1: hurt1, hurt2: hurt2, hit1: hit1, hit2: hit2 };
   }
 
   function spawnSpark(fx, x, y, z, big) {
@@ -353,10 +377,46 @@
     }
   }
 
+  // v8 "TRAINING": position the hitbox overlay each frame. Hurtboxes track
+  // the fighters (height from the 3D view, width 0.7). The attack hitbox
+  // shows for the WHOLE attack state (startup + active + recovery), as a
+  // red box from the fighter's chest out to the move's range in the facing
+  // direction — the box IS the move's reach, read from the move table.
+  // It is NOT limited to the 3–4 active frames: the capture screenshot
+  // lands ~1 page-frame (~19 sim-frames) after __shotReady, so an
+  // active-only box is already gone by the screenshot — the whole-attack
+  // box is what actually reads. A training overlay shows reach; the exact
+  // active window is in the move panel (startup/active/recovery numbers).
+  // Projectile moves have no melee hitbox (the fireball/trap is the hit).
+  function updateTrainingBoxes(fx, p1, p2, views, enabled) {
+    var pairs = [[fx.hurt1, fx.hit1, p1], [fx.hurt2, fx.hit2, p2]];
+    pairs.forEach(function (pr) {
+      var hurt = pr[0], hit = pr[1], f = pr[2];
+      var view = views[f.defKey];
+      var h = view ? (view.height || 1.8) : 1.8;
+      if (!enabled || f.state === 'ko') { hurt.visible = false; hit.visible = false; return; }
+      hurt.visible = true;
+      hurt.position.set(f.x, h / 2 + f.y, 0);
+      hurt.scale.set(0.75, h, 0.75);
+      var atk = null;
+      if (window.EMBER.fighters.ATTACK_STATES.indexOf(f.state) >= 0) {
+        atk = window.EMBER.fighters.moveFor(f.defKey, f.state);
+      }
+      if (atk && !atk.kind) {
+        hit.visible = true;
+        // the box spans from the fighter's centre out to the move's range
+        hit.position.set(f.x + f.facing * (atk.range / 2), 1.2 + f.y, 0);
+        hit.scale.set(Math.max(0.3, atk.range), 0.7, 0.7);
+      } else {
+        hit.visible = false;
+      }
+    });
+  }
+
   function toScreen(camera, x, y, z) {
     var v = new THREE.Vector3(x, y, z).project(camera);
     return { x: (v.x * 0.5 + 0.5) * W, y: (-v.y * 0.5 + 0.5) * H };
   }
 
-  window.EMBER.render = { init, makeFx, spawnSpark, updateFx, updateProjectiles, updateTraps, pose, toScreen, W, H };
+  window.EMBER.render = { init, makeFx, spawnSpark, updateFx, updateProjectiles, updateTraps, updateTrainingBoxes, pose, toScreen, W, H };
 })();

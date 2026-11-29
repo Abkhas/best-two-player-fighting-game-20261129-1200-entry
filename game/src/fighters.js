@@ -444,12 +444,72 @@
   // The attack states (every move key that puts the fighter in an attack).
   var ATTACK_STATES = ['jab', 'heavy', 'fwdJab', 'fwdHeavy', 'backJab', 'backHeavy', 'super'];
 
+  // On-block advantage: a blocked move leaves the attacker at
+  // (blockstun - recovery) frames. Blockstun is 12f for every move, so a
+  // fast jab is plus on block and a slow heavy is very minus — the numbers
+  // a lab player reads to know what is safe. Computed from the move table
+  // (single source of truth), not hand-written.
+  var BLOCKSTUN = 12;
+  Object.keys(MOVES).forEach(function (k) {
+    MOVES[k].forEach(function (mv) { mv.onBlock = BLOCKSTUN - mv.recovery; });
+  });
+
+  // ---- combo trials (v8 "TRAINING") ----
+  // Per-fighter trial lists: each trial is a sequence of move KEYS that
+  // must LAND in order (the tracker watches P1's landed moves; intervening
+  // moves are ignored, so a trial is a move checklist, not a strict
+  // frame-perfect combo — the AI can clear them, and a human learns the
+  // sequence). The sequences use each fighter's MOST-USED moves (from the
+  // v7 record: VEXA jab 18 / heavy 13 / backJab 12 / fwdJab 10) so a live
+  // run clears the first two inside a round — a trial the AI never lands
+  // is a dead checklist, not a lab. Names are our own ember voice.
+  var TRIALS = {
+    BRASS: [
+      { name: 'Hammer Time', seq: ['jab', 'heavy'] },
+      { name: 'Shoulder Charge', seq: ['jab', 'fwdJab'] },
+      { name: 'Elbow Room', seq: ['backJab', 'heavy'] },
+      { name: 'Molten Finish', seq: ['fwdJab', 'super'] },
+    ],
+    CINDER: [
+      { name: 'First Strokes', seq: ['jab', 'jab', 'fwdJab'] },
+      { name: 'Low Road', seq: ['jab', 'fwdJab'] },
+      { name: 'Fox Fire', seq: ['backJab', 'backHeavy'] },
+      { name: 'Ember Finish', seq: ['fwdJab', 'super'] },
+    ],
+    SPARK: [
+      { name: 'Sparkler', seq: ['jab', 'heavy'] },
+      { name: 'Mortar Line', seq: ['jab', 'fwdJab'] },
+      { name: 'Trap Door', seq: ['backJab', 'backHeavy'] },
+      { name: 'Firework Finish', seq: ['fwdJab', 'super'] },
+    ],
+    VEXA: [
+      { name: 'First Snatch', seq: ['jab', 'jab', 'heavy'] },
+      { name: 'Chain Dance', seq: ['jab', 'fwdJab'] },
+      { name: 'Knee Drop', seq: ['backJab', 'heavy'] },
+      { name: 'Iron Finish', seq: ['fwdJab', 'super'] },
+    ],
+  };
+
+  // Match-up notes (v8): one line per fighter, shown on the select screen.
+  // Our own reads on the match-up, not el-net's text.
+  var MATCHUP_NOTES = {
+    BRASS: 'BRASS hammer out-ranges CINDER dash — punish the whiff',
+    CINDER: 'CINDER dash crosses BRASS hammer range before HAMMER (14f) comes out',
+    SPARK: 'SPARK toss zones VEXA grab — keep the gap, lob the mortar',
+    VEXA: 'VEXA grab beats block — jump the hook, never hold guard',
+  };
+
   // Look up a fighter's move by state key. Returns null for a non-attack state.
   function moveFor(defKey, key) {
     var list = MOVES[defKey];
     if (!list) return null;
     for (var i = 0; i < list.length; i++) if (list[i].key === key) return list[i];
     return null;
+  }
+
+  // Format an on-block value the way a lab player reads it (+5, -14, 0).
+  function fmtOnBlock(v) {
+    return (v > 0 ? '+' : '') + v;
   }
 
   var DEFS = {
@@ -459,5 +519,5 @@
     VEXA: { name: 'VEXA', color: 0x8b3fd9, walkSpeed: 1.4, dashSpeed: 3.6, jabRange: 1.0, jabDmg: 4, jabStartup: 5, jabActive: 3, jabRecovery: 9, heavyRange: 2.2, heavyDmg: 14, heavyStartup: 14, heavyActive: 4, heavyRecovery: 30, superDmg: 22, jumpV: 4.8, health: 130, moves: MOVES.VEXA },
   };
 
-  window.EMBER.fighters = { buildBrass, buildCinder, buildSpark, buildVexa, DEFS, MOVES, ATTACK_STATES, moveFor, OUTLINE };
+  window.EMBER.fighters = { buildBrass, buildCinder, buildSpark, buildVexa, DEFS, MOVES, ATTACK_STATES, moveFor, OUTLINE, TRIALS, MATCHUP_NOTES, BLOCKSTUN, fmtOnBlock };
 })();

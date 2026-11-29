@@ -1,48 +1,58 @@
 {
   "game": "EMBERFALL",
   "seed": 7,
-  "winner": "CINDER",
-  "score": "1-2",
-  "rounds": 3,
-  "duration_s": 36,
+  "winner": "VEXA",
+  "score": "2-0",
+  "rounds": 2,
+  "duration_s": 23.7,
   "p1": {
     "fighter": "VEXA",
-    "health": 0,
-    "meter": 32,
-    "parries": 4,
-    "counterHits": 5,
-    "supers": 3,
+    "health": 13,
+    "meter": 18,
+    "parries": 2,
+    "counterHits": 8,
+    "supers": 2,
     "blocks": 0,
-    "damageDealt": 276,
+    "damageDealt": 207,
     "guardBreaks": 0,
     "movesUsed": {
-      "jab": 23,
-      "backJab": 25,
-      "heavy": 20,
-      "fwdJab": 8,
-      "backHeavy": 9,
-      "super": 3,
-      "fwdHeavy": 3
-    }
+      "jab": 18,
+      "backJab": 14,
+      "heavy": 11,
+      "fwdJab": 13,
+      "backHeavy": 2,
+      "super": 2,
+      "fwdHeavy": 1
+    },
+    "surge": 72,
+    "surgeBursts": 2,
+    "dmgTotal": 102,
+    "trialsCleared": 3,
+    "trialsTotal": 4
   },
   "p2": {
     "fighter": "CINDER",
-    "health": 20,
-    "meter": 26,
+    "health": 0,
+    "meter": 10,
     "parries": 1,
-    "counterHits": 22,
-    "supers": 3,
-    "blocks": 0,
-    "damageDealt": 275,
+    "counterHits": 11,
+    "supers": 2,
+    "blocks": 1,
+    "damageDealt": 164,
     "guardBreaks": 0,
     "movesUsed": {
-      "jab": 57,
+      "jab": 31,
       "fwdJab": 10,
-      "backHeavy": 5,
-      "fwdHeavy": 2,
-      "backJab": 13,
-      "super": 3
-    }
+      "backHeavy": 2,
+      "fwdHeavy": 5,
+      "backJab": 5,
+      "super": 2
+    },
+    "surge": 72,
+    "surgeBursts": 3,
+    "dmgTotal": 87,
+    "trialsCleared": 0,
+    "trialsTotal": 0
   },
   "events": [
     {
@@ -112,6 +122,12 @@
       "detail": "PERFECT PARRY +20"
     },
     {
+      "t": 5.53,
+      "round": 1,
+      "type": "trial",
+      "detail": "VEXA clears trial \"First Snatch\" (1/4)"
+    },
+    {
       "t": 6.52,
       "round": 1,
       "type": "counter",
@@ -156,176 +172,98 @@
     {
       "t": 12.43,
       "round": 1,
-      "type": "counter",
-      "detail": "COUNTER HIT ×3 · PUNISH"
-    },
-    {
-      "t": 13.03,
-      "round": 1,
       "type": "ko",
       "detail": "round 1"
     },
     {
-      "t": 13.33,
+      "t": 12.43,
+      "round": 1,
+      "type": "trial",
+      "detail": "VEXA clears trial \"Chain Dance\" (2/4)"
+    },
+    {
+      "t": 12.43,
+      "round": 1,
+      "type": "counter",
+      "detail": "COUNTER HIT ×3 · PUNISH"
+    },
+    {
+      "t": 12.8,
       "round": 1,
       "type": "round",
-      "detail": "CINDER takes round 1 (KO)"
+      "detail": "VEXA takes round 1 (KO)"
     },
     {
-      "t": 13.73,
+      "t": 14.2,
       "round": 2,
-      "type": "move",
-      "detail": "VEXA lands SWEEP"
+      "type": "counter",
+      "detail": "COUNTER HIT ×3 · PUNISH"
     },
     {
-      "t": 15.42,
+      "t": 14.87,
+      "round": 2,
+      "type": "counter",
+      "detail": "COUNTER HIT ×2 · PUNISH"
+    },
+    {
+      "t": 16.32,
       "round": 2,
       "type": "counter",
       "detail": "COUNTER HIT ×4 · PUNISH"
     },
     {
-      "t": 16.45,
-      "round": 2,
-      "type": "move",
-      "detail": "CINDER lands FLIP"
-    },
-    {
-      "t": 17.17,
-      "round": 2,
-      "type": "counter",
-      "detail": "COUNTER HIT ×7 · PUNISH"
-    },
-    {
-      "t": 18.37,
-      "round": 2,
-      "type": "counter",
-      "detail": "COUNTER HIT ×9 · PUNISH"
-    },
-    {
-      "t": 18.7,
+      "t": 16.65,
       "round": 2,
       "type": "counter",
       "detail": "COUNTER HIT ×2 · PUNISH"
     },
     {
-      "t": 19.85,
+      "t": 16.98,
       "round": 2,
       "type": "counter",
-      "detail": "COUNTER HIT ×3 · PUNISH"
+      "detail": "COUNTER HIT ×2 · PUNISH"
     },
     {
-      "t": 20.47,
+      "t": 19.65,
       "round": 2,
       "type": "counter",
-      "detail": "COUNTER HIT ×5 · PUNISH"
+      "detail": "COUNTER HIT ×2 · PUNISH"
     },
     {
-      "t": 20.78,
+      "t": 20.65,
       "round": 2,
-      "type": "parry",
-      "detail": "PERFECT PARRY +20"
+      "type": "counter",
+      "detail": "COUNTER HIT ×4 · PUNISH"
     },
     {
-      "t": 22.57,
+      "t": 21.88,
       "round": 2,
-      "type": "parry",
-      "detail": "PERFECT PARRY +20"
+      "type": "counter",
+      "detail": "COUNTER HIT ×2 · PUNISH"
     },
     {
-      "t": 23.65,
+      "t": 22.42,
+      "round": 2,
+      "type": "trial",
+      "detail": "VEXA clears trial \"Knee Drop\" (3/4)"
+    },
+    {
+      "t": 23.17,
       "round": 2,
       "type": "ko",
       "detail": "round 2"
     },
     {
-      "t": 24,
+      "t": 23.73,
       "round": 2,
       "type": "round",
       "detail": "VEXA takes round 2 (KO)"
     },
     {
-      "t": 24.62,
-      "round": 3,
-      "type": "move",
-      "detail": "VEXA lands HOOK"
-    },
-    {
-      "t": 27.83,
-      "round": 3,
-      "type": "counter",
-      "detail": "COUNTER HIT ×6 · PUNISH"
-    },
-    {
-      "t": 28.43,
-      "round": 3,
-      "type": "counter",
-      "detail": "COUNTER HIT ×7 · PUNISH"
-    },
-    {
-      "t": 29.38,
-      "round": 3,
-      "type": "counter",
-      "detail": "COUNTER HIT ×9 · PUNISH"
-    },
-    {
-      "t": 30.38,
-      "round": 3,
-      "type": "counter",
-      "detail": "COUNTER HIT ×11 · PUNISH"
-    },
-    {
-      "t": 31.03,
-      "round": 3,
-      "type": "counter",
-      "detail": "COUNTER HIT ×12 · PUNISH"
-    },
-    {
-      "t": 33.13,
-      "round": 3,
-      "type": "counter",
-      "detail": "COUNTER HIT ×16 · PUNISH"
-    },
-    {
-      "t": 33.8,
-      "round": 3,
-      "type": "counter",
-      "detail": "COUNTER HIT ×2 · PUNISH"
-    },
-    {
-      "t": 34.1,
-      "round": 3,
-      "type": "counter",
-      "detail": "COUNTER HIT ×2 · PUNISH"
-    },
-    {
-      "t": 35.25,
-      "round": 3,
-      "type": "counter",
-      "detail": "COUNTER HIT ×5 · PUNISH"
-    },
-    {
-      "t": 35.87,
-      "round": 3,
-      "type": "ko",
-      "detail": "round 3"
-    },
-    {
-      "t": 35.87,
-      "round": 3,
-      "type": "counter",
-      "detail": "COUNTER HIT ×6 · PUNISH"
-    },
-    {
-      "t": 36,
-      "round": 3,
-      "type": "round",
-      "detail": "CINDER takes round 3 (KO)"
-    },
-    {
-      "t": 36,
-      "round": 3,
+      "t": 23.73,
+      "round": 2,
       "type": "match",
-      "detail": "CINDER wins the match 1-2"
+      "detail": "VEXA wins the match 2-0"
     }
   ]
 }

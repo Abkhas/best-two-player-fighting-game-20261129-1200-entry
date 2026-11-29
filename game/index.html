@@ -131,7 +131,7 @@
   .select-title { font-family: var(--font-display); font-size: 44px; font-weight: 900; letter-spacing: 4px; color: #ffd23e;
     text-shadow: 3px 3px 0 #2a1a12, 0 0 24px rgba(255,160,40,0.7); margin-bottom: 18px; }
   .select-cards { display: flex; gap: 20px; }
-  .select-card { width: 280px; padding: 14px 16px 12px; background: rgba(20,10,2,0.82);
+  .select-card { width: 288px; padding: 14px 16px 12px; background: rgba(20,10,2,0.82);
     border: 4px solid #e8912a; border-radius: 10px; cursor: pointer; text-align: left; }
   .select-name { font-family: var(--font-display); font-size: 32px; font-weight: 900; letter-spacing: 2px;
     text-shadow: 2px 2px 0 #2a1a12; }
@@ -145,7 +145,7 @@
   .select-trow.sig { color: #ffd23e; }
   .select-trow:not(.sig) { color: #fff; }
   .select-tmove { letter-spacing: 1px; }
-  .select-tnum { font-family: "Courier New", monospace; font-size: 12px; letter-spacing: 0.5px; }
+  .select-tnum { font-family: "Courier New", monospace; font-size: 11px; letter-spacing: 0.5px; white-space: nowrap; }
   .select-stat { display: flex; align-items: center; gap: 8px; margin-top: 7px; }
   .select-stat-lab { font-size: 13px; font-weight: 900; color: #fff; width: 36px; letter-spacing: 1px; }
   .select-stat-bar { flex: 1; height: 11px; background: #241608; border: 2px solid #2a1a12; border-radius: 3px; overflow: hidden; }
@@ -159,6 +159,57 @@
     cursor: pointer; text-shadow: 2px 2px 0 #2a1a12; }
   .select-stage-btn.on { color: #ffd23e; border-color: #ffd23e; box-shadow: 0 0 12px rgba(255,210,62,0.5); }
   .select-hint { margin-top: 14px; font-size: 16px; color: #d8c8a8; }
+  /* v8 match-up notes + training button on the select screen */
+  .select-notes { margin-top: 10px; font-size: 14px; font-weight: 700; color: #ffe9a8; max-width: 1180px;
+    text-shadow: 1px 1px 0 #2a1a12; }
+  .select-training-btn { margin-top: 12px; font-family: var(--font-display); font-size: 18px; font-weight: 900;
+    letter-spacing: 2px; color: #2a1a12; background: linear-gradient(180deg, #ffe9a8, #ffd23e 55%, #ff7a10);
+    padding: 10px 22px; border: 3px solid #2a1a12; border-radius: 8px; cursor: pointer;
+    box-shadow: 0 0 14px rgba(255,160,40,0.55); }
+  /* v8 surge meters: thin bars under the super meters (HUD, every fight) */
+  .surge-box { position: absolute; bottom: 74px; width: 320px; }
+  .surge-box.left { left: 24px; }
+  .surge-box.right { right: 24px; text-align: right; }
+  .surge-label { font-size: 12px; font-weight: 900; color: #c9a0ff; letter-spacing: 1px;
+    text-shadow: 2px 2px 0 #2a1a12; }
+  .surge-bar { height: 10px; background: #241608; border: 2px solid #2a1a12; border-radius: 3px; overflow: hidden; margin-top: 2px; }
+  .surge-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #6a3ab0, #c98aff); }
+  .surge-fill.buff { background: linear-gradient(90deg, #ffd23e, #fff3a0); animation: lowpulse 0.5s infinite alternate; }
+  /* v8 TRAINING panel: frames the fight (panels at the edges, centre open).
+     Move info top, trials left, inputs right, damage readout bottom centre. */
+  .training { position: absolute; inset: 0; pointer-events: none; z-index: 7; }
+  .trn-topbar { position: absolute; top: 100px; left: 50%; transform: translateX(-50%);
+    font-size: 15px; font-weight: 900; letter-spacing: 2px; color: #ffd23e;
+    background: rgba(20,10,2,0.75); padding: 3px 14px; border-radius: 6px;
+    text-shadow: 2px 2px 0 #2a1a12; white-space: nowrap; }
+  .trn-move { position: absolute; top: 196px; width: 308px; padding: 8px 12px;
+    background: rgba(20,10,2,0.82); border: 3px solid #ffd23e; border-radius: 8px; text-align: left; }
+  .trn-move-l { left: 24px; }
+  .trn-move-r { right: 24px; text-align: right; }
+  .trn-move-title { font-size: 12px; font-weight: 900; letter-spacing: 1px; color: #d8c8a8; }
+  .trn-move-name { font-family: var(--font-display); font-size: 24px; font-weight: 900; color: #ffd23e;
+    text-shadow: 2px 2px 0 #2a1a12; }
+  .trn-move-frames { font-family: "Courier New", monospace; font-size: 12px; font-weight: 700; color: #fff;
+    text-shadow: 1px 1px 0 #2a1a12; margin-top: 2px; line-height: 1.4; }
+  .trn-trials { position: absolute; top: 330px; left: 24px; width: 308px; padding: 10px 12px;
+    background: rgba(20,10,2,0.82); border: 3px solid #a86ef0; border-radius: 8px; text-align: left; }
+  .trn-trials-title { font-family: var(--font-display); font-size: 16px; font-weight: 900; color: #c98aff;
+    letter-spacing: 1px; text-shadow: 2px 2px 0 #2a1a12; margin-bottom: 6px; }
+  .trn-trial { display: flex; gap: 8px; font-size: 14px; font-weight: 700; color: #d8c8a8;
+    line-height: 1.6; text-shadow: 1px 1px 0 #2a1a12; }
+  .trn-trial.cur { color: #ffd23e; }
+  .trn-trial.done { color: #7fe8a8; }
+  .trn-mark { width: 18px; flex: none; text-align: center; }
+  .trn-inputs { position: absolute; top: 330px; right: 24px; width: 168px; padding: 10px 12px;
+    background: rgba(20,10,2,0.82); border: 3px solid #2fd8c4; border-radius: 8px; text-align: left; }
+  .trn-inputs-title { font-family: var(--font-display); font-size: 16px; font-weight: 900; color: #7fe8d8;
+    letter-spacing: 1px; text-shadow: 2px 2px 0 #2a1a12; margin-bottom: 6px; }
+  .trn-input { font-family: "Courier New", monospace; font-size: 14px; font-weight: 700; color: #fff;
+    background: rgba(255,210,62,0.14); border: 1px solid rgba(255,210,62,0.4); border-radius: 4px;
+    padding: 2px 8px; margin-top: 4px; text-shadow: 1px 1px 0 #2a1a12; }
+  .trn-dmg { position: absolute; bottom: 74px; left: 0; right: 0; text-align: center;
+    font-family: var(--font-display); font-size: 20px; font-weight: 900; color: #fff; letter-spacing: 1px;
+    text-shadow: 2px 2px 0 #2a1a12; }
   /* winner screen: the top stays open so the two fighters read behind it;
      the table sits over the dark lower half. */
   .winner { position: absolute; inset: 0; z-index: 10; display: flex; flex-direction: column;

@@ -54,6 +54,7 @@
     function (key) { window.__stagePick = key; });
   var selectEl = selectObj.el;
   var winnerObj = UI.buildWinner(document.getElementById('app'));
+  var trainingObj = UI.buildTraining(document.getElementById('app'));
 
   var ctx = { hitStop: 0, shake: 0, fx: [], projectiles: [], traps: [] };
   var p1Def = P1_KEY, p2Def = P2_KEY;
@@ -71,7 +72,120 @@
   var recordEvents = [];
   var recordDone = false;
   var simFrames = 0;
+  var shotT0 = Date.now(); // wall-clock start for training-shot fallbacks
+  // debug hook (dev only): lets a capture/debug script read the live state
+  window.__dbg = function () {
+    return { mode: mode, p1state: p1.state, p1stateT: p1.stateT,
+      p2state: p2.state, cleared: training.cleared, step: training.step,
+      simFrames: simFrames, bannerT: hud.bannerT, shotReady: !!window.__shotReady };
+  };
   var trailHist = [];
+
+  // ---- v8 "TRAINING" ----
+  // The lab: hitbox overlay + combo trials + input display + move notes.
+  // Trials watch P1's LANDED moves in order (intervening moves ignored,
+  // so a trial is a move checklist a human or the AI can clear — the AI
+  // clears trial 1 within seconds). Inputs are the lab player's edge
+  // actions (jab/heavy/block/super/dash/jump, with a direction prefix).
+  var TRAINING = params.get('shot') === 'training';
+  var training = {
+    active: false, hitboxes: true,
+    trials: [], trialIdx: 0, step: 0, cleared: 0,
+    inputs: [], lastMoveL: null, lastMoveR: null,
+  };
+  function moveName(defKey, key) {
+    var mv = window.EMBER.fighters.moveFor(defKey, key);
+    return mv ? mv.name : key;
+  }
+  function trainingReset(fighterKey) {
+    var list = window.EMBER.fighters.TRIALS[fighterKey] || [];
+    training.trials = list.map(function (tr) {
+      return {
+        name: tr.name, seq: tr.seq.slice(),
+        seqNames: tr.seq.map(function (k) { return moveName(fighterKey, k); }),
+        done: false, current: false,
+      };
+    });
+    training.trialIdx = 0; training.step = 0; training.cleared = 0;
+    if (training.trials.length) training.trials[0].current = true;
+    training.inputs = [];
+    training.lastMoveL = null; training.lastMoveR = null;
+  }
+  function trainingOnLanded(fighterKey, moveKey) {
+    var mv = window.EMBER.fighters.moveFor(fighterKey, moveKey);
+    if (!mv) return;
+    if (fighterKey === p1Def) training.lastMoveL = mv;
+    else if (fighterKey === p2Def) training.lastMoveR = mv;
+    if (fighterKey !== p1Def) return;
+    // the tracker runs in every match (record mode too) — the record's
+    // trialsCleared must not contradict the training shot's checklist
+    var tr = training.trials[training.trialIdx];
+    if (!tr) return;
+    if (tr.seq[training.step] === moveKey) {
+      training.step++;
+      if (training.step >= tr.seq.length) {
+        tr.done = true; tr.current = false;
+        training.cleared++;
+        training.trialIdx++;
+        training.step = 0;
+        if (training.trials[training.trialIdx]) training.trials[training.trialIdx].current = true;
+        UI.callout(hud, 'TRIAL CLEARED!', tr.name + ' — ' + training.cleared + '/' + training.trials.length);
+        logEvent('trial', p1Def + ' clears trial "' + tr.name + '" (' + training.cleared + '/' + training.trials.length + ')');
+      }
+    }
+  }
+  function trainingRecordInput(input) {
+    // edge actions only (no walk spam): direction prefix + action name
+    var act = input.super ? 'SUPER' : input.heavy ? 'HEAVY' : input.jab ? 'JAB' :
+      input.block ? 'BLOCK' : input.dash ? 'DASH' : input.jump ? 'JUMP' : null;
+    if (!act) return;
+    var dir = input.right ? '→ ' : input.left ? '← ' : '';
+    var lab = dir + act;
+    var last = training.inputs[training.inputs.length - 1];
+    if (lab === last) return;
+    training.inputs.push(lab);
+    if (training.inputs.length > 8) training.inputs.shift();
+  }
+  function trainingState() {
+    var nextScale = Math.pow(window.EMBER.combat.COMBO_SCALE, p1.combo);
+    return {
+      p1fighter: p1Def, p2fighter: p2Def,
+      trials: training.trials, cleared: training.cleared, total: training.trials.length,
+      inputs: training.inputs.slice(),
+      moveL: training.lastMoveL, moveR: training.lastMoveR,
+      dmgTotal: p1.dmgTotal, nextScale: nextScale,
+    };
+  }
+  function startTraining() {
+    // the lab: P1 is the picked fighter, P2 is the AI dummy (fights back,
+    // so the lab player practices against a moving opponent). Round timer
+    // is long (99s) and rounds do not end the session — training runs until
+    // the player leaves (Esc) or resets (R).
+    training.active = true;
+    trainingReset(p1Def);
+    setFighters(p1Def, p2Def);
+    round = 1;
+    hud.menu.style.display = 'none';
+    selectEl.style.display = 'none';
+    UI.hideWinner(winnerObj);
+    hud.hud.style.display = '';
+    UI.showTraining(trainingObj);
+    startRound();
+  }
+  // T toggles hitboxes, R resets the session, Esc leaves training (select).
+  window.addEventListener('keydown', function (e) {
+    if (!training.active) return;
+    if (e.code === 'KeyT') { training.hitboxes = !training.hitboxes; }
+    else if (e.code === 'KeyR') { trainingReset(p1Def); startRound(); }
+    else if (e.code === 'Escape') {
+      training.active = false;
+      UI.hideTraining(trainingObj);
+      mode = 'select'; modeT = 0;
+      hud.menu.style.display = 'none';
+      selectEl.style.display = 'flex';
+      hud.hud.style.display = 'none';
+    }
+  });
 
   // Poses for the select screen: the 4 fighters standing in a row, in the
   // same left-to-right order as their cards (BRASS / CINDER / SPARK / VEXA).
@@ -114,6 +228,9 @@
 
   function startMatch() {
     setFighters(p1Def, p2Def);
+    // v8: the trial checklist tracks P1 in every match (record mode too) —
+    // the record's trialsCleared is the same tracker the training shot shows
+    trainingReset(p1Def);
     round = 1;
     hud.menu.style.display = 'none';
     selectEl.style.display = 'none';
@@ -125,17 +242,24 @@
   function startRound() {
     p1.x = -1.4; p1.y = 0; p1.state = 'idle'; p1.stateT = 0; p1.health = 100; p1.facing = 1;
     p1.flickerCd = 0; p1.specialDone = false; p1.superHits = 0; p1.guard = 100;
+    p1.surge = 0; p1.surgeBuff = 0; p1.dmgTotal = 0;
     p2.x = 1.4; p2.y = 0; p2.state = 'idle'; p2.stateT = 0; p2.health = 100; p2.facing = -1;
     p2.flickerCd = 0; p2.specialDone = false; p2.superHits = 0; p2.guard = 100;
+    p2.surge = 0; p2.surgeBuff = 0; p2.dmgTotal = 0;
     ctx.projectiles.length = 0;
     ctx.traps.length = 0;
     timerFrames = 99 * 60;
     mode = 'intro'; modeT = 0;
-    UI.banner(hud, 'ROUND ' + round, 55);
+    // training mode is a lab, not a match: no big ROUND banner covering
+    // the fighters (the TRAINING topbar already labels the mode)
+    if (!training.active) UI.banner(hud, 'ROUND ' + round, 55);
     SND.round();
   }
 
   function awardRound(winner, reason) {
+    // v8 training: rounds do not end the session — the lab just resets
+    // (no round counting, no match end, no winner screen)
+    if (training.active) { startRound(); return; }
     winner.roundsWon++;
     logEvent('round', (winner.defKey) + ' takes round ' + round + ' (' + reason + ')');
     if (winner.roundsWon >= 2) {
@@ -176,8 +300,8 @@
       game: 'EMBERFALL', seed: SEED,
       winner: winner.defKey, score: p1.roundsWon + '-' + p2.roundsWon,
       rounds: round, duration_s: +(simFrames / 60).toFixed(1),
-      p1: { fighter: p1.defKey, health: Math.round(p1.health), meter: Math.round(p1.meter), parries: p1.parries, counterHits: p1.counterHits, supers: p1.supersUsed, blocks: p1.blocks, damageDealt: p2.damageTaken, guardBreaks: p1.guardBreaks, movesUsed: p1.movesUsed },
-      p2: { fighter: p2.defKey, health: Math.round(p2.health), meter: Math.round(p2.meter), parries: p2.parries, counterHits: p2.counterHits, supers: p2.supersUsed, blocks: p2.blocks, damageDealt: p1.damageTaken, guardBreaks: p2.guardBreaks, movesUsed: p2.movesUsed },
+      p1: { fighter: p1.defKey, health: Math.round(p1.health), meter: Math.round(p1.meter), parries: p1.parries, counterHits: p1.counterHits, supers: p1.supersUsed, blocks: p1.blocks, damageDealt: p2.damageTaken, guardBreaks: p1.guardBreaks, movesUsed: p1.movesUsed, surge: Math.round(p1.surge), surgeBursts: p1.surgeBursts || 0, dmgTotal: p1.dmgTotal, trialsCleared: training.cleared, trialsTotal: training.trials.length },
+      p2: { fighter: p2.defKey, health: Math.round(p2.health), meter: Math.round(p2.meter), parries: p2.parries, counterHits: p2.counterHits, supers: p2.supersUsed, blocks: p2.blocks, damageDealt: p1.damageTaken, guardBreaks: p2.guardBreaks, movesUsed: p2.movesUsed, surge: Math.round(p2.surge), surgeBursts: p2.surgeBursts || 0, dmgTotal: p2.dmgTotal, trialsCleared: 0, trialsTotal: 0 },
       events: recordEvents,
     };
     window.__recordDone = true;
@@ -202,6 +326,10 @@
         SND.parry();
       } else if (e.type === 'guardbreak') {
         logEvent('guardbreak', e.text);
+      } else if (e.type === 'landed') {
+        // v8 training: a move LANDED — advance the trial checklist + the
+        // move-info panel (both fighters' last move is shown in training)
+        trainingOnLanded(e.fighter, e.move);
       } else if (e.type === 'move') {
         logEvent('move', e.text);
       } else if (e.type === 'dmg') {
@@ -211,7 +339,7 @@
         if (/COUNTER/.test(e.text)) logEvent('counter', e.text);
         if (/PARRY/.test(e.text)) logEvent('parry', e.text);
       } else if (e.type === 'ko') {
-        UI.banner(hud, 'K.O.', 90);
+        if (!training.active) UI.banner(hud, 'K.O.', 90);
         SND.ko();
         logEvent('ko', 'round ' + round);
       } else if (e.type === 'shockwave') {
@@ -262,6 +390,8 @@
     if (ctx.hitStop > 0) { ctx.hitStop--; window.EMBER.input.endFrame(); return; }
     C.update(p1, p2, in1, ctx);
     C.update(p2, p1, in2, ctx);
+    // v8 training: record P1's edge inputs (the lab player's input display)
+    if (training.active) trainingRecordInput(in1);
     C.updateHazards(ctx, p1, p2);
     // dash trail for CINDER (whichever slot holds it)
     var cinderF = p1.defKey === 'CINDER' ? p1 : (p2.defKey === 'CINDER' ? p2 : null);
@@ -283,7 +413,7 @@
       timerFrames--;
       if (timerFrames <= 0) {
         var w = p1.health >= p2.health ? p1 : p2;
-        UI.banner(hud, 'TIME UP', 80);
+        if (!training.active) UI.banner(hud, 'TIME UP', 80);
         logEvent('timeout', w.defKey + ' wins round ' + round + ' on health');
         awardRound(w, 'timeout');
         return;
@@ -315,6 +445,9 @@
     R.updateFx(fx, CAPTURE ? 0 : 1);
     R.updateProjectiles(fx, ctx.projectiles);
     R.updateTraps(fx, ctx.traps);
+    // v8 training: the hitbox overlay follows the live fighters (hurtboxes
+    // always, the red attack box only in active frames)
+    R.updateTrainingBoxes(fx, p1, p2, views, training.active && training.hitboxes);
     if (ctx.shake > 0) {
       ctx.shake = Math.max(0, ctx.shake - 0.15);
       view.camera.position.x = (rng() - 0.5) * ctx.shake * 0.09;
@@ -330,8 +463,8 @@
     return {
       // health is normalised to a percentage of maxHealth (VEXA is tanky at
       // 130, so her bar must not read 130% wide)
-      p1: { health: Math.round(p1.health / p1.maxHealth * 100), meter: p1.meter, roundsWon: p1.roundsWon, guard: Math.round(p1.guard) },
-      p2: { health: Math.round(p2.health / p2.maxHealth * 100), meter: p2.meter, roundsWon: p2.roundsWon, guard: Math.round(p2.guard) },
+      p1: { health: Math.round(p1.health / p1.maxHealth * 100), meter: p1.meter, roundsWon: p1.roundsWon, guard: Math.round(p1.guard), surge: Math.round(p1.surge), surgeBuff: p1.surgeBuff },
+      p2: { health: Math.round(p2.health / p2.maxHealth * 100), meter: p2.meter, roundsWon: p2.roundsWon, guard: Math.round(p2.guard), surge: Math.round(p2.surge), surgeBuff: p2.surgeBuff },
       timer: timerFrames / 60, round: round,
       // P2 is AI-controlled until a human P2 presses a key — the HUD shows
       // only a small "P2 (CPU)" tag in that case (see ui.js).
@@ -344,8 +477,13 @@
     cover: function () {
       // v5 "BREADTH": VEXA lands IRON MAELSTROM as the KO blow in the
       // deciding round 3 at 1-1 — BRASS is downed, the chain arc + shockwave
-      // carry the finish, the K.O. banner is up. The new fighter IS the
-      // cover, so breadth reads on the first frame.
+      // carry the finish. v8 DECLUTTER (r1 neighbour scan): the big centred
+      // "K.O." banner covered VEXA's torso and the title stacked over the
+      // fighters — r60/r62 show the FIGHT, not a title card. So no K.O.
+      // banner here: the downed BRASS + the sparks + the "3 HITS" combo
+      // + the damage number ARE the finish. The EMBERFALL stage sign stays
+      // (it is on the stage wall, not over the fighters) and the IRON
+      // MAELSTROM callout stays as the move label (top, off the fighters).
       round = 3; p1.roundsWon = 1; p2.roundsWon = 1; timerFrames = 12 * 60;
       C.applyStage(p1, { health: 55, meter: 0, x: -0.9, state: 'super', stateT: 12, facing: 1 });
       p1.y = 0;
@@ -358,7 +496,21 @@
       fx.shock.position.x = 1.3;
       fx.shock.visible = true; fx.shockLife = 11;
       UI.callout(hud, 'IRON MAELSTROM', 'VEXA ends the hammer');
-      UI.banner(hud, 'K.O.', 90);
+      // the super's damage number, pinned by BRASS's head — persistent
+      // (the in-game damageNumber fades after 850ms, before the 1200ms
+      // cover screenshot, so this one is built by hand and lives 3s)
+      var dsp = R.toScreen(view.camera, 1.3, 2.0, 0);
+      var dn = document.createElement('div');
+      dn.className = 'dmg-num';
+      dn.textContent = '22';
+      dn.style.left = dsp.x + 'px';
+      dn.style.top = dsp.y + 'px';
+      dn.style.color = '#ff5a3c';
+      dn.style.fontSize = '46px';
+      hud.fxLayer.appendChild(dn);
+      // 10s, not 3s: boot runs ~1.8s BEFORE domcontentloaded (scripts block
+      // parsing), so a 3s removal fires right at the 1200ms screenshot
+      setTimeout(function () { if (dn.parentNode) dn.parentNode.removeChild(dn); }, 10000);
       UI.showCombo(hud, 3);
       hud.ghost1 = 55; hud.ghost2 = 0;
     },
@@ -428,10 +580,10 @@
   // ---- main loop ----
   function loop() {
     requestAnimationFrame(loop);
-    // staged shots render one frozen frame — except the winner shot, which
-    // runs a real seeded match (record mode) and screenshots the live winner
-    // screen at match end
-    if (CAPTURE && SHOT !== 'winner') {
+    // staged shots render one frozen frame — except the winner and training
+    // shots, which run a real seeded match / lab session live and screenshot
+    // when ready
+    if (CAPTURE && SHOT !== 'winner' && SHOT !== 'training') {
       renderFrame();
       return;
     }
@@ -454,11 +606,13 @@
     }
     if (mode === 'select') {
       modeT++;
-      // stage pick (keys 5/6 or the stage buttons) switches the arena live
+      // stage pick (keys 5/6 or the stage buttons) switches the arena live;
+      // the TRAINING button (or key T) starts a lab session instead
       var sp = window.EMBER.input.stagePick || window.__stagePick;
       if (sp) {
         window.__stagePick = null;
-        applyStage(sp);
+        if (sp === '__training') { startTraining(); }
+        else applyStage(sp);
       }
       var pick = window.EMBER.input.pick || window.__selectPick || 0;
       if (pick >= 1 && pick <= 4) {
@@ -476,7 +630,7 @@
     }
     if (mode === 'intro') {
       modeT++;
-      if (modeT === 30) UI.banner(hud, 'FIGHT', 40);
+      if (modeT === 30 && !training.active) UI.banner(hud, 'FIGHT', 40);
       if (modeT >= (RECORD ? 20 : 70)) { mode = 'fight'; modeT = 0; }
     } else if (mode === 'roundEnd') {
       modeT++;
@@ -503,19 +657,53 @@
     if (mode === 'fight' || mode === 'intro' || mode === 'roundEnd') {
       // record mode runs 16 sim steps per frame (a full 3-round match is
       // ~300 sim-seconds; at 8x under swiftshader load it can exceed the
-      // capture timeout — 16x keeps it inside)
-      var steps = RECORD ? 16 : (timeScale < 1 ? 1 : 1);
+      // capture timeout — 16x keeps it inside). The training shot runs at
+      // 16x too (it must clear trials inside the capture timeout).
+      var steps = (RECORD || SHOT === 'training') ? 16 : (timeScale < 1 ? 1 : 1);
       // slow-mo: run the sim every 3rd frame
       if (timeScale < 1 && frame % 3 !== 0) steps = 0;
       for (var i = 0; i < steps; i++) simStep();
     }
     UI.update(hud, hudState());
     UI.showCombo(hud, Math.max(p1.combo, p2.combo));
+    // v8 training: refresh the lab panel from the live fighters
+    if (training.active) UI.updateTraining(trainingObj, trainingState());
     renderFrame();
     // winner-shot capture: the match ran live (record mode); once the winner
     // screen is up and settled, the shot is ready
     if (SHOT === 'winner' && mode === 'matchEnd' && modeT > 30 && !window.__shotReady) {
       window.__shotReady = true;
+    }
+    // training-shot capture: the lab ran live (AI vs AI); the shot is ready
+    // once 3 trials are cleared AND P1 is mid-attack (so the red hitbox
+    // shows) — the checklist + inputs + surge are real, from this run.
+    // Target is 3 (not 2): the record match clears 3/4 with the new
+    // trial sequences, so a 3-trial shot and the record agree instead of
+    // the shot showing 2/4 against the record's 3/4.
+    // No mode gate: at ~1.2fps under swiftshader the 70-frame intro takes
+    // ~58 wall-seconds and the fighters KO during it, so the fight phase
+    // is ~1 iteration and a mode==='fight' gate never aligns with P1's
+    // 3-frame active window. The ROUND/FIGHT/K.O. banners are suppressed
+    // in training mode (above), so the shot is clean in any mode.
+    // P2 must be UP and healthy (health > 20, not just not-KO): a shot
+    // fired the instant CINDER drops reads as "VEXA beats a dummy" — the
+    // lab needs both fighters standing. The 210s last-resort fallback
+    // drops the health guard (a shot is better than a timeout).
+    // Fallbacks use WALL time (a simFrames 90s fallback needed 337
+    // wall-seconds at 16x — unreachable inside capture's 300s timeout).
+    if (SHOT === 'training' && !window.__shotReady) {
+      var p1Atk = window.EMBER.fighters.ATTACK_STATES.indexOf(p1.state) >= 0;
+      var p1Active = false;
+      if (p1Atk) {
+        var tmove = window.EMBER.fighters.moveFor(p1Def, p1.state);
+        if (tmove) p1Active = p1.stateT > tmove.startup && p1.stateT <= tmove.startup + tmove.active;
+      }
+      var p2Up = p2.state !== 'ko' && p2.health > 20;
+      var elapsed = (Date.now() - shotT0) / 1000;
+      if (training.cleared >= 3 && p1Active && p2Up) window.__shotReady = true;
+      else if (elapsed > 90 && training.cleared >= 2 && p1Active && p2Up) window.__shotReady = true;
+      else if (elapsed > 150 && training.cleared >= 1 && p2Up) window.__shotReady = true;
+      else if (elapsed > 210) window.__shotReady = true;
     }
     // record safety: force a finish if the sim runs too long
     if (RECORD && !recordDone && simFrames > 60 * 60 * 6) {
@@ -534,6 +722,13 @@
       // the stats on it are the real match stats, not staged numbers
       hud.menu.style.display = 'none';
       startMatch();
+    } else if (SHOT === 'training') {
+      // the training shot runs a LIVE lab session (AI vs AI, 16 sim steps
+      // per frame) and screenshots when 2 trials are cleared with P1
+      // mid-attack — the checklist + inputs + surge + hitbox are real,
+      // from this run, not staged numbers
+      hud.menu.style.display = 'none';
+      startTraining();
     } else if (!SHOTS[SHOT]) { document.body.innerHTML = '<div style="color:#fff">unknown shot ' + SHOT + '</div>'; }
     else { stageShot(SHOT); }
   } else if (RECORD) {

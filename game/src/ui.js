@@ -64,6 +64,18 @@
     var meterRFill = el('div', 'meter-fill', meterRBar);
     var meterRReady = el('div', 'meter-ready', meterR); meterRReady.textContent = 'SUPER READY';
 
+    // v8 "TRAINING": surge meters — a thin bar under each super meter.
+    // Surge builds on hits (+8 landed / +4 taken); at 100 it spends on a
+    // 5-second SURGE BURST (x1.5 damage). Visible in every fight shot.
+    var surgeL = el('div', 'surge-box left', hud);
+    var surgeLLabel = el('div', 'surge-label', surgeL); surgeLLabel.textContent = 'BRASS · SURGE';
+    var surgeLBar = el('div', 'surge-bar', surgeL);
+    var surgeLFill = el('div', 'surge-fill', surgeLBar);
+    var surgeR = el('div', 'surge-box right', hud);
+    var surgeRLabel = el('div', 'surge-label', surgeR); surgeRLabel.textContent = 'CINDER · SURGE';
+    var surgeRBar = el('div', 'surge-bar', surgeR);
+    var surgeRFill = el('div', 'surge-fill', surgeRBar);
+
     var banner = el('div', 'banner', hud);
     var bannerText = el('div', 'banner-text', banner);
 
@@ -90,9 +102,91 @@
       combo: combo, comboN: comboN, comboL: comboL,
       meterLLabel: meterLLabel, meterLFill: meterLFill, meterLReady: meterLReady,
       meterRLabel: meterRLabel, meterRFill: meterRFill, meterRReady: meterRReady,
+      surgeLLabel: surgeLLabel, surgeLFill: surgeLFill, surgeRLabel: surgeRLabel, surgeRFill: surgeRFill,
       banner: banner, bannerText: bannerText, menu: menu, fxLayer: fxLayer, p2tag: p2tag,
       ghost1: 100, ghost2: 100, calloutT: 0, bannerT: 0,
     };
+  }
+
+  // v8 "TRAINING" panel: the lab overlay. Move info (both fighters' last
+  // move with frames + on-block) at the top, the combo-trials checklist on
+  // the left, the input display on the right, surge + damage-scaling at the
+  // bottom. It FRAMES the fight (panels at the edges, the centre stays
+  // open) so the hitboxes + fighters read. Hidden outside training mode.
+  function buildTraining(root) {
+    var t = el('div', 'training', root);
+    t.style.display = 'none';
+    var topbar = el('div', 'trn-topbar', t);
+    topbar.textContent = 'TRAINING · T hitboxes ON · R reset · Esc pause';
+    var moveL = el('div', 'trn-move trn-move-l', t);
+    var moveLTitle = el('div', 'trn-move-title', moveL);
+    var moveLName = el('div', 'trn-move-name', moveL);
+    var moveLFrames = el('div', 'trn-move-frames', moveL);
+    var moveR = el('div', 'trn-move trn-move-r', t);
+    var moveRTitle = el('div', 'trn-move-title', moveR);
+    var moveRName = el('div', 'trn-move-name', moveR);
+    var moveRFrames = el('div', 'trn-move-frames', moveR);
+    var trials = el('div', 'trn-trials', t);
+    var trialsTitle = el('div', 'trn-trials-title', trials);
+    var trialsList = el('div', 'trn-trials-list', trials);
+    var inputs = el('div', 'trn-inputs', t);
+    var inputsTitle = el('div', 'trn-inputs-title', inputs);
+    inputsTitle.textContent = 'INPUTS';
+    var inputsList = el('div', 'trn-inputs-list', inputs);
+    var dmg = el('div', 'trn-dmg', t);
+    return {
+      el: t, moveLTitle: moveLTitle, moveLName: moveLName, moveLFrames: moveLFrames,
+      moveRTitle: moveRTitle, moveRName: moveRName, moveRFrames: moveRFrames,
+      trialsTitle: trialsTitle, trialsList: trialsList, inputsList: inputsList, dmg: dmg,
+    };
+  }
+
+  function showTraining(t) { t.el.style.display = 'block'; }
+  function hideTraining(t) { t.el.style.display = 'none'; }
+
+  // s: { p1fighter, p2fighter, trials: [{name, seqNames, done, current, step}],
+  //   cleared, total, inputs: [labels...], moveL: {name, startup, active,
+  //   recovery, dmg, range, onBlock} | null, moveR: {...} | null,
+  //   dmgTotal, nextScale }
+  function updateTraining(t, s) {
+    function moveText(m) {
+      if (!m) return { name: '—', frames: 'no move yet' };
+      var rng = m.range == null ? 'PROJ' : m.range.toFixed(1) + 'm';
+      return {
+        name: m.name,
+        frames: 'startup ' + m.startup + ' active ' + m.active + ' recovery ' + m.recovery +
+          ' · dmg ' + m.dmg + ' · reach ' + rng + ' · on block ' + (m.onBlock > 0 ? '+' : '') + m.onBlock,
+      };
+    }
+    var ml = moveText(s.moveL), mr = moveText(s.moveR);
+    t.moveLTitle.textContent = (s.p1fighter || 'P1') + ' — LAST MOVE';
+    t.moveLName.textContent = ml.name;
+    t.moveLFrames.textContent = ml.frames;
+    t.moveRTitle.textContent = (s.p2fighter || 'P2') + ' — LAST MOVE';
+    t.moveRName.textContent = mr.name;
+    t.moveRFrames.textContent = mr.frames;
+    t.trialsTitle.textContent = 'COMBO TRIALS — ' + (s.p1fighter || 'P1') + ' · ' + s.cleared + '/' + s.total + ' cleared';
+    // rebuild the checklist (cheap: 4 rows)
+    while (t.trialsList.firstChild) t.trialsList.removeChild(t.trialsList.firstChild);
+    s.trials.forEach(function (tr, i) {
+      var row = document.createElement('div');
+      row.className = 'trn-trial' + (tr.done ? ' done' : tr.current ? ' cur' : '');
+      var mark = document.createElement('span'); mark.className = 'trn-mark';
+      mark.textContent = tr.done ? '✓' : tr.current ? '▸' : '○';
+      row.appendChild(mark);
+      var txt = document.createElement('span'); txt.className = 'trn-trial-txt';
+      txt.textContent = (i + 1) + ' ' + tr.name + ' — ' + tr.seqNames.join(' > ');
+      row.appendChild(txt);
+      t.trialsList.appendChild(row);
+    });
+    while (t.inputsList.firstChild) t.inputsList.removeChild(t.inputsList.firstChild);
+    s.inputs.forEach(function (lab) {
+      var chip = document.createElement('div');
+      chip.className = 'trn-input';
+      chip.textContent = lab;
+      t.inputsList.appendChild(chip);
+    });
+    t.dmg.textContent = 'DMG ' + s.dmgTotal + ' · next ×' + s.nextScale.toFixed(2);
   }
 
   // Swap the HUD to a fighter pairing (names, meter labels, health-bar colour).
@@ -103,6 +197,8 @@
     h.p2name.textContent = p2Key;
     h.meterLLabel.textContent = p1Key + ' · SUPER';
     h.meterRLabel.textContent = p2Key + ' · SUPER';
+    h.surgeLLabel.textContent = p1Key + ' · SURGE';
+    h.surgeRLabel.textContent = p2Key + ' · SURGE';
     h.p1fill.className = 'hp-fill ' + (FILL[p1Key] || 'p1');
     h.p2fill.className = 'hp-fill ' + (FILL[p2Key] || 'p2');
   }
@@ -139,9 +235,10 @@
       var nm = el('div', 'select-name', card); nm.textContent = d.key; nm.style.color = d.color;
       var role = el('div', 'select-role', card); role.textContent = d.role;
       // per-move frame table: header + one row per move (startup / active /
-      // recovery · damage · reach). The first row is the signature move, in
-      // the fighter colour.
-      var thd = el('div', 'select-table-hd', card); thd.textContent = 'MOVES · START / ACT / REC · DMG · RNG';
+      // recovery · damage · reach · on-block). The first row is the signature
+      // move, in the fighter colour. On-block is v8: the lab number that
+      // says whether the move is safe (blockstun 12 - recovery).
+      var thd = el('div', 'select-table-hd', card); thd.textContent = 'MOVES · S/A/R · DMG · RNG · BLK';
       var tbl = el('div', 'select-table', card);
       var moves = window.EMBER.fighters.DEFS[d.key].moves;
       moves.forEach(function (mv, ri) {
@@ -150,7 +247,8 @@
         if (ri === 0) mvn.style.color = d.color;
         var nums = el('span', 'select-tnum', tr);
         var rngTxt = mv.range == null ? 'PROJ' : mv.range.toFixed(1) + 'm';
-        nums.textContent = mv.startup + '/' + mv.active + '/' + mv.recovery + ' · ' + mv.dmg + ' · ' + rngTxt;
+        var blkTxt = (mv.onBlock > 0 ? '+' : '') + mv.onBlock;
+        nums.textContent = mv.startup + '/' + mv.active + '/' + mv.recovery + ' ' + mv.dmg + ' ' + rngTxt + ' ' + blkTxt;
       });
       [['PWR', d.pwr], ['SPD', d.spd], ['RNG', d.rng]].forEach(function (s) {
         var row = el('div', 'select-stat', card);
@@ -176,7 +274,17 @@
     });
     var hint = el('div', 'select-hint', sel);
     hint.textContent = 'P2 — press any key to join (AI fights until you do)';
-    return { el: sel, stageBtns: stageBtns };
+    // v8 match-up notes: one lab line per fighter, under the stage row —
+    // the cheapest "learnable match-up" signal on the select screen.
+    var notes = el('div', 'select-notes', sel);
+    notes.textContent = 'MATCH-UP: ' + window.EMBER.fighters.MATCHUP_NOTES.BRASS + ' · ' +
+      window.EMBER.fighters.MATCHUP_NOTES.VEXA;
+    // v8 TRAINING button: opens the lab (hitboxes + trials + inputs).
+    // Click (or key T) starts a training session with the picked fighter.
+    var trnBtn = el('div', 'select-training-btn', sel);
+    trnBtn.textContent = 'TRAINING — LAB THE MATCH-UP (T)';
+    trnBtn.addEventListener('click', function () { if (onStage) onStage('__training'); });
+    return { el: sel, stageBtns: stageBtns, trainingBtn: trnBtn };
   }
 
   // Winner screen: shown at match end (best-of-3 decided). The winner's
@@ -237,12 +345,17 @@
   }
 
   function update(h, s) {
-    // s: {p1:{health,meter,roundsWon,guard}, p2:{...}, timer, round, p2cpu}
+    // s: {p1:{health,meter,roundsWon,guard,surge,surgeBuff}, p2:{...}, timer, round, p2cpu}
     // p2cpu: P2 is AI-controlled right now — small "P2 (CPU)" tag only, never
     // the main identity; it hides the moment a human P2 presses a key.
     h.p2tag.style.display = s.p2cpu ? 'block' : 'none';
     h.p1fill.style.width = s.p1.health + '%';
     h.p2fill.style.width = s.p2.health + '%';
+    // v8 surge: builds on hits; full = the next 5s deal x1.5 (SURGE BURST)
+    h.surgeLFill.style.width = (s.p1.surge != null ? s.p1.surge : 0) + '%';
+    h.surgeRFill.style.width = (s.p2.surge != null ? s.p2.surge : 0) + '%';
+    h.surgeLFill.classList.toggle('buff', (s.p1.surgeBuff || 0) > 0);
+    h.surgeRFill.classList.toggle('buff', (s.p2.surgeBuff || 0) > 0);
     // guard meter: drains when a blow is blocked, refills when not blocking;
     // the bar flashes red when the guard is nearly broken
     h.p1guardFill.style.width = (s.p1.guard != null ? s.p1.guard : 100) + '%';
@@ -312,5 +425,5 @@
     setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 850);
   }
 
-  window.EMBER.ui = { buildHUD, setFighters, buildSelect, buildWinner, showWinner, hideWinner, SELECT_DEFS, STAGE_DEFS, update, callout, banner, showCombo, damageNumber };
+  window.EMBER.ui = { buildHUD, setFighters, buildSelect, buildWinner, showWinner, hideWinner, buildTraining, showTraining, hideTraining, updateTraining, SELECT_DEFS, STAGE_DEFS, update, callout, banner, showCombo, damageNumber };
 })();

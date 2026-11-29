@@ -18,6 +18,12 @@
   // Guard: 100 points, lost 1-for-1 with blocked damage, refills when not
   // blocking. Empty guard = guard break (45f stagger, guard back to 50).
   var GUARD_MAX = 100, GUARD_REFILL = 0.4, GUARD_BREAK_STAGGER = 45, GUARD_AFTER_BREAK = 50;
+  // v8 "TRAINING": damage scaling + surge. A combo scales the next hit by
+  // 0.85 per hit already landed (first hit x1.00, second x0.85, third
+  // x0.72...) — the same curve el-net shows ("191 DMG · next ×0.85").
+  // Surge builds +8 per hit landed / +4 per hit taken; at 100 the fighter
+  // spends it on a SURGE BURST: the next 5 seconds deal x1.5 damage.
+  var COMBO_SCALE = 0.85, SURGE_MAX = 100, SURGE_GAIN_HIT = 8, SURGE_GAIN_TAKEN = 4, SURGE_BUFF_FRAMES = 300, SURGE_MULT = 1.5;
 
   function createFighter(defKey, x, facing) {
     var d = DEFS[defKey];
@@ -33,6 +39,9 @@
       blocks: 0, damageTaken: 0,
       // v7 "DEFENSE": guard meter + per-move usage (for the record).
       guard: GUARD_MAX, guardBreaks: 0, movesUsed: {}, moveLogged: {},
+      // v8 "TRAINING": surge meter (0-100) + surge buff frames left +
+      // damage dealt this round (for the "DMG · next ×" training readout).
+      surge: 0, surgeBuff: 0, surgeBursts: 0, dmgTotal: 0,
       walkPhase: 0, flashT: 0, staggerT: 0, koT: 0,
       flickerCd: 0, specialDone: false, superHits: 0,
     };
@@ -91,6 +100,8 @@
     f.damageTaken += dmg;
     f.health = clamp(f.health - dmg, 0, 100);
     f.flashT = 6;
+    // v8 surge: taking a hit builds +4 surge (the attacker's +8 is in update)
+    f.surge = clamp(f.surge + SURGE_GAIN_TAKEN, 0, SURGE_MAX);
     if (opts.counter) { f.combo = 0; }
     ctx.fx.push({ type: 'spark', x: (f.x), y: 1.25, big: opts.big });
     ctx.fx.push({ type: 'dmg', x: f.x, y: 1.8, text: String(dmg), color: opts.counter ? '#ffd23e' : '#ffffff' });
@@ -110,6 +121,7 @@
     if (f.flashT > 0) f.flashT--;
     if (f.parryT > 0) f.parryT--;
     if (f.flickerCd > 0) f.flickerCd--;
+    if (f.surgeBuff > 0) f.surgeBuff--;
     if (f.comboT > 0) { f.comboT--; if (f.comboT === 0) f.combo = 0; }
     // guard refills when not blocking (~4 s from empty to full)
     if (!f.blocking && f.guard < GUARD_MAX) f.guard = clamp(f.guard + GUARD_REFILL, 0, GUARD_MAX);
@@ -174,13 +186,13 @@
           // opponent) — that is where the opponent steps, not behind SPARK.
           var tx = clamp(f.x + f.facing * 0.7, ARENA_MIN, ARENA_MAX);
           ctx.traps = ctx.traps.filter(function (t) { return t.owner !== f.defKey; });
-          ctx.traps.push({ x: tx, owner: f.defKey, life: 600 });
+          ctx.traps.push({ x: tx, owner: f.defKey, life: 600, move: f.state });
           ctx.fx.push({ type: 'trap', x: tx, y: 0.1 });
         } else if (atk.kind === 'mortar') {
-          ctx.projectiles.push({ x: f.x + f.facing * 0.6, y: 1.25, vx: f.facing * 0.14, vy: 0.12, owner: f.defKey, life: 150, dmg: 10 });
+          ctx.projectiles.push({ x: f.x + f.facing * 0.6, y: 1.25, vx: f.facing * 0.14, vy: 0.12, owner: f.defKey, life: 150, dmg: 10, move: f.state });
           ctx.fx.push({ type: 'toss', x: f.x + f.facing * 0.6, y: 1.25 });
         } else {
-          ctx.projectiles.push({ x: f.x + f.facing * 0.6, y: 1.25, vx: f.facing * 0.2, vy: 0.05, owner: f.defKey, life: 150, dmg: 7 });
+          ctx.projectiles.push({ x: f.x + f.facing * 0.6, y: 1.25, vx: f.facing * 0.2, vy: 0.05, owner: f.defKey, life: 150, dmg: 7, move: f.state });
           ctx.fx.push({ type: 'toss', x: f.x + f.facing * 0.6, y: 1.25 });
         }
       }
@@ -212,11 +224,27 @@
           var oppAtk = ATTACK_STATES.indexOf(opp.state) >= 0 ? moveFor(opp.defKey, opp.state) : null;
           var oppStartup = oppAtk ? oppAtk.startup : 0;
           var counter = !!oppAtk && opp.stateT <= oppStartup / 2;
-          var dmg = counter ? Math.round(atk.dmg * 1.5) : atk.dmg;
+          // v8 damage scaling: the combo scales this hit by 0.85 per hit
+          // already landed (first hit x1.00, second x0.85, third x0.72).
+          // A surge buff multiplies on top (x1.5 while the buff lasts).
+          var baseDmg = counter ? Math.round(atk.dmg * 1.5) : atk.dmg;
+          var scale = Math.pow(COMBO_SCALE, f.combo);
+          var dmg = Math.max(1, Math.round(baseDmg * scale * (f.surgeBuff > 0 ? SURGE_MULT : 1)));
           var res = hurt(opp, dmg, ctx, { big: atk.big, counter: counter });
           if (res === 'hit') {
             f.lastHitBy = f.hitId;
             f.combo++; f.comboT = 50;
+            f.dmgTotal += dmg;
+            // trial tracker: this move LANDED (for the training checklist)
+            ctx.fx.push({ type: 'landed', fighter: f.defKey, move: f.state, dmg: dmg, scale: scale });
+            // surge: landing builds +8, taking builds +4 (the defender's
+            // surge is fed in hurt() via opts — see below); at 100 the
+            // fighter spends it on a 5-second SURGE BURST (x1.5 damage).
+            f.surge = clamp(f.surge + SURGE_GAIN_HIT, 0, SURGE_MAX);
+            if (f.surge >= SURGE_MAX) {
+              f.surge = 0; f.surgeBuff = SURGE_BUFF_FRAMES; f.surgeBursts++;
+              ctx.fx.push({ type: 'callout', text: 'SURGE BURST!', sub: f.defKey + ' damage x1.5 for 5s' });
+            }
             // VEXA's GRAB is a command grab (CHAIN SNATCH): on a clean hit
             // the opponent is yanked to point-blank range — the grab fantasy,
             // and the reason the grappler wants to be close.
@@ -330,6 +358,10 @@
           // zoning builds meter: a clean fireball hit feeds the super
           var ownerF = pr.owner === p1.defKey ? p1 : p2;
           ownerF.meter = clamp(ownerF.meter + 6, 0, 100);
+          // v8: a projectile hit is a LANDED move (trial tracker) + surge
+          ownerF.surge = clamp(ownerF.surge + SURGE_GAIN_HIT, 0, SURGE_MAX);
+          ownerF.dmgTotal += pr.dmg || 7;
+          ctx.fx.push({ type: 'landed', fighter: pr.owner, move: pr.move || 'heavy', dmg: pr.dmg || 7, scale: 1 });
           ctx.fx.push({ type: 'burst', x: pr.x, y: pr.y });
         }
         ctx.projectiles.splice(i, 1);
@@ -351,6 +383,10 @@
         if (tres === 'hit') {
           var towner = tr.owner === p1.defKey ? p1 : p2;
           towner.meter = clamp(towner.meter + 6, 0, 100);
+          // v8: a trap hit is a LANDED move (trial tracker) + surge
+          towner.surge = clamp(towner.surge + SURGE_GAIN_HIT, 0, SURGE_MAX);
+          towner.dmgTotal += 10;
+          ctx.fx.push({ type: 'landed', fighter: tr.owner, move: tr.move || 'backHeavy', dmg: 10, scale: 1 });
         }
         ctx.fx.push({ type: 'trapburst', x: tr.x, y: 0.3 });
         ctx.shake = Math.max(ctx.shake, 3);
@@ -371,5 +407,5 @@
     if (snap.facing) f.facing = snap.facing;
   }
 
-  window.EMBER.combat = { createFighter, update, hurt, applyStage, updateHazards, ARENA_MIN, ARENA_MAX, ATTACK_STATES, PARRY_ADV, GUARD_MAX };
+  window.EMBER.combat = { createFighter, update, hurt, applyStage, updateHazards, ARENA_MIN, ARENA_MAX, ATTACK_STATES, PARRY_ADV, GUARD_MAX, COMBO_SCALE, SURGE_MAX, SURGE_BUFF_FRAMES, SURGE_MULT };
 })();
