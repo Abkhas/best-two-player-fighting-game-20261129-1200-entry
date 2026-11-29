@@ -29,6 +29,7 @@
 
     var p2box = el('div', 'hp-box p2', top);
     var p2name = el('div', 'fighter-name', p2box); p2name.textContent = 'CINDER';
+    var p2tag = el('div', 'p2-tag', p2box); p2tag.textContent = 'P2 (CPU)';
     var p2bar = el('div', 'hp-bar', p2box);
     var p2ghost = el('div', 'hp-ghost', p2bar);
     var p2fill = el('div', 'hp-fill p2', p2bar);
@@ -80,7 +81,7 @@
       combo: combo, comboN: comboN, comboL: comboL,
       meterLLabel: meterLLabel, meterLFill: meterLFill, meterLReady: meterLReady,
       meterRLabel: meterRLabel, meterRFill: meterRFill, meterRReady: meterRReady,
-      banner: banner, bannerText: bannerText, menu: menu, fxLayer: fxLayer,
+      banner: banner, bannerText: bannerText, menu: menu, fxLayer: fxLayer, p2tag: p2tag,
       ghost1: 100, ghost2: 100, calloutT: 0, bannerT: 0,
     };
   }
@@ -97,25 +98,28 @@
     h.p2fill.className = 'hp-fill ' + (FILL[p2Key] || 'p2');
   }
 
-  // Character select: 3 cards (name, role, PWR/SPD/RNG bars), one per fighter,
-  // in the same left-to-right order as the 3D fighters stand on the stage.
-  // onPick(i) fires on click; keys 1/2/3 are read by main.js from input.pick.
+  // Character select: 3 cards (name, role, frame data, PWR/SPD/RNG bars), one
+  // per fighter, in the same left-to-right order as the 3D fighters stand on
+  // the stage. Frame data is the REAL startup/recovery (frames) of each
+  // fighter's signature move, from fighters.js (BRASS heavy 14/26, CINDER
+  // jab 4/7, SPARK heavy Ember Toss 7/16) — display only, never invented.
   var SELECT_DEFS = [
-    { key: 'BRASS', role: 'HEAVY — hammer reach', color: '#e8912a', pwr: 90, spd: 40, rng: 60 },
-    { key: 'CINDER', role: 'RUSH — fox dash', color: '#2fd8c4', pwr: 55, spd: 90, rng: 45 },
-    { key: 'SPARK', role: 'ZONER — firework keep-away', color: '#ffd23e', pwr: 50, spd: 65, rng: 95 },
+    { key: 'BRASS', role: 'HEAVY — hammer reach', color: '#e8912a', pwr: 90, spd: 40, rng: 60, frame: 'HAMMER 14f / 26f' },
+    { key: 'CINDER', role: 'RUSH — fox dash', color: '#2fd8c4', pwr: 55, spd: 90, rng: 45, frame: 'JAB 4f / 7f' },
+    { key: 'SPARK', role: 'ZONER — firework keep-away', color: '#ffd23e', pwr: 50, spd: 65, rng: 95, frame: 'TOSS 7f / 16f' },
   ];
 
   function buildSelect(root, onPick) {
     var sel = el('div', 'select', root);
     sel.style.display = 'none';
-    var title = el('div', 'select-title', sel); title.textContent = 'CHOOSE YOUR FIGHTER';
+    var title = el('div', 'select-title', sel); title.textContent = 'P1 vs P2 — CHOOSE YOUR FIGHTER';
     var cards = el('div', 'select-cards', sel);
     SELECT_DEFS.forEach(function (d, i) {
       var card = el('div', 'select-card', cards);
       card.style.borderColor = d.color;
       var nm = el('div', 'select-name', card); nm.textContent = d.key; nm.style.color = d.color;
       var role = el('div', 'select-role', card); role.textContent = d.role;
+      var fr = el('div', 'select-frame', card); fr.textContent = d.frame; fr.style.color = d.color;
       [['PWR', d.pwr], ['SPD', d.spd], ['RNG', d.rng]].forEach(function (s) {
         var row = el('div', 'select-stat', card);
         var lab = el('span', 'select-stat-lab', row); lab.textContent = s[0];
@@ -128,7 +132,7 @@
       card.addEventListener('click', function () { onPick(i); });
     });
     var hint = el('div', 'select-hint', sel);
-    hint.textContent = 'P2 is AI — pick a fighter and the forge answers';
+    hint.textContent = 'P2 — press any key to join (AI fights until you do)';
     return sel;
   }
 
@@ -137,7 +141,10 @@
   }
 
   function update(h, s) {
-    // s: {p1:{health,meter,roundsWon}, p2:{...}, timer, round}
+    // s: {p1:{health,meter,roundsWon}, p2:{...}, timer, round, p2cpu}
+    // p2cpu: P2 is AI-controlled right now — small "P2 (CPU)" tag only, never
+    // the main identity; it hides the moment a human P2 presses a key.
+    h.p2tag.style.display = s.p2cpu ? 'block' : 'none';
     h.p1fill.style.width = s.p1.health + '%';
     h.p2fill.style.width = s.p2.health + '%';
     // damage ghost lags behind the fill

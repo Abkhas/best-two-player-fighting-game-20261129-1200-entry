@@ -4,19 +4,19 @@
   "winner": "CINDER",
   "score": "1-2",
   "rounds": 3,
-  "duration_s": 47.2,
+  "duration_s": 47.5,
   "p1": {
     "fighter": "SPARK",
     "health": 0,
-    "meter": 54,
+    "meter": 56,
     "parries": 4,
     "counterHits": 0,
     "supers": 2
   },
   "p2": {
     "fighter": "CINDER",
-    "health": 52,
-    "meter": 92,
+    "health": 45,
+    "meter": 56,
     "parries": 1,
     "counterHits": 0,
     "supers": 1
@@ -59,37 +59,37 @@
       "detail": "round 2"
     },
     {
-      "t": 30.93,
+      "t": 31.2,
       "round": 2,
       "type": "round",
       "detail": "SPARK takes round 2 (KO)"
     },
     {
-      "t": 38.12,
+      "t": 40.15,
       "round": 3,
       "type": "parry",
       "detail": "PERFECT PARRY +20"
     },
     {
-      "t": 44.17,
+      "t": 43.7,
       "round": 3,
       "type": "parry",
       "detail": "PERFECT PARRY +20"
     },
     {
-      "t": 46.22,
+      "t": 47.2,
       "round": 3,
       "type": "ko",
       "detail": "round 3"
     },
     {
-      "t": 47.2,
+      "t": 47.47,
       "round": 3,
       "type": "round",
       "detail": "CINDER takes round 3 (KO)"
     },
     {
-      "t": 47.2,
+      "t": 47.47,
       "round": 3,
       "type": "match",
       "detail": "CINDER wins the match 1-2"

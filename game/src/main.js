@@ -280,25 +280,34 @@
       p1: { health: p1.health, meter: p1.meter, roundsWon: p1.roundsWon },
       p2: { health: p2.health, meter: p2.meter, roundsWon: p2.roundsWon },
       timer: timerFrames / 60, round: round,
+      // P2 is AI-controlled until a human P2 presses a key — the HUD shows
+      // only a small "P2 (CPU)" tag in that case (see ui.js).
+      p2cpu: !p2Human,
     };
   }
 
   // ---- capture staging ----
   var SHOTS = {
     cover: function () {
-      // SPARK vs BRASS, round 2 at 1-1: SPARK tosses an Ember fireball as
-      // BRASS closes in — the new fighter reads on the cover.
-      round = 2; p1.roundsWon = 1; p2.roundsWon = 1; timerFrames = 42 * 60;
-      C.applyStage(p1, { health: 70, meter: 100, x: -1.5, state: 'heavy', stateT: 13, facing: 1 });
-      C.applyStage(p2, { health: 55, meter: 60, x: 1.5, state: 'walk', stateT: 0, facing: -1 });
-      // fireball mid-flight between them + a small spark at the mortar.
-      // One SMALL spark only — a big burst swallows SPARK (a small fighter)
-      // and washes out the frame.
-      ctx.projectiles.push({ x: -0.2, y: 1.35, vx: 0.2, vy: 0.02, owner: 'SPARK', life: 120 });
-      R.spawnSpark(fx, -0.9, 1.5, 0.3, false);
-      UI.callout(hud, 'EMBER TOSS', 'SPARK zones the hammer');
-      UI.showCombo(hud, 3);
-      hud.ghost1 = 70; hud.ghost2 = 55;
+      // v4 "TWO-PLAYER + DRAMA": SPARK lands FIREWORK FINALE as the KO blow
+      // in the deciding round 3 at 1-1 — BRASS is downed, the K.O. banner is
+      // up, SPARK reads distinctly (gold wisp + mortar) against the broad
+      // golem. More dramatic than v3's zoning exchange.
+      round = 3; p1.roundsWon = 1; p2.roundsWon = 1; timerFrames = 12 * 60;
+      C.applyStage(p1, { health: 45, meter: 0, x: -0.9, state: 'super', stateT: 12, facing: 1 });
+      p1.y = 0.4;
+      C.applyStage(p2, { health: 0, meter: 40, x: 1.3, state: 'ko', stateT: 5, facing: -1 });
+      // firework bursts spread around the downed BRASS — three bursts, not
+      // five clustered on top of it (a cluster hides the opponent).
+      [[1.3, 1.6, true], [1.0, 2.1, false], [1.7, 1.1, false]].forEach(function (pt) {
+        R.spawnSpark(fx, pt[0], pt[1], 0.3, pt[2]);
+      });
+      fx.shock.position.x = 1.3;
+      fx.shock.visible = true; fx.shockLife = 11;
+      UI.callout(hud, 'FIREWORK FINALE', 'SPARK ends the hammer');
+      UI.banner(hud, 'K.O.', 90);
+      UI.showCombo(hud, 5);
+      hud.ghost1 = 45; hud.ghost2 = 0;
     },
     select: function () {
       // the roster proof: all 3 fighters on the stage + the stat cards
