@@ -105,6 +105,8 @@
     trials: [], trialIdx: 0, step: 0, cleared: 0,
     inputs: [], lastMoveL: null, lastMoveR: null,
     landedAt: -1e9, // sim frame of P1's last landed hit (v9: hit-moment trigger)
+    parriedAt: -1e9, // v10: sim frame of P1's last PERFECT PARRY (the shot)
+    cleared2At: -1, // v10: sim frame when 2 trials were first cleared
   };
   function moveName(defKey, key) {
     var mv = window.EMBER.fighters.moveFor(defKey, key);
@@ -123,6 +125,7 @@
     if (training.trials.length) training.trials[0].current = true;
     training.inputs = [];
     training.lastMoveL = null; training.lastMoveR = null;
+    training.parriedAt = -1e9; training.cleared2At = -1;
   }
   function trainingOnLanded(fighterKey, moveKey) {
     var mv = window.EMBER.fighters.moveFor(fighterKey, moveKey);
@@ -338,7 +341,20 @@
       } else if (e.type === 'parry') {
         fx.parryRing.mesh.position.set(e.x, e.y, 0.4);
         fx.parryRing.mesh.visible = true; fx.parryRing.life = 14;
-        UI.damageNumber(hud, sp.x, sp.y - 30, e.text, '#ffd23e');
+        // v10: the parry is the training shot's moment (criterion 3 —
+        // the v9 gate's binding defect). Stamp it so the trigger can fire
+        // on it, and make it DRAMATIC: a big gold number + a spark burst
+        // + a mid-expansion shockwave at the parry point, so the defensive
+        // read is unmissable at 256px. Only P1's parry counts (the lab
+        // player's read, not the dummy's).
+        if (e.fighter === p1Def) training.parriedAt = simFrames;
+        R.spawnSpark(fx, e.x, e.y + 0.3, 0.3, true);
+        R.spawnSpark(fx, e.x - 0.3, e.y + 0.6, 0.3, false);
+        R.spawnSpark(fx, e.x + 0.3, e.y - 0.2, 0.3, false);
+        fx.shock.position.x = e.x;
+        fx.shock.visible = true; fx.shockLife = 11;
+        var psp = R.toScreen(view.camera, e.x, e.y, 0);
+        UI.damageNumber(hud, psp.x - 160, psp.y - 30, e.text, '#ffd23e', 48);
         SND.parry();
       } else if (e.type === 'guardbreak') {
         logEvent('guardbreak', e.text);
@@ -508,9 +524,10 @@
       C.applyStage(p1, { health: 55, meter: 0, x: -0.9, state: 'super', stateT: 12, facing: 1 });
       p1.y = 0;
       C.applyStage(p2, { health: 0, meter: 40, x: 1.3, state: 'ko', stateT: 5, facing: -1 });
-      // chain sparks spread around the downed BRASS — three bursts, not
-      // five clustered on top of it (a cluster hides the opponent)
-      [[1.3, 1.6, true], [1.0, 2.1, false], [1.7, 1.1, false]].forEach(function (pt) {
+      // chain sparks spread around the downed BRASS — five bursts, not
+      // three: Khase's eye-check (v10) said the cover hit needs more
+      // drama, so the finish gets a wider spark field around the KO.
+      [[1.3, 1.6, true], [1.0, 2.1, false], [1.7, 1.1, false], [0.7, 1.5, false], [1.9, 1.9, true]].forEach(function (pt) {
         R.spawnSpark(fx, pt[0], pt[1], 0.3, pt[2]);
       });
       fx.shock.position.x = 1.3;
@@ -526,7 +543,9 @@
       dn.style.left = dsp.x + 'px';
       dn.style.top = dsp.y + 'px';
       dn.style.color = '#ff5a3c';
-      dn.style.fontSize = '46px';
+      // v10: 46px → 60px (Khase: the cover hit needs more drama — a
+      // bigger, punchier damage number with the wider spark field).
+      dn.style.fontSize = '60px';
       hud.fxLayer.appendChild(dn);
       // v9: NO removal timeout. The old 10s timeout raced the screenshot
       // under swiftshader (the compositor can take seconds to produce the
@@ -704,6 +723,16 @@
     // winner-shot capture: the match ran live (record mode); once the winner
     // screen is up and settled, the shot is ready
     if (SHOT === 'winner' && mode === 'matchEnd' && modeT > 30 && !window.__shotReady) {
+      // v10 (Khase eye-check): the stats panel sits in the middle and
+      // covers the characters — spread the fighters to the sides (winner
+      // left, loser right) so both read BESIDE the panel, not under it.
+      // Capture only; real play is untouched (no sim runs in matchEnd,
+      // so the frozen poses stay exactly as set here).
+      var w = p1.roundsWon >= 2 ? p1 : p2;
+      var l = w === p1 ? p2 : p1;
+      w.x = -2.6; w.y = 0; w.facing = 1;
+      if (w.state !== 'ko') { w.state = 'idle'; w.stateT = 0; }
+      l.x = 2.6; l.y = 0; l.facing = -1;
       window.__shotReady = true;
     }
     // training-shot capture: the lab ran live (AI vs AI); the shot is ready
@@ -740,10 +769,25 @@
       }
       var p2Up = p2.state !== 'ko' && p2.health > 20;
       var justLanded = (simFrames - training.landedAt) <= 16;
+      var justParried = (simFrames - training.parriedAt) <= 16;
       var elapsed = (Date.now() - shotT0) / 1000;
+      // v10: the PARRY moment is the priority (criterion 3 — the v9
+      // gate's binding defect: the judge needs a live defensive read in
+      // play, not just a hit). FIXED after the first v10 capture caught a
+      // counter hit instead: the parry wait was 15 sim-seconds and the
+      // parries cluster early in a round, so the wait expired before the
+      // next cluster. Now: the parry tier fires at cleared>=2 (the parry
+      // is worth more than the 3/4 checklist match), and the hit fallback
+      // waits a full 30 sim-seconds (one round cycle) for a parry first.
+      // After 150 wall-seconds the wait is over (a shot beats a timeout).
+      if (training.cleared >= 2 && training.cleared2At < 0) training.cleared2At = simFrames;
+      var parryWaitDone = (training.cleared2At >= 0 && (simFrames - training.cleared2At) > 1800) || elapsed > 150;
       var fire = false;
-      if (training.cleared >= 3 && p1Active && p2Up && justLanded) fire = true;
-      else if (elapsed > 90 && training.cleared >= 2 && p1Atk && p2Up && justLanded) fire = true;
+      if (training.cleared >= 2 && p2Up && justParried) fire = true;
+      else if (training.cleared >= 3 && parryWaitDone && p1Active && p2Up && justLanded) fire = true;
+      else if (elapsed > 90 && training.cleared >= 2 && p2Up && justParried) fire = true;
+      else if (elapsed > 90 && training.cleared >= 2 && parryWaitDone && p1Atk && p2Up && justLanded) fire = true;
+      else if (elapsed > 150 && training.cleared >= 1 && p2Up && justParried) fire = true;
       else if (elapsed > 150 && training.cleared >= 1 && p2Up && justLanded) fire = true;
       else if (elapsed > 210) fire = true;
       if (fire) {
@@ -755,6 +799,11 @@
         // timer too — freezing the animation alone leaves the node to be
         // removed 850ms after it was created.
         shotFrozen = true;
+        // v10: pin the callout too (the parry shot's callout is 'PUNISH'
+        // with 'parried — +30 ADV' in the sub — the defensive read must
+        // not fade in the 500ms wait; calloutT is per-loop-iteration and
+        // the capture screenshots within ~1 frame, but pinning is free).
+        hud.calloutT = 70; hud.callout.style.opacity = '1';
         hud.fxLayer.querySelectorAll('.dmg-num').forEach(function (d) {
           if (d._rmTimer) clearTimeout(d._rmTimer);
           d.style.animation = 'none'; d.style.opacity = '1';

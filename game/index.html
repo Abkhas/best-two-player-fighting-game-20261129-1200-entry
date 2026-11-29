@@ -23,16 +23,23 @@
     text-shadow: 2px 2px 0 #2a1a12, -2px 2px 0 #2a1a12, 2px -2px 0 #2a1a12, -2px -2px 0 #2a1a12; }
   /* v9 K.O. chip: the compact round-end stamp for the cover shot. Top-right
      corner (above the combo counter), off the fighters — it names the round
-     end without covering the action, unlike the big centred banner v7 had. */
-  .ko-chip { position: absolute; top: 118px; right: 24px; text-align: right; }
-  .ko-chip-main { font-family: var(--font-display); font-size: 46px; font-weight: 900; letter-spacing: 2px;
-    line-height: 1;
+     end without covering the action, unlike the big centred banner v7 had.
+     v10 (Khase eye-check: "tidak ada K.O sama sekali" — the chip did not
+     read at all): the chip is now a STAMP — much bigger, on a dark backing
+     plate with a gold border, so the gold K.O. pops against ANY background
+     instead of washing out on the orange brick; the sub is gold, not white,
+     and the main is skewed like the callout for a livelier display face. */
+  .ko-chip { position: absolute; top: 112px; right: 24px; text-align: right;
+    background: rgba(20,10,2,0.88); border: 3px solid #ffd23e; border-radius: 12px;
+    padding: 8px 16px 10px; box-shadow: 0 0 18px rgba(255,140,30,0.45); }
+  .ko-chip-main { font-family: var(--font-display); font-size: 64px; font-weight: 900; letter-spacing: 2px;
+    line-height: 1; transform: skewX(-4deg);
     background: linear-gradient(180deg, #fff3a0 0%, #ffd23e 40%, #ff7a10 72%, #ff3b1f 100%);
     -webkit-background-clip: text; background-clip: text; color: transparent;
     -webkit-text-stroke: 2px #2a1a12;
-    filter: drop-shadow(0 0 10px rgba(255,80,20,0.55)); }
-  .ko-chip-sub { font-family: var(--font-display); font-size: 16px; font-weight: 900; color: #fff; letter-spacing: 2px;
-    margin-top: 3px; text-shadow: 2px 2px 0 #2a1a12; }
+    filter: drop-shadow(0 0 12px rgba(255,160,40,0.8)); }
+  .ko-chip-sub { font-family: var(--font-display); font-size: 19px; font-weight: 900; color: #ffd23e; letter-spacing: 2px;
+    margin-top: 4px; text-shadow: 2px 2px 0 #2a1a12; }
   /* health bar: smooth and themed, not blocky segments. The fill is a
      continuous molten gradient per fighter (dark base -> bright tip) with
      a top highlight and a bottom shade, so the bar reads as glowing ember
@@ -90,7 +97,9 @@
     filter: drop-shadow(0 0 14px rgba(255,140,30,0.55)); }
   .callout-sub { font-size: 19px; font-weight: 700; color: #fff; margin-top: 2px;
     text-shadow: 2px 2px 0 #2a1a12; }
-  .combo { position: absolute; top: 210px; right: 40px; text-align: right; opacity: 0; }
+  /* v10: moved down (210px → 238px) so the bigger K.O. stamp above it
+     has breathing room — the top band was crowded (Pecut v9 call 2). */
+  .combo { position: absolute; top: 238px; right: 40px; text-align: right; opacity: 0; }
   .combo-n { font-family: var(--font-display); font-size: 44px; font-weight: 900; color: #ff5a14;
     text-shadow: 3px 3px 0 #2a1a12, -3px 3px 0 #2a1a12; }
   .combo-l { font-family: var(--font-display); font-size: 18px; font-weight: 900; color: #fff; letter-spacing: 3px;
@@ -221,10 +230,15 @@
     font-family: var(--font-display); font-size: 20px; font-weight: 900; color: #fff; letter-spacing: 1px;
     text-shadow: 2px 2px 0 #2a1a12; }
   /* winner screen: the top stays open so the two fighters read behind it;
-     the table sits over the dark lower half. */
+     the table sits over the dark lower half.
+     v10 (Khase eye-check: the stats panel covered the characters): the
+     overlay is much lighter (0.28/0.50/0.68 instead of 0.45/0.88/0.96) so
+     the fighters read through it on the sides, and the winner-shot
+     staging spreads them left/right of the panel (main.js). The table
+     keeps its own dark backing, so the stats stay legible. */
   .winner { position: absolute; inset: 0; z-index: 10; display: flex; flex-direction: column;
     align-items: center; justify-content: flex-start; text-align: center; color: #fff;
-    background: linear-gradient(180deg, rgba(40,18,4,0.45) 0%, rgba(20,10,2,0.88) 42%, rgba(20,10,2,0.96) 100%);
+    background: linear-gradient(180deg, rgba(40,18,4,0.28) 0%, rgba(20,10,2,0.50) 42%, rgba(20,10,2,0.68) 100%);
     padding-top: 46px; pointer-events: auto; }
   /* winner title keeps a solid colour (JS sets it to the winner's colour),
      so no gradient text here — the display face + size carry the drama */

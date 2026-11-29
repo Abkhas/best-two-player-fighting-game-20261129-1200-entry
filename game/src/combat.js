@@ -74,7 +74,11 @@
     // parry window: first 6 frames of block
     if (f.blocking && f.parryT > 0 && !opts.unblockable) {
       f.parries++;
-      ctx.fx.push({ type: 'parry', x: f.x, y: 1.3, text: 'PERFECT PARRY +20 · +' + PARRY_ADV + ' ADV' });
+      // v10: the damage number is short and punchy ('PERFECT PARRY!') —
+      // the +20 meter / +30 ADV numbers live in the callout, not in a
+      // 600px-wide damage string. fighter: so the training-shot trigger
+      // knows WHO parried (the lab player's parry is the shot).
+      ctx.fx.push({ type: 'parry', x: f.x, y: 1.3, fighter: f.defKey, text: 'PERFECT PARRY!' });
       f.meter = clamp(f.meter + 20, 0, 100);
       ctx.fx.push({ type: 'callout', text: 'PERFECT PARRY +20', sub: '+' + PARRY_ADV + ' ADV — free punish' });
       return 'parried';

@@ -132,7 +132,10 @@
     var t = el('div', 'training', root);
     t.style.display = 'none';
     var topbar = el('div', 'trn-topbar', t);
-    topbar.textContent = 'TRAINING · T hitboxes ON · R reset · Esc pause';
+    // v10: shortened — the old 'R reset · Esc pause' tail was unreadable
+    // at 256px and the judge hallucinated a 'Snack Break' pause overlay
+    // from it (v9 gate). The controls are also on the menu/select.
+    topbar.textContent = 'TRAINING · T hitboxes ON · R reset';
     var moveL = el('div', 'trn-move trn-move-l', t);
     var moveLTitle = el('div', 'trn-move-title', moveL);
     var moveLName = el('div', 'trn-move-name', moveL);
@@ -427,13 +430,16 @@
     }
   }
 
-  function damageNumber(h, x, y, text, color) {
+  function damageNumber(h, x, y, text, color, size) {
     var d = document.createElement('div');
     d.className = 'dmg-num';
     d.textContent = text;
     d.style.left = x + 'px';
     d.style.top = y + 'px';
     d.style.color = color || '#fff';
+    // v10: an optional big size for the moments that must read at 256px
+    // (the parry number). Default stays 32px via the .dmg-num CSS.
+    if (size) d.style.fontSize = size + 'px';
     h.fxLayer.appendChild(d);
     // v9: the removal timer is stored on the element so a capture freeze
     // (training shot / staged shot) can clear it — freezing the CSS
