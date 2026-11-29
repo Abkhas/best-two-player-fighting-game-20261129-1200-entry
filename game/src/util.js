@@ -30,7 +30,8 @@
     return tex;
   }
 
-  // Brushed brass: warm gold bands + darker streaks + rivet dots.
+  // Brushed brass: warm gold bands + darker streaks + rivet dots + dents +
+  // heat stains. A golem's plates are hammered and heat-stained, never flat.
   function brassTexture(seed) {
     return makeTexture(256, 256, function (ctx, w, h, rng) {
       ctx.fillStyle = '#c8933a'; ctx.fillRect(0, 0, w, h);
@@ -45,6 +46,27 @@
         ctx.fillStyle = 'rgba(90,55,8,0.35)';
         ctx.fillRect(0, b * 64 + 28, w, 5);
       }
+      // heat stains: dark blue-purple + brown blotches, mostly low on the plate
+      for (var s = 0; s < 8; s++) {
+        var hx = rng() * w, hy = h * (0.45 + rng() * 0.55), hr = 18 + rng() * 34;
+        var hg = ctx.createRadialGradient(hx, hy, 0, hx, hy, hr);
+        var hot = rng() < 0.5;
+        hg.addColorStop(0, hot ? 'rgba(58,42,74,0.5)' : 'rgba(74,42,8,0.5)');
+        hg.addColorStop(1, 'rgba(74,42,8,0)');
+        ctx.fillStyle = hg;
+        ctx.beginPath(); ctx.arc(hx, hy, hr, 0, Math.PI * 2); ctx.fill();
+      }
+      // dents: dark hammered cups with a light rim on the upper-left
+      for (var d = 0; d < 14; d++) {
+        var dx = rng() * w, dy = rng() * h, dr = 4 + rng() * 7;
+        ctx.fillStyle = 'rgba(90,55,10,0.55)';
+        ctx.beginPath(); ctx.arc(dx, dy, dr, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(255,233,168,0.4)';
+        ctx.beginPath(); ctx.arc(dx - dr * 0.3, dy - dr * 0.3, dr * 0.45, 0, Math.PI * 2); ctx.fill();
+      }
+      // edge patina: darkened plate edges so plates read as separate plates
+      ctx.strokeStyle = 'rgba(70,40,8,0.5)'; ctx.lineWidth = 10;
+      ctx.strokeRect(0, 0, w, h);
       // rivets
       for (var r = 0; r < 24; r++) {
         var x = Math.floor(rng() * w), yy = Math.floor(rng() * h);

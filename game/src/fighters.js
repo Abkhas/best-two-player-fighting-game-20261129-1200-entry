@@ -57,62 +57,72 @@
     glow.color = new THREE.Color(0xff8c1a);
 
     var root = new THREE.Group();
-    root.add(shadowBlob(0.85, 0.55));
+    root.add(shadowBlob(0.9, 0.65));
     var hips = new THREE.Group(); hips.position.y = 0.82; root.add(hips);
 
-    // legs (pivot at hips)
+    // legs (pivot at hips) — wide stance, heavy plates: the grounded base
     function leg(side) {
-      var g = new THREE.Group(); g.position.set(0, 0, side * 0.26); hips.add(g);
-      var thigh = outline(box(0.34, 0.42, 0.36, bronze), 1.07); thigh.position.y = -0.21; g.add(thigh);
-      var shin = outline(box(0.3, 0.4, 0.32, bronzeDark), 1.07); shin.position.y = -0.6; g.add(shin);
-      var foot = outline(box(0.36, 0.14, 0.55, iron), 1.08); foot.position.set(0.06, -0.78, 0); g.add(foot);
+      var g = new THREE.Group(); g.position.set(0, 0, side * 0.32); hips.add(g);
+      var thigh = outline(box(0.4, 0.42, 0.4, bronze), 1.07); thigh.position.y = -0.21; g.add(thigh);
+      var shin = outline(box(0.36, 0.4, 0.36, bronzeDark), 1.07); shin.position.y = -0.6; g.add(shin);
+      var foot = outline(box(0.44, 0.16, 0.62, iron), 1.08); foot.position.set(0.06, -0.78, 0); g.add(foot);
       return g;
     }
     var legL = leg(-1), legR = leg(1);
 
-    // torso
-    var torso = outline(box(0.98, 0.95, 0.6, bronze), 1.05); torso.position.y = 0.55; hips.add(torso);
-    var chest = outline(box(1.02, 0.5, 0.64, bronzeDark), 1.05); chest.position.y = 0.72; hips.add(chest);
-    // furnace grate on the chest: glowing slits
-    var grate = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.22, 0.05), glow);
-    grate.position.set(0.5, 0.62, 0); hips.add(grate);
-    var grateBar = outline(box(0.06, 0.26, 0.06, iron), 1.2); grateBar.position.set(0.52, 0.62, 0); hips.add(grateBar);
+    // torso — broad, not tall: the wide plate the shoulders hang from
+    var torso = outline(box(1.0, 0.95, 0.8, bronze), 1.05); torso.position.y = 0.55; hips.add(torso);
+    var chest = outline(box(1.04, 0.5, 0.86, bronzeDark), 1.05); chest.position.y = 0.72; hips.add(chest);
+    // furnace mouth on the chest front: a glowing panel behind iron grate bars,
+    // plus a glowing seam where the chest plate meets the torso — the signature
+    var furnace = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.34, 0.5), glow);
+    furnace.position.set(0.53, 0.62, 0); hips.add(furnace);
+    [-0.16, 0, 0.16].forEach(function (z) {
+      var bar = outline(box(0.05, 0.38, 0.06, iron), 1.2);
+      bar.position.set(0.57, 0.62, z); hips.add(bar);
+    });
+    var seam = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.05, 0.7), glow);
+    seam.position.set(0.51, 0.45, 0); hips.add(seam);
 
-    // head
-    var headG = new THREE.Group(); headG.position.y = 1.28; hips.add(headG);
-    var head = outline(box(0.46, 0.42, 0.44, bronze), 1.07); headG.add(head);
-    var visor = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.11, 0.4), glow);
-    visor.position.set(0.22, 0.05, 0); headG.add(visor);
-    var crest = outline(box(0.3, 0.14, 0.1, bronzeDark), 1.1); crest.position.set(-0.02, 0.27, 0); headG.add(crest);
-    var jaw = outline(box(0.34, 0.12, 0.36, bronzeDark), 1.08); jaw.position.set(0.04, -0.24, 0); headG.add(jaw);
+    // head — sunk low between the shoulders, broad and flat: a low helm, not a
+    // box on a stick. The visor is the face: big, bright, reads at 768.
+    var headG = new THREE.Group(); headG.position.y = 1.14; hips.add(headG);
+    var head = outline(box(0.54, 0.34, 0.52, bronze), 1.07); headG.add(head);
+    var visorMat = mat(null, { roughness: 0.4, metalness: 0.1, emissive: 0xff7a18, ei: 2.4 });
+    visorMat.color = new THREE.Color(0xffa028);
+    var visor = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.18, 0.46), visorMat);
+    visor.position.set(0.26, 0.06, 0); headG.add(visor);
+    var crest = outline(box(0.34, 0.14, 0.12, bronzeDark), 1.1); crest.position.set(-0.02, 0.24, 0); headG.add(crest);
+    var jaw = outline(box(0.4, 0.12, 0.42, bronzeDark), 1.08); jaw.position.set(0.04, -0.2, 0); headG.add(jaw);
 
-    // arms (pivot at shoulders)
+    // arms (pivot at shoulders) — the shoulder line is the widest part of the
+    // body: big shoulder plates hung wide, thick arms, heavy fists
     function arm(side) {
-      var g = new THREE.Group(); g.position.set(0, 0.92, side * 0.62); hips.add(g);
-      var shoulder = outline(box(0.42, 0.36, 0.42, bronzeDark), 1.07); g.add(shoulder);
-      var upper = outline(box(0.3, 0.5, 0.3, bronze), 1.07); upper.position.y = -0.4; g.add(upper);
-      var fore = outline(box(0.28, 0.46, 0.28, bronze), 1.07); fore.position.y = -0.82; g.add(fore);
-      var fist = outline(box(0.34, 0.3, 0.34, bronzeDark), 1.08); fist.position.y = -1.12; g.add(fist);
+      var g = new THREE.Group(); g.position.set(0, 0.92, side * 0.7); hips.add(g);
+      var shoulder = outline(box(0.5, 0.42, 0.6, bronzeDark), 1.07); g.add(shoulder);
+      var upper = outline(box(0.34, 0.5, 0.34, bronze), 1.07); upper.position.y = -0.4; g.add(upper);
+      var fore = outline(box(0.32, 0.46, 0.32, bronze), 1.07); fore.position.y = -0.82; g.add(fore);
+      var fist = outline(box(0.4, 0.32, 0.4, bronzeDark), 1.08); fist.position.y = -1.12; g.add(fist);
       return g;
     }
     var armL = arm(-1), armR = arm(1);
 
-    // hammer in the right fist: long handle + big head, pivot at the fist
-    // (kept compact — a 1.5-unit hammer on a 2.1-unit golem overshoots the
-    // opponent at fighting range; 1.1 reads proportional and lands on guard)
+    // hammer in the right fist: a heavy maul — thick handle, big block head with
+    // a glowing striking face. The head is the weapon; it must read as a hammer,
+    // not a block. (Visual only — combat reach is a number in combat.js.)
     var hammer = new THREE.Group(); hammer.position.set(0, -1.12, 0); armR.add(hammer);
-    var handle = outline(new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 1.1, 8), iron), 1.15);
-    handle.rotation.z = Math.PI / 2; handle.position.x = 0.4; hammer.add(handle);
-    var hHead = outline(box(0.45, 0.36, 0.36, bronzeDark), 1.06); hHead.position.set(0.9, 0, 0); hammer.add(hHead);
-    var hFace = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.38, 0.38), glow);
-    hFace.position.set(1.14, 0, 0); hammer.add(hFace);
-    var hPommel = outline(new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6), bronze), 1.2);
-    hPommel.position.set(-0.18, 0, 0); hammer.add(hPommel);
+    var handle = outline(new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 1.2, 8), iron), 1.15);
+    handle.rotation.z = Math.PI / 2; handle.position.x = 0.42; hammer.add(handle);
+    var hHead = outline(box(0.6, 0.5, 0.5, bronzeDark), 1.06); hHead.position.set(0.98, 0, 0); hammer.add(hHead);
+    var hFace = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.52, 0.52), glow);
+    hFace.position.set(1.3, 0, 0); hammer.add(hFace);
+    var hPommel = outline(new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6), bronze), 1.2);
+    hPommel.position.set(-0.22, 0, 0); hammer.add(hPommel);
 
     return {
       def: 'BRASS', root: root, hips: hips, head: headG, torso: torso,
       armL: armL, armR: armR, legL: legL, legR: legR, hammer: hammer,
-      height: 2.1, reach: 1.9, speed: 1.0, damage: 1.0, health: 100,
+      height: 1.96, reach: 1.9, speed: 1.0, damage: 1.0, health: 100,
     };
   }
 

@@ -1,23 +1,23 @@
 {
   "game": "EMBERFALL",
   "seed": 7,
-  "winner": "CINDER",
-  "score": "0-2",
-  "rounds": 2,
-  "duration_s": 27.7,
+  "winner": "BRASS",
+  "score": "2-1",
+  "rounds": 3,
+  "duration_s": 46.9,
   "p1": {
-    "health": 0,
-    "meter": 44,
-    "parries": 3,
-    "counterHits": 7,
-    "supers": 2
+    "health": 2,
+    "meter": 86,
+    "parries": 8,
+    "counterHits": 6,
+    "supers": 4
   },
   "p2": {
-    "health": 44,
-    "meter": 80,
-    "parries": 1,
-    "counterHits": 5,
-    "supers": 2
+    "health": 0,
+    "meter": 28,
+    "parries": 3,
+    "counterHits": 11,
+    "supers": 4
   },
   "events": [
     {
@@ -75,76 +75,160 @@
       "detail": "round 1"
     },
     {
-      "t": 14.13,
+      "t": 13.87,
       "round": 1,
       "type": "round",
       "detail": "CINDER takes round 1 (KO)"
     },
     {
-      "t": 16.37,
-      "round": 2,
-      "type": "counter",
-      "detail": "COUNTER HIT ×3 · PUNISH"
-    },
-    {
-      "t": 17.02,
+      "t": 15.05,
       "round": 2,
       "type": "parry",
       "detail": "PERFECT PARRY +20"
     },
     {
-      "t": 20.9,
-      "round": 2,
-      "type": "counter",
-      "detail": "COUNTER HIT ×3 · PUNISH"
-    },
-    {
-      "t": 21.48,
-      "round": 2,
-      "type": "counter",
-      "detail": "COUNTER HIT ×4 · PUNISH"
-    },
-    {
-      "t": 24.08,
-      "round": 2,
-      "type": "counter",
-      "detail": "COUNTER HIT ×9 · PUNISH"
-    },
-    {
-      "t": 25.8,
+      "t": 15.87,
       "round": 2,
       "type": "counter",
       "detail": "COUNTER HIT ×2 · PUNISH"
     },
     {
-      "t": 26.1,
+      "t": 16.2,
       "round": 2,
       "type": "counter",
       "detail": "COUNTER HIT ×2 · PUNISH"
     },
     {
-      "t": 26.48,
+      "t": 16.5,
       "round": 2,
       "type": "counter",
       "detail": "COUNTER HIT ×2 · PUNISH"
     },
     {
-      "t": 27.05,
+      "t": 17.62,
+      "round": 2,
+      "type": "counter",
+      "detail": "COUNTER HIT ×6 · PUNISH"
+    },
+    {
+      "t": 17.93,
+      "round": 2,
+      "type": "parry",
+      "detail": "PERFECT PARRY +20"
+    },
+    {
+      "t": 19.02,
+      "round": 2,
+      "type": "parry",
+      "detail": "PERFECT PARRY +20"
+    },
+    {
+      "t": 20.25,
+      "round": 2,
+      "type": "parry",
+      "detail": "PERFECT PARRY +20"
+    },
+    {
+      "t": 23.08,
+      "round": 2,
+      "type": "counter",
+      "detail": "COUNTER HIT ×2 · PUNISH"
+    },
+    {
+      "t": 24.28,
+      "round": 2,
+      "type": "parry",
+      "detail": "PERFECT PARRY +20"
+    },
+    {
+      "t": 29.35,
       "round": 2,
       "type": "ko",
       "detail": "round 2"
     },
     {
-      "t": 27.73,
+      "t": 30.13,
       "round": 2,
       "type": "round",
-      "detail": "CINDER takes round 2 (KO)"
+      "detail": "BRASS takes round 2 (KO)"
     },
     {
-      "t": 27.73,
-      "round": 2,
+      "t": 31.3,
+      "round": 3,
+      "type": "counter",
+      "detail": "COUNTER HIT ×2 · PUNISH"
+    },
+    {
+      "t": 32.73,
+      "round": 3,
+      "type": "parry",
+      "detail": "PERFECT PARRY +20"
+    },
+    {
+      "t": 33.5,
+      "round": 3,
+      "type": "counter",
+      "detail": "COUNTER HIT ×2 · PUNISH"
+    },
+    {
+      "t": 35.73,
+      "round": 3,
+      "type": "counter",
+      "detail": "COUNTER HIT ×6 · PUNISH"
+    },
+    {
+      "t": 36.87,
+      "round": 3,
+      "type": "counter",
+      "detail": "COUNTER HIT ×2 · PUNISH"
+    },
+    {
+      "t": 37.17,
+      "round": 3,
+      "type": "counter",
+      "detail": "COUNTER HIT ×2 · PUNISH"
+    },
+    {
+      "t": 38.03,
+      "round": 3,
+      "type": "counter",
+      "detail": "COUNTER HIT ×5 · PUNISH"
+    },
+    {
+      "t": 38.63,
+      "round": 3,
+      "type": "parry",
+      "detail": "PERFECT PARRY +20"
+    },
+    {
+      "t": 43.6,
+      "round": 3,
+      "type": "parry",
+      "detail": "PERFECT PARRY +20"
+    },
+    {
+      "t": 45.57,
+      "round": 3,
+      "type": "counter",
+      "detail": "COUNTER HIT ×8 · PUNISH"
+    },
+    {
+      "t": 46.38,
+      "round": 3,
+      "type": "ko",
+      "detail": "round 3"
+    },
+    {
+      "t": 46.93,
+      "round": 3,
+      "type": "round",
+      "detail": "BRASS takes round 3 (KO)"
+    },
+    {
+      "t": 46.93,
+      "round": 3,
       "type": "match",
-      "detail": "CINDER wins the match 0-2"
+      "detail": "BRASS wins the match 2-1"
     }
   ]
 }
