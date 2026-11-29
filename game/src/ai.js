@@ -20,7 +20,10 @@
     var dx = opp.x - self.x;
     var dist = Math.abs(dx);
     var dirTo = dx > 0 ? 1 : -1;
-    var busy = ['jab', 'heavy', 'stagger', 'super', 'ko'].indexOf(self.state) >= 0;
+    // direction keys: toward the opponent / away from them (relative to x)
+    var toward = self.x < opp.x ? 'right' : 'left';
+    var away = self.x < opp.x ? 'left' : 'right';
+    var busy = ['jab', 'heavy', 'fwdJab', 'fwdHeavy', 'backJab', 'backHeavy', 'stagger', 'super', 'ko'].indexOf(self.state) >= 0;
 
     ai.thinkT--;
     if (ai.thinkT <= 0) {
@@ -36,6 +39,7 @@
         else if (oppAttacking && dist < 2.2 && rng() < 0.5) ai.plan = 'block';
         else if (self.meter >= 100 && dist < 2.6 && rng() < 0.55) ai.plan = 'super';
         else if (dist < 1.6) ai.plan = 'retreat';
+        else if (dist >= 2.6 && dist <= 4.2 && rng() < 0.35) ai.plan = 'mortar'; // lob a shell over the gap
         else if (dist < 2.6 && rng() < 0.4) ai.plan = 'trap';
         else if (dist >= 2.0 && dist <= 4.6) ai.plan = 'zone';
         else if (dist > 4.6) ai.plan = 'zone';
@@ -51,6 +55,7 @@
         else if (self.meter >= 100 && dist < 2.4 && rng() < 0.6) ai.plan = 'super';
         else if (oppWhiffed && dist <= self.def.heavyRange) ai.plan = 'grab';
         else if (opp.state === 'stagger' && dist <= self.def.heavyRange) ai.plan = 'grab'; // parry punish: the grappler's free grab
+        else if (dist > 1.2 && dist <= 2.4 && rng() < 0.25) ai.plan = 'hook'; // HOOK: the big chain swing at grab range
         else if (dist <= self.def.jabRange) ai.plan = 'attack';
         else if (dist > self.def.jabRange && dist <= self.def.heavyRange * 0.95 && rng() < 0.45) ai.plan = 'grab';
         else if (dist > 3.4 && rng() < 0.25) ai.plan = 'chase';
@@ -72,6 +77,12 @@
     switch (ai.plan) {
       case 'grab': // VEXA: the command grab — heavy at 2.2 range
         out.heavy = true;
+        break;
+      case 'hook': // VEXA: HOOK — forward + heavy, the big chain swing
+        out[toward] = true; out.heavy = true;
+        break;
+      case 'mortar': // SPARK: MORTAR — forward + heavy, a lobbed shell
+        out[toward] = true; out.heavy = true;
         break;
       case 'chase': // VEXA: dash in to close the gap
         if (dirTo === 1) out.right = true; else out.left = true;
@@ -102,11 +113,25 @@
         if (dirTo === 1) out.right = true; else out.left = true;
         if (dist > 3.4 && rng() < 0.06) out.dash = true;
         break;
-      case 'attack':
-        if (dist <= self.def.jabRange) out.jab = rng() < 0.7;
-        else if (dist <= self.def.heavyRange) out.heavy = rng() < 0.6;
-        else if (dirTo === 1) out.right = true; else out.left = true;
+      case 'attack': {
+        // directional variety: neutral jab/heavy, a forward lunge, or a
+        // retreat poke — the four new moves, not just jab/heavy. A heavy
+        // at jab range is a real mixup (slow, but the opponent may block),
+        // so the AI throws one ~15% of the time instead of only jabbing.
+        var r = rng();
+        if (dist <= self.def.jabRange) {
+          if (r < 0.35) out.jab = true;
+          else if (r < 0.6) { out[toward] = true; out.jab = true; }
+          else if (r < 0.85) { out[away] = true; out.jab = true; }
+          else if (r < 0.92) { out[toward] = true; out.heavy = true; }
+          else { out[away] = true; out.heavy = true; }
+        } else if (dist <= self.def.heavyRange) {
+          if (r < 0.4) out.heavy = true;
+          else if (r < 0.7) { out[toward] = true; out.heavy = true; }
+          else { out[away] = true; out.heavy = true; }
+        } else if (dirTo === 1) out.right = true; else out.left = true;
         break;
+      }
       case 'retreat':
         if (dirTo === 1) out.left = true; else out.right = true;
         if (rng() < 0.05) out.dash = true;

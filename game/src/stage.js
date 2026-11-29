@@ -11,6 +11,43 @@
   'use strict';
   var U = window.EMBER.util;
 
+  // EMBERFALL title sign: a canvas texture — the game's name painted in
+  // fiery gradient letters on a dark plate, with a riveted gold frame.
+  // Just the name, no subtitle: the sign must read at a glance, and the
+  // stage name already shows in the select screen's stage buttons.
+  // (Khase's eye-check, 29 Nov: "fill the empty space with the
+  // EMBERFALL title/logo".)
+  function titleSignTexture(plate, glow) {
+    return U.makeTexture(1024, 224, function (ctx, w, h) {
+      ctx.fillStyle = plate; ctx.fillRect(0, 0, w, h);
+      // warm radial glow behind the letters
+      var g = ctx.createRadialGradient(w / 2, h / 2, 40, w / 2, h / 2, 480);
+      g.addColorStop(0, glow); g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+      // riveted frame
+      ctx.strokeStyle = '#c8933a'; ctx.lineWidth = 6;
+      ctx.strokeRect(14, 14, w - 28, h - 28);
+      ctx.fillStyle = '#e8b83a';
+      [[34, 34], [w - 34, 34], [34, h - 34], [w - 34, h - 34]].forEach(function (p) {
+        ctx.beginPath(); ctx.arc(p[0], p[1], 8, 0, Math.PI * 2); ctx.fill();
+      });
+      // title: fiery gradient, heavy display face, dark outline + glow,
+      // centred on the plate so it sits in the clear band between the
+      // health bars and the fight callout
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = "900 128px 'Arial Black', 'Impact', 'Noto Sans Display', 'DejaVu Sans', sans-serif";
+      try { ctx.letterSpacing = '10px'; } catch (e) { /* older canvas */ }
+      ctx.shadowColor = 'rgba(255,140,30,0.9)'; ctx.shadowBlur = 26;
+      var fg = ctx.createLinearGradient(0, 42, 0, 182);
+      fg.addColorStop(0, '#fff3a0'); fg.addColorStop(0.45, '#ffd23e');
+      fg.addColorStop(0.75, '#ff7a10'); fg.addColorStop(1, '#ff3b1f');
+      ctx.fillStyle = fg;
+      ctx.strokeStyle = '#1a0d05'; ctx.lineWidth = 8;
+      ctx.strokeText('EMBERFALL', w / 2, 112);
+      ctx.fillText('EMBERFALL', w / 2, 112);
+    }, 7);
+  }
+
   function buildStage() {
     var g = new THREE.Group();
     var stoneTex = U.stoneTexture(41);
@@ -100,6 +137,23 @@
       jamb.position.set(x, 1.2, -11.2);
       g.add(jamb);
     });
+
+    // EMBERFALL sign: a riveted iron plate on the brick wall above the
+    // furnace arch — brands the foundry and fills the empty wall above
+    // the action. Mounted at y 6.0 so the title sits in the clear band
+    // between the health bars and the fight callout, not behind either.
+    var signBack = new THREE.Mesh(
+      new THREE.BoxGeometry(8.9, 2.0, 0.14),
+      new THREE.MeshStandardMaterial({ color: 0x1e140c, roughness: 0.7, metalness: 0.3, flatShading: true })
+    );
+    signBack.position.set(0, 6.0, -11.32);
+    g.add(signBack);
+    var sign = new THREE.Mesh(
+      new THREE.PlaneGeometry(8.5, 1.85),
+      new THREE.MeshBasicMaterial({ map: titleSignTexture('#2a1e14', 'rgba(255,122,16,0.35)') })
+    );
+    sign.position.set(0, 6.0, -11.24);
+    g.add(sign);
 
     // molten channel: emissive strip across the floor in front of the wall
     var channel = new THREE.Mesh(
@@ -277,6 +331,23 @@
     var beam = new THREE.Mesh(new THREE.BoxGeometry(7.6, 0.4, 0.4), archMat);
     beam.position.set(0, 5.3, -11);
     g.add(beam);
+
+    // EMBERFALL banner: a wooden market sign mounted on the arch beam —
+    // brands the lane and fills the empty dusk sky above the arch.
+    // Mounted at y 5.9 so its title sits between the health bars and the
+    // fight callout, not behind either.
+    var mSignBack = new THREE.Mesh(
+      new THREE.BoxGeometry(7.9, 1.75, 0.14),
+      new THREE.MeshStandardMaterial({ color: 0x2a1a0c, roughness: 0.85, flatShading: true })
+    );
+    mSignBack.position.set(0, 5.9, -10.75);
+    g.add(mSignBack);
+    var mSign = new THREE.Mesh(
+      new THREE.PlaneGeometry(7.5, 1.6),
+      new THREE.MeshBasicMaterial({ map: titleSignTexture('#3a2410', 'rgba(255,176,32,0.4)') })
+    );
+    mSign.position.set(0, 5.9, -10.67);
+    g.add(mSign);
 
     // paper lanterns: glowing spheres (warm red/orange), hung from the arch
     // beam, the stalls, and two side poles — the market's light source

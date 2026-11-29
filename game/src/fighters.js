@@ -391,12 +391,73 @@
     };
   }
 
-  var DEFS = {
-    BRASS: { name: 'BRASS', color: 0xd98a2b, walkSpeed: 1.6, dashSpeed: 4.2, jabRange: 1.15, jabDmg: 4, jabStartup: 5, jabActive: 3, jabRecovery: 10, heavyRange: 1.95, heavyDmg: 12, heavyStartup: 14, heavyActive: 4, heavyRecovery: 26, superDmg: 22, jumpV: 5.2 },
-    CINDER: { name: 'CINDER', color: 0x2fb8a8, walkSpeed: 2.6, dashSpeed: 6.5, jabRange: 1.05, jabDmg: 3, jabStartup: 4, jabActive: 3, jabRecovery: 7, heavyRange: 1.35, heavyDmg: 8, heavyStartup: 10, heavyActive: 4, heavyRecovery: 18, superDmg: 18, jumpV: 6.0 },
-    SPARK: { name: 'SPARK', color: 0xffd23e, walkSpeed: 2.2, dashSpeed: 5.5, jabRange: 0.8, jabDmg: 3, jabStartup: 4, jabActive: 3, jabRecovery: 8, heavyRange: 1.5, heavyDmg: 6, heavyStartup: 7, heavyActive: 4, heavyRecovery: 16, superDmg: 20, jumpV: 5.6 },
-    VEXA: { name: 'VEXA', color: 0x8b3fd9, walkSpeed: 1.4, dashSpeed: 3.6, jabRange: 1.0, jabDmg: 4, jabStartup: 5, jabActive: 3, jabRecovery: 9, heavyRange: 2.2, heavyDmg: 14, heavyStartup: 14, heavyActive: 4, heavyRecovery: 30, superDmg: 22, jumpV: 4.8, health: 130 },
+  // ---- move lists (v7 "MOVES") ----
+  // Every fighter has 7 named moves, each REAL (implemented in combat.js,
+  // usable by the player and the AI): a name, startup / active / recovery
+  // (frames), reach (metres — null for a projectile/trap, shown as PROJ),
+  // damage, and whether the hit is heavy (hit-stop + shake). The first
+  // three are the v6 kit (jab / signature heavy / super); the four new ones
+  // are directional variants — forward+jab, forward+heavy, back+jab,
+  // back+heavy — so the input is still one button + a direction, the way a
+  // real fighter works. kind: 'melee' (default), 'toss' (fireball),
+  // 'trap' (mine), 'mortar' (lobbed shell). grab: the move yanks the
+  // opponent to point-blank on a clean hit (VEXA's CHAIN SNATCH only).
+  var MOVES = {
+    BRASS: [
+      { key: 'heavy', name: 'HAMMER', startup: 14, active: 4, recovery: 26, range: 1.95, dmg: 12, big: true },
+{ key: 'jab', name: 'JAB', startup: 5, active: 3, recovery: 10, range: 1.15, dmg: 4, big: false },
+      { key: 'fwdJab', name: 'SHOULDER', startup: 8, active: 3, recovery: 14, range: 1.5, dmg: 7, big: false },
+      { key: 'fwdHeavy', name: 'SMASH', startup: 18, active: 4, recovery: 30, range: 2.1, dmg: 16, big: true },
+      { key: 'backJab', name: 'ELBOW', startup: 6, active: 3, recovery: 12, range: 1.0, dmg: 5, big: false },
+      { key: 'backHeavy', name: 'SWING', startup: 12, active: 4, recovery: 24, range: 1.8, dmg: 10, big: true },
+      { key: 'super', name: 'SUPER', startup: 10, active: 14, recovery: 20, range: 2.35, dmg: 22, big: true },
+    ],
+    CINDER: [
+      { key: 'heavy', name: 'HEAVY', startup: 10, active: 4, recovery: 18, range: 1.35, dmg: 8, big: true },
+{ key: 'jab', name: 'JAB', startup: 4, active: 3, recovery: 7, range: 1.05, dmg: 3, big: false },
+      { key: 'fwdJab', name: 'CLAW', startup: 6, active: 3, recovery: 10, range: 1.4, dmg: 5, big: false },
+      { key: 'fwdHeavy', name: 'SWEEP', startup: 11, active: 4, recovery: 20, range: 1.6, dmg: 9, big: true },
+      { key: 'backJab', name: 'KICK', startup: 5, active: 3, recovery: 9, range: 1.1, dmg: 4, big: false },
+      { key: 'backHeavy', name: 'FLIP', startup: 13, active: 4, recovery: 22, range: 1.5, dmg: 11, big: true },
+      { key: 'super', name: 'SUPER', startup: 10, active: 14, recovery: 20, range: 1.75, dmg: 18, big: true },
+    ],
+    SPARK: [
+      { key: 'heavy', name: 'TOSS', startup: 7, active: 4, recovery: 16, range: null, dmg: 7, big: false, kind: 'toss' },
+{ key: 'jab', name: 'JAB', startup: 4, active: 3, recovery: 8, range: 0.8, dmg: 3, big: false },
+      { key: 'fwdJab', name: 'LANCE', startup: 6, active: 3, recovery: 11, range: 1.2, dmg: 5, big: false },
+      { key: 'fwdHeavy', name: 'MORTAR', startup: 9, active: 4, recovery: 18, range: null, dmg: 10, big: true, kind: 'mortar' },
+      { key: 'backJab', name: 'FLICK', startup: 5, active: 3, recovery: 9, range: 1.0, dmg: 4, big: false },
+      { key: 'backHeavy', name: 'TRAP', startup: 7, active: 4, recovery: 16, range: null, dmg: 10, big: true, kind: 'trap' },
+      { key: 'super', name: 'SUPER', startup: 10, active: 14, recovery: 20, range: 1.9, dmg: 20, big: true },
+    ],
+    VEXA: [
+      { key: 'heavy', name: 'GRAB', startup: 14, active: 4, recovery: 30, range: 2.2, dmg: 14, big: true, grab: true },
+{ key: 'jab', name: 'JAB', startup: 5, active: 3, recovery: 9, range: 1.0, dmg: 4, big: false },
+      { key: 'fwdJab', name: 'LASH', startup: 7, active: 3, recovery: 12, range: 1.6, dmg: 6, big: false },
+      { key: 'fwdHeavy', name: 'HOOK', startup: 16, active: 4, recovery: 28, range: 2.4, dmg: 15, big: true },
+      { key: 'backJab', name: 'KNEE', startup: 6, active: 3, recovery: 11, range: 1.0, dmg: 5, big: false },
+      { key: 'backHeavy', name: 'SWEEP', startup: 13, active: 4, recovery: 24, range: 2.0, dmg: 11, big: true },
+      { key: 'super', name: 'SUPER', startup: 10, active: 14, recovery: 20, range: 2.6, dmg: 22, big: true },
+    ],
   };
 
-  window.EMBER.fighters = { buildBrass, buildCinder, buildSpark, buildVexa, DEFS, OUTLINE };
+  // The attack states (every move key that puts the fighter in an attack).
+  var ATTACK_STATES = ['jab', 'heavy', 'fwdJab', 'fwdHeavy', 'backJab', 'backHeavy', 'super'];
+
+  // Look up a fighter's move by state key. Returns null for a non-attack state.
+  function moveFor(defKey, key) {
+    var list = MOVES[defKey];
+    if (!list) return null;
+    for (var i = 0; i < list.length; i++) if (list[i].key === key) return list[i];
+    return null;
+  }
+
+  var DEFS = {
+    BRASS: { name: 'BRASS', color: 0xd98a2b, walkSpeed: 1.6, dashSpeed: 4.2, jabRange: 1.15, jabDmg: 4, jabStartup: 5, jabActive: 3, jabRecovery: 10, heavyRange: 1.95, heavyDmg: 12, heavyStartup: 14, heavyActive: 4, heavyRecovery: 26, superDmg: 22, jumpV: 5.2, moves: MOVES.BRASS },
+    CINDER: { name: 'CINDER', color: 0x2fb8a8, walkSpeed: 2.6, dashSpeed: 6.5, jabRange: 1.05, jabDmg: 3, jabStartup: 4, jabActive: 3, jabRecovery: 7, heavyRange: 1.35, heavyDmg: 8, heavyStartup: 10, heavyActive: 4, heavyRecovery: 18, superDmg: 18, jumpV: 6.0, moves: MOVES.CINDER },
+    SPARK: { name: 'SPARK', color: 0xffd23e, walkSpeed: 2.2, dashSpeed: 5.5, jabRange: 0.8, jabDmg: 3, jabStartup: 4, jabActive: 3, jabRecovery: 8, heavyRange: 1.5, heavyDmg: 6, heavyStartup: 7, heavyActive: 4, heavyRecovery: 16, superDmg: 20, jumpV: 5.6, moves: MOVES.SPARK },
+    VEXA: { name: 'VEXA', color: 0x8b3fd9, walkSpeed: 1.4, dashSpeed: 3.6, jabRange: 1.0, jabDmg: 4, jabStartup: 5, jabActive: 3, jabRecovery: 9, heavyRange: 2.2, heavyDmg: 14, heavyStartup: 14, heavyActive: 4, heavyRecovery: 30, superDmg: 22, jumpV: 4.8, health: 130, moves: MOVES.VEXA },
+  };
+
+  window.EMBER.fighters = { buildBrass, buildCinder, buildSpark, buildVexa, DEFS, MOVES, ATTACK_STATES, moveFor, OUTLINE };
 })();

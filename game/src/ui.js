@@ -20,6 +20,10 @@
     var p1bar = el('div', 'hp-bar', p1box);
     var p1ghost = el('div', 'hp-ghost', p1bar);
     var p1fill = el('div', 'hp-fill p1', p1bar);
+    var p1guardRow = el('div', 'guard-row', p1box);
+    var p1guardLab = el('div', 'guard-label', p1guardRow); p1guardLab.textContent = 'GUARD';
+    var p1guardBar = el('div', 'guard-bar', p1guardRow);
+    var p1guardFill = el('div', 'guard-fill', p1guardBar);
     var p1pips = el('div', 'pips', p1box);
     var p1pip1 = el('span', 'pip', p1pips), p1pip2 = el('span', 'pip', p1pips);
 
@@ -33,6 +37,10 @@
     var p2bar = el('div', 'hp-bar', p2box);
     var p2ghost = el('div', 'hp-ghost', p2bar);
     var p2fill = el('div', 'hp-fill p2', p2bar);
+    var p2guardRow = el('div', 'guard-row', p2box);
+    var p2guardLab = el('div', 'guard-label', p2guardRow); p2guardLab.textContent = 'GUARD';
+    var p2guardBar = el('div', 'guard-bar', p2guardRow);
+    var p2guardFill = el('div', 'guard-fill', p2guardBar);
     var p2pips = el('div', 'pips', p2box);
     var p2pip1 = el('span', 'pip', p2pips), p2pip2 = el('span', 'pip', p2pips);
 
@@ -69,12 +77,13 @@
       '<div class="ctl-col"><b>P2</b><br>← / → — move<br>↑ — jump<br>↓ — dash<br>, — jab<br>. — heavy<br>/ — block<br>Right Shift — super</div>' +
       '</div>' +
       '<div class="menu-go">BEST OF 3 · FIRST TO 2 ROUNDS · CLICK OR PRESS ENTER TO FIGHT</div>' +
-      '<div class="menu-note">perfect parry: block the instant a blow lands · whiffed heavy = free punish · SPARK: heavy = Ember Toss, back + heavy = Spark Trap, dash = Flicker · VEXA: heavy = Chain Snatch grab, super = Iron Maelstrom</div>';
+      '<div class="menu-note">perfect parry: block the instant a blow lands (+20 meter, +30 ADV — free punish) · blocking drains GUARD — empty guard = guard break · 7 moves each: forward + jab/heavy = lunge moves, back + jab/heavy = retreat strikes · SPARK: heavy = Ember Toss, back + heavy = Spark Trap, forward + heavy = Mortar Lob, dash = Flicker · VEXA: heavy = Chain Snatch grab, super = Iron Maelstrom</div>';
 
     var fxLayer = el('div', 'fx-layer', root);
 
     return {
       hud: hud, p1name: p1name, p2name: p2name, p1fill: p1fill, p1ghost: p1ghost, p2fill: p2fill, p2ghost: p2ghost,
+      p1guardFill: p1guardFill, p2guardFill: p2guardFill,
       p1pips: [p1pip1, p1pip2], p2pips: [p2pip1, p2pip2],
       timer: timer, roundLabel: roundLabel,
       callout: callout, calloutMain: calloutMain, calloutSub: calloutSub,
@@ -100,16 +109,18 @@
 
   // Character select: 4 cards (name, role, per-move frame table, PWR/SPD/RNG
   // bars), one per fighter, in the same left-to-right order as the 4 fighters
-  // stand on the stage. The frame table is startup / active / recovery for
-  // each fighter's 3 key moves — REAL numbers from fighters.js DEFS (jab +
-  // heavy) and combat.js (super is 10 startup / 14 active / 20 recovery for
-  // every fighter) — display only, never invented. The first row is the
-  // signature move (the old frame-data line, now with the active frames too).
+  // stand on the stage. The frame table lists ALL 7 moves per fighter —
+  // startup / active / recovery, damage, reach — read straight from the
+  // fighter's move list in fighters.js DEFS (the single source of truth:
+  // the same numbers combat.js fights with). Projectile moves (SPARK's
+  // TOSS / MORTAR / TRAP) have no melee reach, so their range reads PROJ.
+  // The first row is the signature move (the old frame-data line, now with
+  // damage + reach too).
   var SELECT_DEFS = [
-    { key: 'BRASS', role: 'HEAVY — hammer reach', color: '#e8912a', pwr: 90, spd: 40, rng: 60, table: [['HAMMER', 14, 4, 26], ['JAB', 5, 3, 10], ['SUPER', 10, 14, 20]] },
-    { key: 'CINDER', role: 'RUSH — fox dash', color: '#2fd8c4', pwr: 55, spd: 90, rng: 45, table: [['HEAVY', 10, 4, 18], ['JAB', 4, 3, 7], ['SUPER', 10, 14, 20]] },
-    { key: 'SPARK', role: 'ZONER — firework keep-away', color: '#ffd23e', pwr: 50, spd: 65, rng: 95, table: [['TOSS', 7, 4, 16], ['JAB', 4, 3, 8], ['SUPER', 10, 14, 20]] },
-    { key: 'VEXA', role: 'GRAPPLER — chain grab', color: '#a86ef0', pwr: 95, spd: 35, rng: 70, table: [['GRAB', 14, 4, 30], ['JAB', 5, 3, 9], ['SUPER', 10, 14, 20]] },
+    { key: 'BRASS', role: 'HEAVY — hammer reach', color: '#e8912a', pwr: 90, spd: 40, rng: 60 },
+    { key: 'CINDER', role: 'RUSH — fox dash', color: '#2fd8c4', pwr: 55, spd: 90, rng: 45 },
+    { key: 'SPARK', role: 'ZONER — firework keep-away', color: '#ffd23e', pwr: 50, spd: 65, rng: 95 },
+    { key: 'VEXA', role: 'GRAPPLER — chain grab', color: '#a86ef0', pwr: 95, spd: 35, rng: 70 },
   ];
 
   var STAGE_DEFS = [
@@ -128,14 +139,18 @@
       var nm = el('div', 'select-name', card); nm.textContent = d.key; nm.style.color = d.color;
       var role = el('div', 'select-role', card); role.textContent = d.role;
       // per-move frame table: header + one row per move (startup / active /
-      // recovery). The first row is the signature move, in the fighter colour.
-      var thd = el('div', 'select-table-hd', card); thd.textContent = 'FRAME DATA · START / ACT / REC';
+      // recovery · damage · reach). The first row is the signature move, in
+      // the fighter colour.
+      var thd = el('div', 'select-table-hd', card); thd.textContent = 'MOVES · START / ACT / REC · DMG · RNG';
       var tbl = el('div', 'select-table', card);
-      d.table.forEach(function (row, ri) {
+      var moves = window.EMBER.fighters.DEFS[d.key].moves;
+      moves.forEach(function (mv, ri) {
         var tr = el('div', 'select-trow' + (ri === 0 ? ' sig' : ''), tbl);
-        var mv = el('span', 'select-tmove', tr); mv.textContent = row[0];
-        if (ri === 0) mv.style.color = d.color;
-        var nums = el('span', 'select-tnum', tr); nums.textContent = row[1] + ' / ' + row[2] + ' / ' + row[3];
+        var mvn = el('span', 'select-tmove', tr); mvn.textContent = mv.name;
+        if (ri === 0) mvn.style.color = d.color;
+        var nums = el('span', 'select-tnum', tr);
+        var rngTxt = mv.range == null ? 'PROJ' : mv.range.toFixed(1) + 'm';
+        nums.textContent = mv.startup + '/' + mv.active + '/' + mv.recovery + ' · ' + mv.dmg + ' · ' + rngTxt;
       });
       [['PWR', d.pwr], ['SPD', d.spd], ['RNG', d.rng]].forEach(function (s) {
         var row = el('div', 'select-stat', card);
@@ -222,12 +237,18 @@
   }
 
   function update(h, s) {
-    // s: {p1:{health,meter,roundsWon}, p2:{...}, timer, round, p2cpu}
+    // s: {p1:{health,meter,roundsWon,guard}, p2:{...}, timer, round, p2cpu}
     // p2cpu: P2 is AI-controlled right now — small "P2 (CPU)" tag only, never
     // the main identity; it hides the moment a human P2 presses a key.
     h.p2tag.style.display = s.p2cpu ? 'block' : 'none';
     h.p1fill.style.width = s.p1.health + '%';
     h.p2fill.style.width = s.p2.health + '%';
+    // guard meter: drains when a blow is blocked, refills when not blocking;
+    // the bar flashes red when the guard is nearly broken
+    h.p1guardFill.style.width = (s.p1.guard != null ? s.p1.guard : 100) + '%';
+    h.p2guardFill.style.width = (s.p2.guard != null ? s.p2.guard : 100) + '%';
+    h.p1guardFill.classList.toggle('low', (s.p1.guard != null ? s.p1.guard : 100) <= 25);
+    h.p2guardFill.classList.toggle('low', (s.p2.guard != null ? s.p2.guard : 100) <= 25);
     // damage ghost lags behind the fill
     if (h.ghost1 > s.p1.health) h.ghost1 = Math.max(s.p1.health, h.ghost1 - 0.6);
     else h.ghost1 = s.p1.health;

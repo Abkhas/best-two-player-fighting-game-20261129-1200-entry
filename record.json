@@ -1,29 +1,48 @@
 {
   "game": "EMBERFALL",
   "seed": 7,
-  "winner": "VEXA",
-  "score": "2-1",
+  "winner": "CINDER",
+  "score": "1-2",
   "rounds": 3,
-  "duration_s": 42.9,
+  "duration_s": 36,
   "p1": {
     "fighter": "VEXA",
-    "health": 33,
-    "meter": 4,
-    "parries": 12,
-    "counterHits": 4,
-    "supers": 5,
-    "blocks": 4,
-    "damageDealt": 320
+    "health": 0,
+    "meter": 32,
+    "parries": 4,
+    "counterHits": 5,
+    "supers": 3,
+    "blocks": 0,
+    "damageDealt": 276,
+    "guardBreaks": 0,
+    "movesUsed": {
+      "jab": 23,
+      "backJab": 25,
+      "heavy": 20,
+      "fwdJab": 8,
+      "backHeavy": 9,
+      "super": 3,
+      "fwdHeavy": 3
+    }
   },
   "p2": {
     "fighter": "CINDER",
-    "health": 0,
-    "meter": 56,
-    "parries": 5,
-    "counterHits": 16,
-    "supers": 4,
+    "health": 20,
+    "meter": 26,
+    "parries": 1,
+    "counterHits": 22,
+    "supers": 3,
     "blocks": 0,
-    "damageDealt": 261
+    "damageDealt": 275,
+    "guardBreaks": 0,
+    "movesUsed": {
+      "jab": 57,
+      "fwdJab": 10,
+      "backHeavy": 5,
+      "fwdHeavy": 2,
+      "backJab": 13,
+      "super": 3
+    }
   },
   "events": [
     {
@@ -33,262 +52,280 @@
       "detail": "PERFECT PARRY +20"
     },
     {
-      "t": 1.9,
+      "t": 1.35,
       "round": 1,
       "type": "parry",
       "detail": "PERFECT PARRY +20"
     },
     {
-      "t": 3.78,
+      "t": 2.1,
+      "round": 1,
+      "type": "move",
+      "detail": "CINDER lands CLAW"
+    },
+    {
+      "t": 2.42,
+      "round": 1,
+      "type": "move",
+      "detail": "VEXA lands LASH"
+    },
+    {
+      "t": 2.8,
+      "round": 1,
+      "type": "move",
+      "detail": "VEXA lands KNEE"
+    },
+    {
+      "t": 3.17,
+      "round": 1,
+      "type": "move",
+      "detail": "CINDER lands SWEEP"
+    },
+    {
+      "t": 3.17,
+      "round": 1,
+      "type": "counter",
+      "detail": "COUNTER HIT ×2 · PUNISH"
+    },
+    {
+      "t": 3.93,
+      "round": 1,
+      "type": "counter",
+      "detail": "COUNTER HIT ×3 · PUNISH"
+    },
+    {
+      "t": 4.23,
+      "round": 1,
+      "type": "counter",
+      "detail": "COUNTER HIT ×2 · PUNISH"
+    },
+    {
+      "t": 4.57,
+      "round": 1,
+      "type": "move",
+      "detail": "CINDER lands KICK"
+    },
+    {
+      "t": 5.13,
+      "round": 1,
+      "type": "parry",
+      "detail": "PERFECT PARRY +20"
+    },
+    {
+      "t": 6.52,
+      "round": 1,
+      "type": "counter",
+      "detail": "COUNTER HIT ×3 · PUNISH"
+    },
+    {
+      "t": 6.87,
+      "round": 1,
+      "type": "counter",
+      "detail": "COUNTER HIT ×2 · PUNISH"
+    },
+    {
+      "t": 7.18,
+      "round": 1,
+      "type": "counter",
+      "detail": "COUNTER HIT ×2 · PUNISH"
+    },
+    {
+      "t": 7.78,
+      "round": 1,
+      "type": "counter",
+      "detail": "COUNTER HIT ×3 · PUNISH"
+    },
+    {
+      "t": 10.18,
       "round": 1,
       "type": "counter",
       "detail": "COUNTER HIT ×10 · PUNISH"
     },
     {
-      "t": 6.02,
+      "t": 11.07,
       "round": 1,
       "type": "counter",
-      "detail": "COUNTER HIT ×17 · PUNISH"
+      "detail": "COUNTER HIT ×12 · PUNISH"
     },
     {
-      "t": 6.92,
+      "t": 11.72,
+      "round": 1,
+      "type": "counter",
+      "detail": "COUNTER HIT ×13 · PUNISH"
+    },
+    {
+      "t": 12.43,
       "round": 1,
       "type": "counter",
       "detail": "COUNTER HIT ×3 · PUNISH"
     },
     {
-      "t": 7.22,
-      "round": 1,
-      "type": "counter",
-      "detail": "COUNTER HIT ×2 · PUNISH"
-    },
-    {
-      "t": 7.8,
-      "round": 1,
-      "type": "parry",
-      "detail": "PERFECT PARRY +20"
-    },
-    {
-      "t": 9.2,
-      "round": 1,
-      "type": "parry",
-      "detail": "PERFECT PARRY +20"
-    },
-    {
-      "t": 10.43,
-      "round": 1,
-      "type": "parry",
-      "detail": "PERFECT PARRY +20"
-    },
-    {
-      "t": 11.53,
-      "round": 1,
-      "type": "parry",
-      "detail": "PERFECT PARRY +20"
-    },
-    {
-      "t": 13.45,
-      "round": 1,
-      "type": "counter",
-      "detail": "COUNTER HIT ×5 · PUNISH"
-    },
-    {
-      "t": 14.35,
-      "round": 1,
-      "type": "counter",
-      "detail": "COUNTER HIT ×6 · PUNISH"
-    },
-    {
-      "t": 14.67,
+      "t": 13.03,
       "round": 1,
       "type": "ko",
       "detail": "round 1"
     },
     {
-      "t": 15.2,
+      "t": 13.33,
       "round": 1,
       "type": "round",
       "detail": "CINDER takes round 1 (KO)"
     },
     {
-      "t": 16.37,
+      "t": 13.73,
       "round": 2,
-      "type": "counter",
-      "detail": "COUNTER HIT ×3 · PUNISH"
+      "type": "move",
+      "detail": "VEXA lands SWEEP"
     },
     {
-      "t": 17.23,
-      "round": 2,
-      "type": "counter",
-      "detail": "COUNTER HIT ×5 · PUNISH"
-    },
-    {
-      "t": 18.93,
-      "round": 2,
-      "type": "counter",
-      "detail": "COUNTER HIT ×3 · PUNISH"
-    },
-    {
-      "t": 19.92,
-      "round": 2,
-      "type": "parry",
-      "detail": "PERFECT PARRY +20"
-    },
-    {
-      "t": 21.43,
-      "round": 2,
-      "type": "parry",
-      "detail": "PERFECT PARRY +20"
-    },
-    {
-      "t": 22.68,
+      "t": 15.42,
       "round": 2,
       "type": "counter",
       "detail": "COUNTER HIT ×4 · PUNISH"
     },
     {
-      "t": 23.3,
+      "t": 16.45,
       "round": 2,
-      "type": "counter",
-      "detail": "COUNTER HIT ×5 · PUNISH"
+      "type": "move",
+      "detail": "CINDER lands FLIP"
     },
     {
-      "t": 24.17,
-      "round": 2,
-      "type": "parry",
-      "detail": "PERFECT PARRY +20"
-    },
-    {
-      "t": 24.73,
-      "round": 2,
-      "type": "parry",
-      "detail": "PERFECT PARRY +20"
-    },
-    {
-      "t": 27.23,
-      "round": 2,
-      "type": "counter",
-      "detail": "COUNTER HIT ×5 · PUNISH"
-    },
-    {
-      "t": 28.2,
+      "t": 17.17,
       "round": 2,
       "type": "counter",
       "detail": "COUNTER HIT ×7 · PUNISH"
     },
     {
-      "t": 29.43,
+      "t": 18.37,
+      "round": 2,
+      "type": "counter",
+      "detail": "COUNTER HIT ×9 · PUNISH"
+    },
+    {
+      "t": 18.7,
+      "round": 2,
+      "type": "counter",
+      "detail": "COUNTER HIT ×2 · PUNISH"
+    },
+    {
+      "t": 19.85,
+      "round": 2,
+      "type": "counter",
+      "detail": "COUNTER HIT ×3 · PUNISH"
+    },
+    {
+      "t": 20.47,
+      "round": 2,
+      "type": "counter",
+      "detail": "COUNTER HIT ×5 · PUNISH"
+    },
+    {
+      "t": 20.78,
       "round": 2,
       "type": "parry",
       "detail": "PERFECT PARRY +20"
     },
     {
-      "t": 29.77,
+      "t": 22.57,
+      "round": 2,
+      "type": "parry",
+      "detail": "PERFECT PARRY +20"
+    },
+    {
+      "t": 23.65,
       "round": 2,
       "type": "ko",
       "detail": "round 2"
     },
     {
-      "t": 30.4,
+      "t": 24,
       "round": 2,
       "type": "round",
       "detail": "VEXA takes round 2 (KO)"
     },
     {
-      "t": 31.97,
+      "t": 24.62,
       "round": 3,
-      "type": "parry",
-      "detail": "PERFECT PARRY +20"
+      "type": "move",
+      "detail": "VEXA lands HOOK"
     },
     {
-      "t": 33.52,
-      "round": 3,
-      "type": "counter",
-      "detail": "COUNTER HIT ×5 · PUNISH"
-    },
-    {
-      "t": 33.85,
+      "t": 27.83,
       "round": 3,
       "type": "counter",
-      "detail": "COUNTER HIT ×2 · PUNISH"
+      "detail": "COUNTER HIT ×6 · PUNISH"
     },
     {
-      "t": 34.45,
-      "round": 3,
-      "type": "counter",
-      "detail": "COUNTER HIT ×3 · PUNISH"
-    },
-    {
-      "t": 34.78,
-      "round": 3,
-      "type": "counter",
-      "detail": "COUNTER HIT ×2 · PUNISH"
-    },
-    {
-      "t": 35.63,
-      "round": 3,
-      "type": "parry",
-      "detail": "PERFECT PARRY +20"
-    },
-    {
-      "t": 36.82,
-      "round": 3,
-      "type": "parry",
-      "detail": "PERFECT PARRY +20"
-    },
-    {
-      "t": 38.22,
-      "round": 3,
-      "type": "counter",
-      "detail": "COUNTER HIT ×3 · PUNISH"
-    },
-    {
-      "t": 38.57,
-      "round": 3,
-      "type": "parry",
-      "detail": "PERFECT PARRY +20"
-    },
-    {
-      "t": 39.47,
-      "round": 3,
-      "type": "counter",
-      "detail": "COUNTER HIT ×2 · PUNISH"
-    },
-    {
-      "t": 40.62,
-      "round": 3,
-      "type": "parry",
-      "detail": "PERFECT PARRY +20"
-    },
-    {
-      "t": 41.68,
+      "t": 28.43,
       "round": 3,
       "type": "counter",
       "detail": "COUNTER HIT ×7 · PUNISH"
     },
     {
-      "t": 42.28,
+      "t": 29.38,
       "round": 3,
-      "type": "parry",
-      "detail": "PERFECT PARRY +20"
+      "type": "counter",
+      "detail": "COUNTER HIT ×9 · PUNISH"
     },
     {
-      "t": 42.53,
+      "t": 30.38,
+      "round": 3,
+      "type": "counter",
+      "detail": "COUNTER HIT ×11 · PUNISH"
+    },
+    {
+      "t": 31.03,
+      "round": 3,
+      "type": "counter",
+      "detail": "COUNTER HIT ×12 · PUNISH"
+    },
+    {
+      "t": 33.13,
+      "round": 3,
+      "type": "counter",
+      "detail": "COUNTER HIT ×16 · PUNISH"
+    },
+    {
+      "t": 33.8,
+      "round": 3,
+      "type": "counter",
+      "detail": "COUNTER HIT ×2 · PUNISH"
+    },
+    {
+      "t": 34.1,
+      "round": 3,
+      "type": "counter",
+      "detail": "COUNTER HIT ×2 · PUNISH"
+    },
+    {
+      "t": 35.25,
+      "round": 3,
+      "type": "counter",
+      "detail": "COUNTER HIT ×5 · PUNISH"
+    },
+    {
+      "t": 35.87,
       "round": 3,
       "type": "ko",
       "detail": "round 3"
     },
     {
-      "t": 42.93,
+      "t": 35.87,
       "round": 3,
-      "type": "round",
-      "detail": "VEXA takes round 3 (KO)"
+      "type": "counter",
+      "detail": "COUNTER HIT ×6 · PUNISH"
     },
     {
-      "t": 42.93,
+      "t": 36,
+      "round": 3,
+      "type": "round",
+      "detail": "CINDER takes round 3 (KO)"
+    },
+    {
+      "t": 36,
       "round": 3,
       "type": "match",
-      "detail": "VEXA wins the match 2-1"
+      "detail": "CINDER wins the match 1-2"
     }
   ]
 }

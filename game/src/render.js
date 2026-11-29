@@ -273,15 +273,21 @@
     } else if (f.state === 'jump') {
       view.legL.rotation.z = 0.5; view.legR.rotation.z = -0.4;
       view.armL.rotation.z = -0.5; view.armR.rotation.z = 0.5;
-    } else if (f.state === 'jab') {
+    } else if (f.state === 'jab' || f.state === 'fwdJab' || f.state === 'backJab') {
+      // jab family: quick arm extension, driven by the MOVE's frames (the
+      // directional variants are real moves with their own startups)
+      var jm = window.EMBER.fighters.moveFor(f.defKey, f.state) || { startup: f.def.jabStartup, active: f.def.jabActive, recovery: f.def.jabRecovery };
       var jt = f.stateT;
-      var ext = jt <= f.def.jabStartup ? jt / f.def.jabStartup * 0.4 : jt <= f.def.jabStartup + f.def.jabActive ? 1 : 1 - (jt - f.def.jabStartup - f.def.jabActive) / f.def.jabRecovery;
+      var ext = jt <= jm.startup ? jt / jm.startup * 0.4 : jt <= jm.startup + jm.active ? 1 : 1 - (jt - jm.startup - jm.active) / jm.recovery;
       // arm rotates +z = forward (fist (0,-1.12) maps to (+1.12,0) at +PI/2)
       view.armR.rotation.z = 1.35 * clamp(ext, 0, 1);
       view.hips.rotation.z = -0.12 * clamp(ext, 0, 1);
-    } else if (f.state === 'heavy') {
+    } else if (f.state === 'heavy' || f.state === 'fwdHeavy' || f.state === 'backHeavy') {
+      // heavy family: wind up overhead, swing down-forward, recover — driven
+      // by the MOVE's frames
+      var hm = window.EMBER.fighters.moveFor(f.defKey, f.state) || { startup: f.def.heavyStartup, active: f.def.heavyActive, recovery: f.def.heavyRecovery };
       var ht = f.stateT;
-      var st = f.def.heavyStartup, ac = f.def.heavyActive, rc = f.def.heavyRecovery;
+      var st = hm.startup, ac = hm.active, rc = hm.recovery;
       var ang;
       if (ht <= st) ang = 2.4 * (ht / st);                    // wind up: hammer raised overhead
       else if (ht <= st + ac) ang = 2.4 - 1.9 * ((ht - st) / ac); // swing down-forward

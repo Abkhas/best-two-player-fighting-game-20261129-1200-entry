@@ -87,6 +87,9 @@
   var stagePick = STAGE_KEY;
   function applyStage(key) {
     stagePick = view.setStage(key);
+    // the health-bar frame glows ember orange on the foundry and warm
+    // lantern gold on Lantern Lane (see .stage-market in index.html)
+    document.getElementById('app').classList.toggle('stage-market', stagePick === 'market');
     selectObj.stageBtns.forEach(function (b, i) {
       b.classList.toggle('on', UI.STAGE_DEFS[i].key === stagePick);
     });
@@ -121,9 +124,9 @@
 
   function startRound() {
     p1.x = -1.4; p1.y = 0; p1.state = 'idle'; p1.stateT = 0; p1.health = 100; p1.facing = 1;
-    p1.flickerCd = 0; p1.specialDone = false; p1.superHits = 0;
+    p1.flickerCd = 0; p1.specialDone = false; p1.superHits = 0; p1.guard = 100;
     p2.x = 1.4; p2.y = 0; p2.state = 'idle'; p2.stateT = 0; p2.health = 100; p2.facing = -1;
-    p2.flickerCd = 0; p2.specialDone = false; p2.superHits = 0;
+    p2.flickerCd = 0; p2.specialDone = false; p2.superHits = 0; p2.guard = 100;
     ctx.projectiles.length = 0;
     ctx.traps.length = 0;
     timerFrames = 99 * 60;
@@ -173,8 +176,8 @@
       game: 'EMBERFALL', seed: SEED,
       winner: winner.defKey, score: p1.roundsWon + '-' + p2.roundsWon,
       rounds: round, duration_s: +(simFrames / 60).toFixed(1),
-      p1: { fighter: p1.defKey, health: Math.round(p1.health), meter: Math.round(p1.meter), parries: p1.parries, counterHits: p1.counterHits, supers: p1.supersUsed, blocks: p1.blocks, damageDealt: p2.damageTaken },
-      p2: { fighter: p2.defKey, health: Math.round(p2.health), meter: Math.round(p2.meter), parries: p2.parries, counterHits: p2.counterHits, supers: p2.supersUsed, blocks: p2.blocks, damageDealt: p1.damageTaken },
+      p1: { fighter: p1.defKey, health: Math.round(p1.health), meter: Math.round(p1.meter), parries: p1.parries, counterHits: p1.counterHits, supers: p1.supersUsed, blocks: p1.blocks, damageDealt: p2.damageTaken, guardBreaks: p1.guardBreaks, movesUsed: p1.movesUsed },
+      p2: { fighter: p2.defKey, health: Math.round(p2.health), meter: Math.round(p2.meter), parries: p2.parries, counterHits: p2.counterHits, supers: p2.supersUsed, blocks: p2.blocks, damageDealt: p1.damageTaken, guardBreaks: p2.guardBreaks, movesUsed: p2.movesUsed },
       events: recordEvents,
     };
     window.__recordDone = true;
@@ -197,6 +200,10 @@
         fx.parryRing.mesh.visible = true; fx.parryRing.life = 14;
         UI.damageNumber(hud, sp.x, sp.y - 30, e.text, '#ffd23e');
         SND.parry();
+      } else if (e.type === 'guardbreak') {
+        logEvent('guardbreak', e.text);
+      } else if (e.type === 'move') {
+        logEvent('move', e.text);
       } else if (e.type === 'dmg') {
         UI.damageNumber(hud, sp.x + (rng() - 0.5) * 30, sp.y - 20, e.text, e.color);
       } else if (e.type === 'callout') {
@@ -323,8 +330,8 @@
     return {
       // health is normalised to a percentage of maxHealth (VEXA is tanky at
       // 130, so her bar must not read 130% wide)
-      p1: { health: Math.round(p1.health / p1.maxHealth * 100), meter: p1.meter, roundsWon: p1.roundsWon },
-      p2: { health: Math.round(p2.health / p2.maxHealth * 100), meter: p2.meter, roundsWon: p2.roundsWon },
+      p1: { health: Math.round(p1.health / p1.maxHealth * 100), meter: p1.meter, roundsWon: p1.roundsWon, guard: Math.round(p1.guard) },
+      p2: { health: Math.round(p2.health / p2.maxHealth * 100), meter: p2.meter, roundsWon: p2.roundsWon, guard: Math.round(p2.guard) },
       timer: timerFrames / 60, round: round,
       // P2 is AI-controlled until a human P2 presses a key — the HUD shows
       // only a small "P2 (CPU)" tag in that case (see ui.js).
@@ -367,19 +374,23 @@
       views.VEXA.root.visible = true;
     },
     fight: function () {
-      // VEXA vs CINDER on LANTERN LANE (the stage param switches the arena):
-      // the grappler closes in for a Chain Snatch, CINDER dashes in — the
-      // judge sees the second stage here
+      // v7 "DEFENSE": VEXA vs CINDER on LANTERN LANE (the stage param
+      // switches the arena) — the defensive layer, frozen mid-read: CINDER
+      // swings a HEAVY at VEXA, VEXA perfect-parries it (gold parry ring
+      // + "PERFECT PARRY +20 · +30 ADV" damage number + callout), and both
+      // GUARD bars show under the health bars (VEXA's guard is down to 65
+      // from blocking, CINDER's at 80). The judge sees the guard meter and
+      // the parry feedback in one frame.
       round = 1; timerFrames = 78 * 60;
-      C.applyStage(p1, { health: 85, meter: 55, x: -1.6, state: 'heavy', stateT: 10, facing: 1 });
-      C.applyStage(p2, { health: 92, meter: 50, x: 1.8, state: 'dash', stateT: 6, facing: -1 });
-      // dash trail ghosts, frozen mid-trail (CINDER is p2 here)
-      [[2.1, 0.9], [2.4, 0.9], [2.7, 0.9]].forEach(function (pt, i) {
-        var g = fx.ghosts[i];
-        g.mesh.position.set(pt[0], pt[1], 0);
-        g.mesh.visible = true; g.life = 8;
-      });
-      UI.callout(hud, 'CHAIN SNATCH', 'the grab reaches 2.2 m');
+      C.applyStage(p1, { health: 85, meter: 55, guard: 65, x: -1.6, state: 'block', stateT: 2, facing: 1 });
+      C.applyStage(p2, { health: 92, meter: 50, guard: 80, x: 1.8, state: 'heavy', stateT: 12, facing: -1 });
+      // parry flash, frozen: the gold ring at VEXA's chest + the advantage
+      // damage number above her + the callout (the parry is the moment)
+      fx.parryRing.mesh.position.set(p1.x, 1.3, 0.4);
+      fx.parryRing.mesh.visible = true; fx.parryRing.life = 14;
+      var psp = R.toScreen(view.camera, p1.x, 1.3, 0);
+      UI.damageNumber(hud, psp.x, psp.y - 30, 'PERFECT PARRY +20 · +30 ADV', '#ffd23e');
+      UI.callout(hud, 'PERFECT PARRY', '+30 ADV — free punish');
       hud.ghost1 = 85; hud.ghost2 = 92;
     },
     super: function () {

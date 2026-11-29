@@ -5,11 +5,19 @@
 (function () {
   'use strict';
   var DEFS = window.EMBER.fighters.DEFS;
+  var ATTACK_STATES = window.EMBER.fighters.ATTACK_STATES;
+  var moveFor = window.EMBER.fighters.moveFor;
   var clamp = window.EMBER.util.clamp;
 
   var ARENA_MIN = -5.2, ARENA_MAX = 5.2;
   var PUSH = 0.32; // body push distance
   var SUPER_NAMES = { BRASS: 'MOLTEN SLAM', CINDER: 'EMBER DASH', SPARK: 'FIREWORK FINALE', VEXA: 'IRON MAELSTROM' };
+  // Perfect parry: the attacker is staggered 30 frames — that is the real
+  // punish window, so the advantage shown is +30 ADV (not invented).
+  var PARRY_ADV = 30;
+  // Guard: 100 points, lost 1-for-1 with blocked damage, refills when not
+  // blocking. Empty guard = guard break (45f stagger, guard back to 50).
+  var GUARD_MAX = 100, GUARD_REFILL = 0.4, GUARD_BREAK_STAGGER = 45, GUARD_AFTER_BREAK = 50;
 
   function createFighter(defKey, x, facing) {
     var d = DEFS[defKey];
@@ -23,9 +31,21 @@
       // blocks = blows blocked (chip 1 each), damageTaken = health lost to
       // hits + chip — the opponent's damage DEALT is this fighter's taken.
       blocks: 0, damageTaken: 0,
+      // v7 "DEFENSE": guard meter + per-move usage (for the record).
+      guard: GUARD_MAX, guardBreaks: 0, movesUsed: {}, moveLogged: {},
       walkPhase: 0, flashT: 0, staggerT: 0, koT: 0,
-      flickerCd: 0, specialDone: false, specialKind: 'toss', superHits: 0,
+      flickerCd: 0, specialDone: false, superHits: 0,
     };
+  }
+
+  // Directional move key: forward+jab/heavy = the fwd variant, back+jab/heavy
+  // = the back variant, neutral = the base move. Forward is toward the
+  // opponent (relative to facing), back is away from them.
+  function moveKey(f, input, base) {
+    var fwd = (f.facing === 1 && input.right) || (f.facing === -1 && input.left);
+    var back = (f.facing === 1 && input.left) || (f.facing === -1 && input.right);
+    if (base === 'jab') return fwd ? 'fwdJab' : back ? 'backJab' : 'jab';
+    return fwd ? 'fwdHeavy' : back ? 'backHeavy' : 'heavy';
   }
 
   function startAttack(f, kind) {
@@ -36,6 +56,7 @@
     f.hitId++;
     f.specialDone = false;
     f.superHits = 0;
+    f.movesUsed[kind] = (f.movesUsed[kind] || 0) + 1;
   }
 
   function hurt(f, dmg, ctx, opts) {
@@ -44,9 +65,9 @@
     // parry window: first 6 frames of block
     if (f.blocking && f.parryT > 0 && !opts.unblockable) {
       f.parries++;
-      ctx.fx.push({ type: 'parry', x: f.x, y: 1.3, text: 'PERFECT PARRY +20' });
+      ctx.fx.push({ type: 'parry', x: f.x, y: 1.3, text: 'PERFECT PARRY +20 · +' + PARRY_ADV + ' ADV' });
       f.meter = clamp(f.meter + 20, 0, 100);
-      ctx.fx.push({ type: 'callout', text: 'PERFECT PARRY +20', sub: f.defKey + ' turns the blow' });
+      ctx.fx.push({ type: 'callout', text: 'PERFECT PARRY +20', sub: '+' + PARRY_ADV + ' ADV — free punish' });
       return 'parried';
     }
     if (f.blocking && !opts.unblockable) {
@@ -56,6 +77,15 @@
       f.x += (f.facing === 1 ? -1 : 1) * 0.12; // pushback
       ctx.fx.push({ type: 'block', x: f.x, y: 1.2 });
       ctx.fx.push({ type: 'dmg', x: f.x, y: 1.7, text: '1', color: '#cfe8ff' });
+      // guard meter: blocked damage eats guard 1-for-1; empty guard breaks
+      f.guard = clamp(f.guard - dmg, 0, GUARD_MAX);
+      if (f.guard <= 0) {
+        f.guardBreaks++;
+        f.guard = GUARD_AFTER_BREAK;
+        f.state = 'stagger'; f.stateT = 0; f.staggerT = GUARD_BREAK_STAGGER;
+        ctx.fx.push({ type: 'guardbreak', text: f.defKey + ' guard broken' });
+        ctx.fx.push({ type: 'callout', text: 'GUARD BREAK!', sub: f.defKey + ' guard shattered — punish' });
+      }
       return 'blocked';
     }
     f.damageTaken += dmg;
@@ -81,28 +111,24 @@
     if (f.parryT > 0) f.parryT--;
     if (f.flickerCd > 0) f.flickerCd--;
     if (f.comboT > 0) { f.comboT--; if (f.comboT === 0) f.combo = 0; }
+    // guard refills when not blocking (~4 s from empty to full)
+    if (!f.blocking && f.guard < GUARD_MAX) f.guard = clamp(f.guard + GUARD_REFILL, 0, GUARD_MAX);
     if (f.state === 'ko') { f.stateT++; f.koT++; return; }
 
     // face the opponent
     f.facing = opp.x > f.x ? 1 : -1;
 
-    var busy = ['jab', 'heavy', 'stagger', 'super'].indexOf(f.state) >= 0;
+    var busy = ATTACK_STATES.indexOf(f.state) >= 0 || f.state === 'stagger';
     if (f.state === 'stagger') {
       f.stateT++;
       if (f.stateT >= f.staggerT) { f.state = 'idle'; f.stateT = 0; }
       return;
     }
 
-    // --- attacks ---
-    if (!busy && input.jab) { startAttack(f, 'jab'); busy = true; }
+    // --- attacks (directional: forward/back + button picks the variant) ---
+    if (!busy && input.jab) { startAttack(f, moveKey(f, input, 'jab')); busy = true; }
     else if (!busy && input.heavy) {
-      startAttack(f, 'heavy');
-      // SPARK's heavy is a special, not a swing: heavy while moving away
-      // plants a Spark Trap; heavy otherwise tosses an Ember fireball.
-      if (f.defKey === 'SPARK') {
-        var away = (f.facing === 1 && input.left) || (f.facing === -1 && input.right);
-        f.specialKind = away ? 'trap' : 'toss';
-      }
+      startAttack(f, moveKey(f, input, 'heavy'));
       busy = true;
     }
     else if (!busy && input.super && f.meter >= 100) {
@@ -112,11 +138,11 @@
       busy = true;
     }
 
-    if (f.state === 'jab' || f.state === 'heavy' || f.state === 'super') {
+    if (ATTACK_STATES.indexOf(f.state) >= 0) {
       f.stateT++;
-      var atk = f.state === 'jab' ? { startup: d.jabStartup, active: d.jabActive, recovery: d.jabRecovery, range: d.jabRange, dmg: d.jabDmg, big: false }
-        : f.state === 'heavy' ? { startup: d.heavyStartup, active: d.heavyActive, recovery: d.heavyRecovery, range: d.heavyRange, dmg: d.heavyDmg, big: true }
-        : { startup: 10, active: 14, recovery: 20, range: d.heavyRange + 0.4, dmg: d.superDmg, big: true };
+      // the move table is the single source of truth for frames/range/dmg —
+      // the super reads its own row (10/14/20, heavyRange + 0.4, superDmg)
+      var atk = moveFor(f.defKey, f.state);
       var total = atk.startup + atk.active + atk.recovery;
       // super: BRASS leaps, CINDER dashes through, SPARK hovers and fires,
       // VEXA plants her feet and whirls the chain (the arc is the hit)
@@ -137,10 +163,12 @@
           else { f.y = Math.max(0, f.y - 0.15); }
         }
       }
-      // SPARK heavy: the special fires once, on the first active frame
-      if (f.state === 'heavy' && f.defKey === 'SPARK' && f.stateT === atk.startup + 1 && !f.specialDone) {
+      // SPARK's projectile moves: the special fires once, on the first
+      // active frame. TOSS = Ember fireball, TRAP = Spark Trap mine,
+      // MORTAR = a slower arcing shell that hits harder (10 dmg).
+      if (atk.kind && f.stateT === atk.startup + 1 && !f.specialDone) {
         f.specialDone = true;
-        if (f.specialKind === 'trap') {
+        if (atk.kind === 'trap') {
           // one live trap per SPARK; planting a new one replaces the old.
           // The trap goes BETWEEN SPARK and the chaser (in front, toward the
           // opponent) — that is where the opponent steps, not behind SPARK.
@@ -148,8 +176,11 @@
           ctx.traps = ctx.traps.filter(function (t) { return t.owner !== f.defKey; });
           ctx.traps.push({ x: tx, owner: f.defKey, life: 600 });
           ctx.fx.push({ type: 'trap', x: tx, y: 0.1 });
+        } else if (atk.kind === 'mortar') {
+          ctx.projectiles.push({ x: f.x + f.facing * 0.6, y: 1.25, vx: f.facing * 0.14, vy: 0.12, owner: f.defKey, life: 150, dmg: 10 });
+          ctx.fx.push({ type: 'toss', x: f.x + f.facing * 0.6, y: 1.25 });
         } else {
-          ctx.projectiles.push({ x: f.x + f.facing * 0.6, y: 1.25, vx: f.facing * 0.2, vy: 0.05, owner: f.defKey, life: 150 });
+          ctx.projectiles.push({ x: f.x + f.facing * 0.6, y: 1.25, vx: f.facing * 0.2, vy: 0.05, owner: f.defKey, life: 150, dmg: 7 });
           ctx.fx.push({ type: 'toss', x: f.x + f.facing * 0.6, y: 1.25 });
         }
       }
@@ -171,27 +202,35 @@
             }
           }
         }
-      } else if (!(f.state === 'heavy' && f.defKey === 'SPARK') && f.stateT > atk.startup && f.stateT <= atk.startup + atk.active && f.lastHitBy !== f.hitId) {
+      } else if (atk.kind !== 'toss' && atk.kind !== 'trap' && atk.kind !== 'mortar' && f.stateT > atk.startup && f.stateT <= atk.startup + atk.active && f.lastHitBy !== f.hitId) {
         var dx = opp.x - f.x;
         var inRange = Math.abs(dx) <= atk.range && Math.sign(dx) === f.facing;
         if (inRange && opp.state !== 'ko') {
           // counter = catching the opponent in the FIRST HALF of their
           // startup (a real read, not every trade — the old check counted
           // any hit during startup and fired on nearly every exchange)
-          var oppStartup = opp.state === 'jab' ? opp.def.jabStartup : opp.state === 'heavy' ? opp.def.heavyStartup : 0;
-          var counter = (opp.state === 'jab' || opp.state === 'heavy') && opp.stateT <= oppStartup / 2;
+          var oppAtk = ATTACK_STATES.indexOf(opp.state) >= 0 ? moveFor(opp.defKey, opp.state) : null;
+          var oppStartup = oppAtk ? oppAtk.startup : 0;
+          var counter = !!oppAtk && opp.stateT <= oppStartup / 2;
           var dmg = counter ? Math.round(atk.dmg * 1.5) : atk.dmg;
           var res = hurt(opp, dmg, ctx, { big: atk.big, counter: counter });
           if (res === 'hit') {
             f.lastHitBy = f.hitId;
             f.combo++; f.comboT = 50;
-            // VEXA's heavy is a command grab (CHAIN SNATCH): on a clean hit
+            // VEXA's GRAB is a command grab (CHAIN SNATCH): on a clean hit
             // the opponent is yanked to point-blank range — the grab fantasy,
             // and the reason the grappler wants to be close.
-            if (f.defKey === 'VEXA' && f.state === 'heavy') {
+            if (atk.grab) {
               opp.x = clamp(f.x + f.facing * 0.8, ARENA_MIN, ARENA_MAX);
               ctx.fx.push({ type: 'callout', text: 'CHAIN SNATCH', sub: 'VEXA drags ' + opp.defKey + ' in' });
               ctx.shake = Math.max(ctx.shake, 4);
+            }
+            // first time this fighter lands one of the four NEW moves, the
+            // record notes it (bounded: one event per fighter per new move)
+            var NEW_MOVES = ['fwdJab', 'fwdHeavy', 'backJab', 'backHeavy'];
+            if (NEW_MOVES.indexOf(f.state) >= 0 && !f.moveLogged[f.state]) {
+              f.moveLogged[f.state] = true;
+              ctx.fx.push({ type: 'move', text: f.defKey + ' lands ' + atk.name });
             }
             if (counter) {
               f.counterHits++;
@@ -208,9 +247,9 @@
             opp.meter = clamp(opp.meter + 2, 0, 100);
           } else if (res === 'parried') {
             // attacker is staggered by the parry
-            f.state = 'stagger'; f.stateT = 0; f.staggerT = 30;
+            f.state = 'stagger'; f.stateT = 0; f.staggerT = PARRY_ADV;
             ctx.hitStop = Math.max(ctx.hitStop, 3);
-            ctx.fx.push({ type: 'callout', text: 'PUNISH', sub: 'parried heavy — free hit' });
+            ctx.fx.push({ type: 'callout', text: 'PUNISH', sub: 'parried — +' + PARRY_ADV + ' ADV, free hit' });
           }
           // blocked: no hit-stop, small chip already applied
         }
@@ -286,7 +325,7 @@
       pr.life--;
       hit = pr.owner === p1.defKey ? p2 : p1;
       if (hit.state !== 'ko' && Math.abs(pr.x - hit.x) < 0.55 && pr.y > 0.2 && pr.y < 2.2) {
-        res = hurt(hit, 7, ctx, { big: false });
+        res = hurt(hit, pr.dmg || 7, ctx, { big: false });
         if (res === 'hit') {
           // zoning builds meter: a clean fireball hit feeds the super
           var ownerF = pr.owner === p1.defKey ? p1 : p2;
@@ -326,10 +365,11 @@
   function applyStage(f, snap) {
     if (snap.health != null) f.health = Math.round(snap.health / 100 * f.maxHealth);
     if (snap.meter != null) f.meter = snap.meter;
+    if (snap.guard != null) f.guard = snap.guard;
     if (snap.x != null) f.x = snap.x;
     if (snap.state) { f.state = snap.state; f.stateT = snap.stateT || 0; }
     if (snap.facing) f.facing = snap.facing;
   }
 
-  window.EMBER.combat = { createFighter, update, hurt, applyStage, updateHazards, ARENA_MIN, ARENA_MAX };
+  window.EMBER.combat = { createFighter, update, hurt, applyStage, updateHazards, ARENA_MIN, ARENA_MAX, ATTACK_STATES, PARRY_ADV, GUARD_MAX };
 })();

@@ -23,13 +23,13 @@ const p2Arg = process.argv.find((a) => a.startsWith('--p2'));
 const REC_P1 = p1Arg ? p1Arg.split('=')[1] : 'VEXA';
 const REC_P2 = p2Arg ? p2Arg.split('=')[1] : 'CINDER';
 
-// v6 "SYSTEMS": the cover is VEXA's IRON MAELSTROM KO (the new fighter IS
-// the cover); shot 2 is the select screen (4 cards with per-move frame
-// TABLES + stage pick); shot 3 is VEXA vs CINDER on LANTERN LANE (the second
-// stage, via &stage=market); shot 4 is the WINNER screen — a real seeded
-// match (VEXA vs CINDER, &record=1) run live in the page, screenshotted at
-// match end with the real match stats on it (replaces the super shot; the
-// cover still carries a super finish).
+// v7 "MOVES + DEFENSE": the cover is VEXA's IRON MAELSTROM KO (the new fighter IS
+// the cover); shot 2 is the select screen (4 cards with the FULL 7-move lists
+// + stage pick); shot 3 is VEXA vs CINDER on LANTERN LANE (the second stage,
+// via &stage=market) — staged as a perfect-parry moment with both GUARD bars
+// showing; shot 4 is the WINNER screen — a real seeded match (VEXA vs CINDER,
+// &record=1) run live in the page, screenshotted at match end with the real
+// match stats on it.
 const SHOTS = [
   { name: '01-cover.jpg', shot: 'cover', p1: 'VEXA', p2: 'BRASS', stage: 'foundry' },
   { name: '02-select.jpg', shot: 'select', stage: 'foundry' },
