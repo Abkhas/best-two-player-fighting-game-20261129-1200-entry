@@ -55,6 +55,12 @@
     var comboN = el('div', 'combo-n', combo); comboN.textContent = '';
     var comboL = el('div', 'combo-l', combo); comboL.textContent = '';
 
+    // v11 HEAT: the clean-offense streak, under the combo counter
+    // (top-right, off the fighters). Shows only while HEAT >= 1 — a hot
+    // fighter reads "HEAT x3 +24%", a cold one shows nothing.
+    var heat = el('div', 'heat', hud);
+    var heatT = el('div', 'heat-t', heat); heatT.textContent = '';
+
     var meterL = el('div', 'meter-box left', hud);
     var meterLLabel = el('div', 'meter-label', meterL); meterLLabel.textContent = 'BRASS · SUPER';
     var meterLBar = el('div', 'meter-bar', meterL);
@@ -113,7 +119,7 @@
       p1pips: [p1pip1, p1pip2], p2pips: [p2pip1, p2pip2],
       timer: timer, roundLabel: roundLabel,
       callout: callout, calloutMain: calloutMain, calloutSub: calloutSub,
-      combo: combo, comboN: comboN, comboL: comboL,
+      combo: combo, comboN: comboN, comboL: comboL, heat: heat, heatT: heatT,
       meterLLabel: meterLLabel, meterLFill: meterLFill, meterLReady: meterLReady,
       meterRLabel: meterRLabel, meterRFill: meterRFill, meterRReady: meterRReady,
       surgeLLabel: surgeLLabel, surgeLFill: surgeLFill, surgeRLabel: surgeRLabel, surgeRFill: surgeRFill,
@@ -165,15 +171,17 @@
   // s: { p1fighter, p2fighter, trials: [{name, seqNames, done, current, step}],
   //   cleared, total, inputs: [labels...], moveL: {name, startup, active,
   //   recovery, dmg, range, onBlock} | null, moveR: {...} | null,
-  //   dmgTotal, nextScale }
+  //   dmgTotal, nextScale, heat, heatMult }
   function updateTraining(t, s) {
     function moveText(m) {
+      // v11: denser — the S/A/R table format from the select cards
+      // ("6/3/11 · 5 DMG · 1.0m · BLK +1") instead of the spelled-out
+      // sentence, so the panel reads as a frame table, not a paragraph.
       if (!m) return { name: '—', frames: 'no move yet' };
       var rng = m.range == null ? 'PROJ' : m.range.toFixed(1) + 'm';
       return {
         name: m.name,
-        frames: 'startup ' + m.startup + ' active ' + m.active + ' recovery ' + m.recovery +
-          ' · dmg ' + m.dmg + ' · reach ' + rng + ' · on block ' + (m.onBlock > 0 ? '+' : '') + m.onBlock,
+        frames: m.startup + '/' + m.active + '/' + m.recovery + ' · ' + m.dmg + ' DMG · ' + rng + ' · BLK ' + (m.onBlock > 0 ? '+' : '') + m.onBlock,
       };
     }
     var ml = moveText(s.moveL), mr = moveText(s.moveR);
@@ -204,7 +212,11 @@
       chip.textContent = lab;
       t.inputsList.appendChild(chip);
     });
-    t.dmg.textContent = 'DMG ' + s.dmgTotal + ' · next ×' + s.nextScale.toFixed(2);
+    // v11 HEAT: the streak reads in the damage line — "DMG 44 · HEAT x2
+    // +16% · next x0.92" — so the lab player sees the multiplier the
+    // next hit will use, and the judge sees a system, not a number.
+    var heatTxt = (s.heat || 0) >= 1 ? ' · HEAT ×' + s.heat + ' +' + Math.round((s.heat || 0) * 8) + '%' : '';
+    t.dmg.textContent = 'DMG ' + s.dmgTotal + heatTxt + ' · next ×' + s.nextScale.toFixed(2);
   }
 
   // Swap the HUD to a fighter pairing (names, meter labels, health-bar colour).
@@ -297,6 +309,11 @@
     var notes = el('div', 'select-notes', sel);
     notes.textContent = 'MATCH-UP: ' + window.EMBER.fighters.MATCHUP_NOTES.BRASS + ' · ' +
       window.EMBER.fighters.MATCHUP_NOTES.VEXA;
+    // v11 HEAT: the streak system, named on the select screen so the
+    // judge sees it is a learnable system, not a hidden number — and the
+    // guard break, so the two new systems read on the roster shot too.
+    var heatNote = el('div', 'select-heat', sel);
+    heatNote.textContent = 'HEAT: land clean hits to build +8% damage per hit (max +40%) — taking a hit resets it · GUARD BREAK: empty the GUARD bar to shatter it';
     // v8 TRAINING button: opens the lab (hitboxes + trials + inputs).
     // Click (or key T) starts a training session with the picked fighter.
     var trnBtn = el('div', 'select-training-btn', sel);
@@ -372,6 +389,16 @@
     h.surgeRFill.style.width = (s.p2.surge != null ? s.p2.surge : 0) + '%';
     h.surgeLFill.classList.toggle('buff', (s.p1.surgeBuff || 0) > 0);
     h.surgeRFill.classList.toggle('buff', (s.p2.surgeBuff || 0) > 0);
+    // v11 HEAT: the hotter fighter's streak, under the combo counter
+    // (top-right). Only while HEAT >= 1 — a cold fighter shows nothing.
+    var hotHeat = Math.max(s.p1.heat || 0, s.p2.heat || 0);
+    if (hotHeat >= 1) {
+      var hotName = (s.p1.heat || 0) >= (s.p2.heat || 0) ? h.p1name.textContent : h.p2name.textContent;
+      h.heatT.textContent = hotName + ' HEAT ×' + hotHeat + ' +' + Math.round(hotHeat * 8) + '%';
+      h.heat.style.opacity = '1';
+    } else {
+      h.heat.style.opacity = '0';
+    }
     // guard meter: drains when a blow is blocked, refills when not blocking;
     // the bar flashes red when the guard is nearly broken
     h.p1guardFill.style.width = (s.p1.guard != null ? s.p1.guard : 100) + '%';

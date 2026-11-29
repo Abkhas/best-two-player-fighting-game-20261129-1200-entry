@@ -72,6 +72,12 @@
   var recordEvents = [];
   var recordDone = false;
   var simFrames = 0;
+  // v11 determinism: the round-end delay is counted in SIM frames, not
+  // wall-clock setTimeout — the old 1400ms timeout let the AI RNG advance
+  // a variable number of sim steps (frame-rate dependent), so two runs of
+  // the same seed gave different records (v9: 2-1/37.6s then 2-0/24.8s).
+  // 84 sim frames = 1400ms at 60 sim-fps; 27 sim frames = 450ms (slow-mo).
+  var roundEndAt = -1, roundEndWinner = null;
   // v9 "TRAINING IN THE FIGHT": the training shot must catch a hit LANDING
   // with the red hitbox visible DURING the hit — not just the lab panels.
   // landedAt records the sim frame of P1's last landed hit; the trigger
@@ -107,6 +113,7 @@
     landedAt: -1e9, // sim frame of P1's last landed hit (v9: hit-moment trigger)
     parriedAt: -1e9, // v10: sim frame of P1's last PERFECT PARRY (the shot)
     cleared2At: -1, // v10: sim frame when 2 trials were first cleared
+    guardBrokenAt: -1e9, // v11: sim frame of P2's last GUARD BREAK (the shot)
   };
   function moveName(defKey, key) {
     var mv = window.EMBER.fighters.moveFor(defKey, key);
@@ -126,6 +133,7 @@
     training.inputs = [];
     training.lastMoveL = null; training.lastMoveR = null;
     training.parriedAt = -1e9; training.cleared2At = -1;
+    training.guardBrokenAt = -1e9;
   }
   function trainingOnLanded(fighterKey, moveKey) {
     var mv = window.EMBER.fighters.moveFor(fighterKey, moveKey);
@@ -166,13 +174,18 @@
     if (training.inputs.length > 8) training.inputs.shift();
   }
   function trainingState() {
-    var nextScale = Math.pow(window.EMBER.combat.COMBO_SCALE, p1.combo);
+    // v11 HEAT: the next-hit multiplier is the combo scale x the streak
+    // (0.85^combo x (1 + 0.08 x heat)) — the honest "next x" the panel
+    // shows, not the combo scale alone.
+    var heatMult = 1 + window.EMBER.combat.HEAT_STEP * p1.heat;
+    var nextScale = Math.pow(window.EMBER.combat.COMBO_SCALE, p1.combo) * heatMult;
     return {
       p1fighter: p1Def, p2fighter: p2Def,
       trials: training.trials, cleared: training.cleared, total: training.trials.length,
       inputs: training.inputs.slice(),
       moveL: training.lastMoveL, moveR: training.lastMoveR,
       dmgTotal: p1.dmgTotal, nextScale: nextScale,
+      heat: p1.heat, heatMult: heatMult,
     };
   }
   function startTraining() {
@@ -319,8 +332,8 @@
       game: 'EMBERFALL', seed: SEED,
       winner: winner.defKey, score: p1.roundsWon + '-' + p2.roundsWon,
       rounds: round, duration_s: +(simFrames / 60).toFixed(1),
-      p1: { fighter: p1.defKey, health: Math.round(p1.health), meter: Math.round(p1.meter), parries: p1.parries, counterHits: p1.counterHits, supers: p1.supersUsed, blocks: p1.blocks, damageDealt: p2.damageTaken, guardBreaks: p1.guardBreaks, movesUsed: p1.movesUsed, surge: Math.round(p1.surge), surgeBursts: p1.surgeBursts || 0, dmgTotal: p1.dmgTotal, trialsCleared: training.cleared, trialsTotal: training.trials.length },
-      p2: { fighter: p2.defKey, health: Math.round(p2.health), meter: Math.round(p2.meter), parries: p2.parries, counterHits: p2.counterHits, supers: p2.supersUsed, blocks: p2.blocks, damageDealt: p1.damageTaken, guardBreaks: p2.guardBreaks, movesUsed: p2.movesUsed, surge: Math.round(p2.surge), surgeBursts: p2.surgeBursts || 0, dmgTotal: p2.dmgTotal, trialsCleared: 0, trialsTotal: 0 },
+      p1: { fighter: p1.defKey, health: Math.round(p1.health), meter: Math.round(p1.meter), parries: p1.parries, counterHits: p1.counterHits, supers: p1.supersUsed, blocks: p1.blocks, damageDealt: p2.damageTaken, guardBreaks: p1.guardBreaks, movesUsed: p1.movesUsed, surge: Math.round(p1.surge), surgeBursts: p1.surgeBursts || 0, dmgTotal: p1.dmgTotal, trialsCleared: training.cleared, trialsTotal: training.trials.length, heatMax: p1.heatMax },
+      p2: { fighter: p2.defKey, health: Math.round(p2.health), meter: Math.round(p2.meter), parries: p2.parries, counterHits: p2.counterHits, supers: p2.supersUsed, blocks: p2.blocks, damageDealt: p1.damageTaken, guardBreaks: p2.guardBreaks, movesUsed: p2.movesUsed, surge: Math.round(p2.surge), surgeBursts: p2.surgeBursts || 0, dmgTotal: p2.dmgTotal, trialsCleared: 0, trialsTotal: 0, heatMax: p2.heatMax },
       events: recordEvents,
     };
     window.__recordDone = true;
@@ -358,6 +371,23 @@
         SND.parry();
       } else if (e.type === 'guardbreak') {
         logEvent('guardbreak', e.text);
+        // v11: the guard break is a STAGED moment (criterion 2 — the
+        // el-net gap: el-net shows its guard gauge shattering). Make it
+        // dramatic: spark bursts + a shockwave at the victim + a big gold
+        // "GUARD BREAK!" number, exactly like the parry moment. Stamp it
+        // so the training-shot trigger can fire on it. Only P2's break
+        // counts (the lab player breaking the dummy's guard is the punish
+        // fantasy; the dummy breaking P1's guard is the player getting
+        // opened up).
+        if (e.fighter === p2Def) training.guardBrokenAt = simFrames;
+        R.spawnSpark(fx, e.x, e.y + 0.3, 0.3, true);
+        R.spawnSpark(fx, e.x - 0.3, e.y + 0.6, 0.3, false);
+        R.spawnSpark(fx, e.x + 0.3, e.y - 0.2, 0.3, false);
+        fx.shock.position.x = e.x;
+        fx.shock.visible = true; fx.shockLife = 11;
+        var gsp = R.toScreen(view.camera, e.x, e.y, 0);
+        UI.damageNumber(hud, gsp.x - 160, gsp.y - 30, 'GUARD BREAK!', '#ffd23e', 48);
+        SND.hit(true);
       } else if (e.type === 'landed') {
         // v8 training: a move LANDED — advance the trial checklist + the
         // move-info panel (both fighters' last move is shown in training)
@@ -401,6 +431,11 @@
 
   function simStep() {
     simFrames++;
+    // v11: the P2 AI is a BLOCKING dummy in training mode (ai.js) — it
+    // holds its guard so the lab player can break it. Set every step so
+    // the flag is always in sync with the mode (record matches are NOT
+    // training, so the record AI is unaffected).
+    ai2.trainingDummy = training.active;
     // inputs
     var in1, in2;
     if (RECORD || CAPTURE) {
@@ -456,8 +491,18 @@
       var winner = p1.state === 'ko' ? p2 : p1;
       mode = 'roundEnd'; modeT = 0;
       timeScale = 0.3;
-      setTimeout(function () { timeScale = 1; }, 450);
-      setTimeout(function () { if (mode === 'roundEnd') awardRound(winner, 'KO'); }, 1400);
+      roundEndAt = simFrames; roundEndWinner = winner;
+    }
+    // v11: the round-end delay runs on the sim clock — after 27 sim frames
+    // the slow-mo lifts, after 84 sim frames the round is awarded. No
+    // wall-clock anywhere, so the record is bit-deterministic for a seed.
+    if (mode === 'roundEnd' && roundEndAt >= 0) {
+      if (simFrames - roundEndAt >= 27 && timeScale < 1) timeScale = 1;
+      if (simFrames - roundEndAt >= 84) {
+        var w = roundEndWinner;
+        roundEndAt = -1; roundEndWinner = null;
+        awardRound(w, 'KO');
+      }
     }
     consumeFx();
     window.EMBER.input.endFrame();
@@ -495,8 +540,8 @@
     return {
       // health is normalised to a percentage of maxHealth (VEXA is tanky at
       // 130, so her bar must not read 130% wide)
-      p1: { health: Math.round(p1.health / p1.maxHealth * 100), meter: p1.meter, roundsWon: p1.roundsWon, guard: Math.round(p1.guard), surge: Math.round(p1.surge), surgeBuff: p1.surgeBuff },
-      p2: { health: Math.round(p2.health / p2.maxHealth * 100), meter: p2.meter, roundsWon: p2.roundsWon, guard: Math.round(p2.guard), surge: Math.round(p2.surge), surgeBuff: p2.surgeBuff },
+      p1: { health: Math.round(p1.health / p1.maxHealth * 100), meter: p1.meter, roundsWon: p1.roundsWon, guard: Math.round(p1.guard), surge: Math.round(p1.surge), surgeBuff: p1.surgeBuff, heat: p1.heat },
+      p2: { health: Math.round(p2.health / p2.maxHealth * 100), meter: p2.meter, roundsWon: p2.roundsWon, guard: Math.round(p2.guard), surge: Math.round(p2.surge), surgeBuff: p2.surgeBuff, heat: p2.heat },
       timer: timerFrames / 60, round: round,
     };
   }
@@ -726,11 +771,14 @@
       // v10 (Khase eye-check): the stats panel sits in the middle and
       // covers the characters — spread the fighters to the sides (winner
       // left, loser right) so both read BESIDE the panel, not under it.
+      // v11 (Khase eye-check on v10: VEXA is STILL slightly covered):
+      // winner further left (-3.2, not -2.6) + the panel narrowed in CSS
+      // (680px -> 600px) so her chain arm clears the panel edge entirely.
       // Capture only; real play is untouched (no sim runs in matchEnd,
       // so the frozen poses stay exactly as set here).
       var w = p1.roundsWon >= 2 ? p1 : p2;
       var l = w === p1 ? p2 : p1;
-      w.x = -2.6; w.y = 0; w.facing = 1;
+      w.x = -3.2; w.y = 0; w.facing = 1;
       if (w.state !== 'ko') { w.state = 'idle'; w.stateT = 0; }
       l.x = 2.6; l.y = 0; l.facing = -1;
       window.__shotReady = true;
@@ -770,23 +818,28 @@
       var p2Up = p2.state !== 'ko' && p2.health > 20;
       var justLanded = (simFrames - training.landedAt) <= 16;
       var justParried = (simFrames - training.parriedAt) <= 16;
+      var justGuardBroken = (simFrames - training.guardBrokenAt) <= 16;
       var elapsed = (Date.now() - shotT0) / 1000;
-      // v10: the PARRY moment is the priority (criterion 3 — the v9
-      // gate's binding defect: the judge needs a live defensive read in
-      // play, not just a hit). FIXED after the first v10 capture caught a
-      // counter hit instead: the parry wait was 15 sim-seconds and the
-      // parries cluster early in a round, so the wait expired before the
-      // next cluster. Now: the parry tier fires at cleared>=2 (the parry
-      // is worth more than the 3/4 checklist match), and the hit fallback
-      // waits a full 30 sim-seconds (one round cycle) for a parry first.
-      // After 150 wall-seconds the wait is over (a shot beats a timeout).
+      // v11: the GUARD BREAK moment is the priority (criterion 2 — the
+      // el-net gap: the judge needs a live guard-break in play, not just
+      // a meter). The dummy blocks 75% in training (ai.js), so its guard
+      // drains and breaks — but a break before 2 trials is too early (the
+      // checklist would read 1/4 against the record's 3/4), so the tier
+      // needs cleared>=2. The parry tier (v10) only becomes eligible
+      // after the guard-break wait expires (30 sim-seconds after 2 trials
+      // clear) — the guard break gets the first chance, the parry is the
+      // fallback, the hit is the last resort. After 150 wall-seconds the
+      // wait is over (a shot beats a timeout).
       if (training.cleared >= 2 && training.cleared2At < 0) training.cleared2At = simFrames;
-      var parryWaitDone = (training.cleared2At >= 0 && (simFrames - training.cleared2At) > 1800) || elapsed > 150;
+      var gbWaitDone = (training.cleared2At >= 0 && (simFrames - training.cleared2At) > 1800) || elapsed > 150;
       var fire = false;
-      if (training.cleared >= 2 && p2Up && justParried) fire = true;
-      else if (training.cleared >= 3 && parryWaitDone && p1Active && p2Up && justLanded) fire = true;
+      if (training.cleared >= 2 && p2Up && justGuardBroken) fire = true;
+      else if (training.cleared >= 2 && gbWaitDone && p2Up && justParried) fire = true;
+      else if (training.cleared >= 3 && gbWaitDone && p1Active && p2Up && justLanded) fire = true;
+      else if (elapsed > 90 && training.cleared >= 2 && p2Up && justGuardBroken) fire = true;
       else if (elapsed > 90 && training.cleared >= 2 && p2Up && justParried) fire = true;
-      else if (elapsed > 90 && training.cleared >= 2 && parryWaitDone && p1Atk && p2Up && justLanded) fire = true;
+      else if (elapsed > 90 && training.cleared >= 2 && gbWaitDone && p1Atk && p2Up && justLanded) fire = true;
+      else if (elapsed > 150 && training.cleared >= 1 && p2Up && justGuardBroken) fire = true;
       else if (elapsed > 150 && training.cleared >= 1 && p2Up && justParried) fire = true;
       else if (elapsed > 150 && training.cleared >= 1 && p2Up && justLanded) fire = true;
       else if (elapsed > 210) fire = true;

@@ -29,9 +29,25 @@
     if (ai.thinkT <= 0) {
       ai.thinkT = 8 + Math.floor(rng() * 14);
       // re-plan
-      var oppAttacking = (opp.state === 'jab' || opp.state === 'heavy') && opp.stateT <= 6;
-      var oppWhiffed = (opp.state === 'heavy' && opp.stateT > opp.def.heavyStartup + opp.def.heavyActive);
-      if (self.defKey === 'SPARK') {
+      // v11: oppAttacking must cover ALL attack states, not just the
+      // neutral jab/heavy — the old check missed the directional moves
+      // (fwdJab/LASH, backJab/KNEE, fwdHeavy/HOOK...), which are most of
+      // what the AI throws. That is why the AI almost never blocked
+      // (0 blocks in the v10 record) and why the training dummy never
+      // saw an attack to block — the guard break could not trigger.
+      // oppWhiffed likewise uses the move's own frames, not the neutral
+      // heavy's, so a whiffed directional heavy is punishable too.
+      var ATTACK_STATES = window.EMBER.fighters.ATTACK_STATES;
+      var oppAttacking = ATTACK_STATES.indexOf(opp.state) >= 0 && opp.stateT <= 6;
+      var oppMove = ATTACK_STATES.indexOf(opp.state) >= 0 ? window.EMBER.fighters.moveFor(opp.defKey, opp.state) : null;
+      var oppWhiffed = !!oppMove && opp.stateT > oppMove.startup + oppMove.active;
+      // v11: the training dummy is a BLOCKING dummy — it holds its guard
+      // so the lab player can practise breaking it (75% block when the
+      // opponent swings in range, vs ~45% in a real match). Only in
+      // training mode (main.js sets ai.trainingDummy); the record match
+      // uses the normal AI, so the record is unaffected.
+      if (ai.trainingDummy && oppAttacking && dist < 2.6 && rng() < 0.75) ai.plan = 'block';
+      else if (self.defKey === 'SPARK') {
         // Zoner: keep the gap, toss fireballs, mine the approach, flicker out
         // when cornered. SPARK never walks into range on purpose.
         var cornered = (self.facing === 1 && self.x < -4.2) || (self.facing === -1 && self.x > 4.2);

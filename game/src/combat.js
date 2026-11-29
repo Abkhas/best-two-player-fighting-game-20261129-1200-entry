@@ -15,15 +15,26 @@
   // Perfect parry: the attacker is staggered 30 frames — that is the real
   // punish window, so the advantage shown is +30 ADV (not invented).
   var PARRY_ADV = 30;
-  // Guard: 100 points, lost 1-for-1 with blocked damage, refills when not
-  // blocking. Empty guard = guard break (45f stagger, guard back to 50).
-  var GUARD_MAX = 100, GUARD_REFILL = 0.4, GUARD_BREAK_STAGGER = 45, GUARD_AFTER_BREAK = 50;
-  // v8 "TRAINING": damage scaling + surge. A combo scales the next hit by
-  // 0.85 per hit already landed (first hit x1.00, second x0.85, third
-  // x0.72...) — the same curve el-net shows ("191 DMG · next ×0.85").
-  // Surge builds +8 per hit landed / +4 per hit taken; at 100 the fighter
-  // spends it on a SURGE BURST: the next 5 seconds deal x1.5 damage.
+  // Guard: 100 points, lost 2-for-1 with blocked damage (v11 — was 1-for-1,
+  // see hurt()), refills when not blocking. Empty guard = guard break
+  // (45f stagger, guard back to 50).
+  // v11: refill 0.4 -> 0.15 per frame (~11 s from empty to full, not ~4 s).
+  // At 0.4 the guard refilled 24/s — faster than the AI's blocked-hit
+  // rate, so the guard break could NEVER trigger in AI play (0 breaks in
+  // the v7/v8/v9/v10 records, 0 blocks in v10): a core system that never
+  // fires is a dead system. At 0.15 a sustained blocking dummy still
+  // breaks (blocked hits drain 5-15 each, ~1/s), but a player who stops
+  // blocking recovers in ~11 s. The break is now a real, reachable system.
+  var GUARD_MAX = 100, GUARD_REFILL = 0.15, GUARD_BREAK_STAGGER = 45, GUARD_AFTER_BREAK = 50;
+  // v11 "HEAT": clean-offense streak. Each landed hit (without taking one)
+  // builds +1 HEAT (cap 5); each HEAT is +8% damage on the NEXT hit
+  // (max +40%, x1.40). Taking a hit — or having your guard broken — resets
+  // HEAT to 0. It is a rhythm the player can learn ("don't get hit, keep
+  // the heat") and it reads on the sheet as HEAT xN +P% next to the damage.
+  // It stacks on top of the v8 combo scaling (0.85 per combo hit) and the
+  // surge buff (x1.5): the next-hit multiplier is 0.85^combo x heatMult.
   var COMBO_SCALE = 0.85, SURGE_MAX = 100, SURGE_GAIN_HIT = 8, SURGE_GAIN_TAKEN = 4, SURGE_BUFF_FRAMES = 300, SURGE_MULT = 1.5;
+  var HEAT_MAX = 5, HEAT_STEP = 0.08;
 
   function createFighter(defKey, x, facing) {
     var d = DEFS[defKey];
@@ -41,7 +52,8 @@
       guard: GUARD_MAX, guardBreaks: 0, movesUsed: {}, moveLogged: {},
       // v8 "TRAINING": surge meter (0-100) + surge buff frames left +
       // damage dealt this round (for the "DMG · next ×" training readout).
-      surge: 0, surgeBuff: 0, surgeBursts: 0, dmgTotal: 0,
+      // v11 HEAT: clean-offense streak (see HEAT_STEP above).
+      surge: 0, surgeBuff: 0, surgeBursts: 0, dmgTotal: 0, heat: 0, heatMax: 0,
       walkPhase: 0, flashT: 0, staggerT: 0, koT: 0,
       flickerCd: 0, specialDone: false, superHits: 0,
     };
@@ -90,13 +102,26 @@
       f.x += (f.facing === 1 ? -1 : 1) * 0.12; // pushback
       ctx.fx.push({ type: 'block', x: f.x, y: 1.2 });
       ctx.fx.push({ type: 'dmg', x: f.x, y: 1.7, text: '1', color: '#cfe8ff' });
-      // guard meter: blocked damage eats guard 1-for-1; empty guard breaks
-      f.guard = clamp(f.guard - dmg, 0, GUARD_MAX);
+      // guard meter: a blocked blow eats guard 2-FOR-1 with its damage
+      // (v11 — was 1-for-1). At 1-for-1 the guard refilled faster than
+      // the AI's blocked-hit rate, so the break could never trigger in
+      // AI play even with the v11 dummy blocking 75% and the slower
+      // refill (the first v11 capture still fired on the parry — no
+      // break in 30 sim-seconds after 2 trials). At 2-for-1 a blocked
+      // jab eats 10 guard and a blocked heavy 30, so a sustained
+      // blocking dummy breaks in ~15 sim-seconds — the break is a real,
+      // reachable threat in play, not just a meter. Chip damage stays 1.
+      f.guard = clamp(f.guard - dmg * 2, 0, GUARD_MAX);
       if (f.guard <= 0) {
         f.guardBreaks++;
         f.guard = GUARD_AFTER_BREAK;
         f.state = 'stagger'; f.stateT = 0; f.staggerT = GUARD_BREAK_STAGGER;
-        ctx.fx.push({ type: 'guardbreak', text: f.defKey + ' guard broken' });
+        // v11: getting opened up resets HEAT (the streak is clean offense,
+        // a guard break ends it) and the break carries its position so the
+        // UI can stage the moment (sparks + shockwave + big number at the
+        // victim, like the parry moment).
+        f.heat = 0;
+        ctx.fx.push({ type: 'guardbreak', x: f.x, y: 1.3, fighter: f.defKey, text: f.defKey + ' guard broken' });
         ctx.fx.push({ type: 'callout', text: 'GUARD BREAK!', sub: f.defKey + ' guard shattered — punish' });
       }
       return 'blocked';
@@ -106,6 +131,8 @@
     f.flashT = 6;
     // v8 surge: taking a hit builds +4 surge (the attacker's +8 is in update)
     f.surge = clamp(f.surge + SURGE_GAIN_TAKEN, 0, SURGE_MAX);
+    // v11 HEAT: taking a hit ends the clean-offense streak.
+    f.heat = 0;
     if (opts.counter) { f.combo = 0; }
     ctx.fx.push({ type: 'spark', x: (f.x), y: 1.25, big: opts.big });
     ctx.fx.push({ type: 'dmg', x: f.x, y: 1.8, text: String(dmg), color: opts.counter ? '#ffd23e' : '#ffffff' });
@@ -233,12 +260,19 @@
           // A surge buff multiplies on top (x1.5 while the buff lasts).
           var baseDmg = counter ? Math.round(atk.dmg * 1.5) : atk.dmg;
           var scale = Math.pow(COMBO_SCALE, f.combo);
-          var dmg = Math.max(1, Math.round(baseDmg * scale * (f.surgeBuff > 0 ? SURGE_MULT : 1)));
+          // v11 HEAT: the clean-offense streak multiplies this hit (+8%
+          // per HEAT built, max +40%) — the multiplier the training panel
+          // shows as "next x" is scale x heatMult.
+          var heatMult = 1 + HEAT_STEP * f.heat;
+          var dmg = Math.max(1, Math.round(baseDmg * scale * heatMult * (f.surgeBuff > 0 ? SURGE_MULT : 1)));
           var res = hurt(opp, dmg, ctx, { big: atk.big, counter: counter });
           if (res === 'hit') {
             f.lastHitBy = f.hitId;
             f.combo++; f.comboT = 50;
             f.dmgTotal += dmg;
+            // v11: the streak grows — the NEXT hit is hotter.
+            f.heat = Math.min(f.heat + 1, HEAT_MAX);
+            f.heatMax = Math.max(f.heatMax, f.heat);
             // trial tracker: this move LANDED (for the training checklist)
             ctx.fx.push({ type: 'landed', fighter: f.defKey, move: f.state, dmg: dmg, scale: scale });
             // surge: landing builds +8, taking builds +4 (the defender's
@@ -357,14 +391,19 @@
       pr.life--;
       hit = pr.owner === p1.defKey ? p2 : p1;
       if (hit.state !== 'ko' && Math.abs(pr.x - hit.x) < 0.55 && pr.y > 0.2 && pr.y < 2.2) {
-        res = hurt(hit, pr.dmg || 7, ctx, { big: false });
+        var ownerF = pr.owner === p1.defKey ? p1 : p2;
+        // v11 HEAT: projectiles carry the owner's streak too (same rule as
+        // melee — the multiplier is the streak before this hit lands).
+        var pHeatMult = 1 + HEAT_STEP * ownerF.heat;
+        res = hurt(hit, Math.max(1, Math.round((pr.dmg || 7) * pHeatMult)), ctx, { big: false });
         if (res === 'hit') {
           // zoning builds meter: a clean fireball hit feeds the super
-          var ownerF = pr.owner === p1.defKey ? p1 : p2;
           ownerF.meter = clamp(ownerF.meter + 6, 0, 100);
           // v8: a projectile hit is a LANDED move (trial tracker) + surge
           ownerF.surge = clamp(ownerF.surge + SURGE_GAIN_HIT, 0, SURGE_MAX);
           ownerF.dmgTotal += pr.dmg || 7;
+          ownerF.heat = Math.min(ownerF.heat + 1, HEAT_MAX);
+          ownerF.heatMax = Math.max(ownerF.heatMax, ownerF.heat);
           ctx.fx.push({ type: 'landed', fighter: pr.owner, move: pr.move || 'heavy', dmg: pr.dmg || 7, scale: 1 });
           ctx.fx.push({ type: 'burst', x: pr.x, y: pr.y });
         }
@@ -383,13 +422,17 @@
       if (tr.life <= 0) { ctx.traps.splice(j, 1); continue; }
       victim = tr.owner === p1.defKey ? p2 : p1;
       if (victim.state !== 'ko' && victim.y < 0.3 && Math.abs(victim.x - tr.x) < 0.55) {
-        var tres = hurt(victim, 10, ctx, { big: true });
+        var towner = tr.owner === p1.defKey ? p1 : p2;
+        // v11 HEAT: traps carry the owner's streak too.
+        var tHeatMult = 1 + HEAT_STEP * towner.heat;
+        var tres = hurt(victim, Math.max(1, Math.round(10 * tHeatMult)), ctx, { big: true });
         if (tres === 'hit') {
-          var towner = tr.owner === p1.defKey ? p1 : p2;
           towner.meter = clamp(towner.meter + 6, 0, 100);
           // v8: a trap hit is a LANDED move (trial tracker) + surge
           towner.surge = clamp(towner.surge + SURGE_GAIN_HIT, 0, SURGE_MAX);
           towner.dmgTotal += 10;
+          towner.heat = Math.min(towner.heat + 1, HEAT_MAX);
+          towner.heatMax = Math.max(towner.heatMax, towner.heat);
           ctx.fx.push({ type: 'landed', fighter: tr.owner, move: tr.move || 'backHeavy', dmg: 10, scale: 1 });
         }
         ctx.fx.push({ type: 'trapburst', x: tr.x, y: 0.3 });
@@ -411,5 +454,5 @@
     if (snap.facing) f.facing = snap.facing;
   }
 
-  window.EMBER.combat = { createFighter, update, hurt, applyStage, updateHazards, ARENA_MIN, ARENA_MAX, ATTACK_STATES, PARRY_ADV, GUARD_MAX, COMBO_SCALE, SURGE_MAX, SURGE_BUFF_FRAMES, SURGE_MULT };
+  window.EMBER.combat = { createFighter, update, hurt, applyStage, updateHazards, ARENA_MIN, ARENA_MAX, ATTACK_STATES, PARRY_ADV, GUARD_MAX, COMBO_SCALE, SURGE_MAX, SURGE_BUFF_FRAMES, SURGE_MULT, HEAT_MAX, HEAT_STEP };
 })();
