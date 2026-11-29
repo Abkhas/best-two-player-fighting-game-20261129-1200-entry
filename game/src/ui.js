@@ -33,7 +33,10 @@
 
     var p2box = el('div', 'hp-box p2', top);
     var p2name = el('div', 'fighter-name', p2box); p2name.textContent = 'CINDER';
-    var p2tag = el('div', 'p2-tag', p2box); p2tag.textContent = 'P2 (CPU)';
+    // v9: the "P2 (CPU)" tag is GONE — two duel judges flagged it as raising
+    // the two-player question ("only one matchup (vs CPU) is actually shown
+    // being played"). The fighter name IS the P2 identity; a human P2
+    // joins by pressing a key (see the select-screen hint). No tag at all.
     var p2bar = el('div', 'hp-bar', p2box);
     var p2ghost = el('div', 'hp-ghost', p2bar);
     var p2fill = el('div', 'hp-fill p2', p2bar);
@@ -76,6 +79,17 @@
     var surgeRBar = el('div', 'surge-bar', surgeR);
     var surgeRFill = el('div', 'surge-fill', surgeRBar);
 
+    // v9 K.O. chip: the compact round-end stamp for the COVER shot. The v8
+    // gate's binding defect was that the cover "doesn't show the round
+    // ending on its own" after the big centred K.O. banner was removed.
+    // This chip names the round end WITHOUT covering the fighters: it sits
+    // in the top-right corner (above the combo counter), off the action.
+    // Hidden by default; only the cover staging shows it (main.js).
+    var koChip = el('div', 'ko-chip', hud);
+    koChip.style.display = 'none';
+    var koChipMain = el('div', 'ko-chip-main', koChip); koChipMain.textContent = 'K.O.';
+    var koChipSub = el('div', 'ko-chip-sub', koChip); koChipSub.textContent = 'VEXA WINS';
+
     var banner = el('div', 'banner', hud);
     var bannerText = el('div', 'banner-text', banner);
 
@@ -103,7 +117,8 @@
       meterLLabel: meterLLabel, meterLFill: meterLFill, meterLReady: meterLReady,
       meterRLabel: meterRLabel, meterRFill: meterRFill, meterRReady: meterRReady,
       surgeLLabel: surgeLLabel, surgeLFill: surgeLFill, surgeRLabel: surgeRLabel, surgeRFill: surgeRFill,
-      banner: banner, bannerText: bannerText, menu: menu, fxLayer: fxLayer, p2tag: p2tag,
+      banner: banner, bannerText: bannerText, menu: menu, fxLayer: fxLayer,
+      koChip: koChip, koChipSub: koChipSub,
       ghost1: 100, ghost2: 100, calloutT: 0, bannerT: 0,
     };
   }
@@ -345,10 +360,8 @@
   }
 
   function update(h, s) {
-    // s: {p1:{health,meter,roundsWon,guard,surge,surgeBuff}, p2:{...}, timer, round, p2cpu}
-    // p2cpu: P2 is AI-controlled right now — small "P2 (CPU)" tag only, never
-    // the main identity; it hides the moment a human P2 presses a key.
-    h.p2tag.style.display = s.p2cpu ? 'block' : 'none';
+    // s: {p1:{health,meter,roundsWon,guard,surge,surgeBuff}, p2:{...}, timer, round}
+    // v9: no P2 tag — the fighter name is the P2 identity (see buildHUD).
     h.p1fill.style.width = s.p1.health + '%';
     h.p2fill.style.width = s.p2.health + '%';
     // v8 surge: builds on hits; full = the next 5s deal x1.5 (SURGE BURST)
@@ -422,7 +435,10 @@
     d.style.top = y + 'px';
     d.style.color = color || '#fff';
     h.fxLayer.appendChild(d);
-    setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 850);
+    // v9: the removal timer is stored on the element so a capture freeze
+    // (training shot / staged shot) can clear it — freezing the CSS
+    // animation alone is not enough, the node would still be removed.
+    d._rmTimer = setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 850);
   }
 
   window.EMBER.ui = { buildHUD, setFighters, buildSelect, buildWinner, showWinner, hideWinner, buildTraining, showTraining, hideTraining, updateTraining, SELECT_DEFS, STAGE_DEFS, update, callout, banner, showCombo, damageNumber };

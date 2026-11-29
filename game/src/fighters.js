@@ -84,9 +84,12 @@
     var seam = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.05, 0.7), glow);
     seam.position.set(0.51, 0.45, 0); hips.add(seam);
 
-    // head — sunk low between the shoulders, broad and flat: a low helm, not a
-    // box on a stick. The visor is the face: big, bright, reads at 768.
-    var headG = new THREE.Group(); headG.position.y = 1.14; hips.add(headG);
+    // head — v9 SILHOUETTE: raised OUT of the shoulders (was sunk at 1.14,
+    // reading as a hunched pile of boxes — the v8 known issue + the r1
+    // neighbour scan). The helm now sits ON TOP of the torso, so BRASS
+    // reads as a towering golem, not a slumped pile. The visor is the face:
+    // big, bright, reads at 768.
+    var headG = new THREE.Group(); headG.position.y = 1.28; hips.add(headG);
     var head = outline(box(0.54, 0.34, 0.52, bronze), 1.07); headG.add(head);
     var visorMat = mat(null, { roughness: 0.4, metalness: 0.1, emissive: 0xff7a18, ei: 2.4 });
     visorMat.color = new THREE.Color(0xffa028);
@@ -122,7 +125,7 @@
     return {
       def: 'BRASS', root: root, hips: hips, head: headG, torso: torso,
       armL: armL, armR: armR, legL: legL, legR: legR, hammer: hammer,
-      height: 1.96, reach: 1.9, speed: 1.0, damage: 1.0, health: 100,
+      height: 2.05, reach: 1.9, speed: 1.0, damage: 1.0, health: 100,
     };
   }
 
@@ -164,7 +167,7 @@
     t1.rotation.z = Math.PI / 2 + 0.5; t1.position.set(-0.25, 0.1, 0); tail.add(t1);
     var t2 = outline(new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.45, 8), fur), 1.1);
     t2.rotation.z = Math.PI / 2 + 0.9; t2.position.set(-0.5, 0.32, 0); tail.add(t2);
-    var tip = outline(new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.35, 8), ember), 1.12);
+    var tip = outline(new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.42, 8), ember), 1.12);
     tip.rotation.z = Math.PI / 2 + 1.2; tip.position.set(-0.62, 0.58, 0); tail.add(tip);
 
     // head
@@ -175,11 +178,14 @@
     snout.rotation.z = -Math.PI / 2; snout.position.set(0.36, -0.05, 0); headG.add(snout);
     var nose = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), ember);
     nose.position.set(0.5, -0.03, 0); headG.add(nose);
+    // v9 SILHOUETTE: ears are the spike — bigger and taller so the fox
+    // silhouette reads at 256 (was 0.38, lost against the body at judge
+    // scale). Inner ears scaled to match.
     function ear(side) {
-      var e = outline(new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.38, 6), fur), 1.12);
-      e.position.set(-0.05, 0.38, side * 0.16); e.rotation.z = 0.25; headG.add(e);
-      var inner = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.22, 6), ember);
-      inner.position.set(-0.03, 0.36, side * 0.16); inner.rotation.z = 0.25; headG.add(inner);
+      var e = outline(new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.48, 6), fur), 1.12);
+      e.position.set(-0.05, 0.44, side * 0.16); e.rotation.z = 0.25; headG.add(e);
+      var inner = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.28, 6), ember);
+      inner.position.set(-0.03, 0.42, side * 0.16); inner.rotation.z = 0.25; headG.add(inner);
       return e;
     }
     ear(-1); ear(1);
@@ -334,10 +340,12 @@
     var torso = outline(box(0.95, 0.9, 0.72, violet), 1.05); torso.position.y = 0.5; hips.add(torso);
     var belt = outline(box(0.98, 0.18, 0.76, iron), 1.06); belt.position.y = 0.08; hips.add(belt);
     // chest chain: a diagonal of iron links across the front, from the left
-    // shoulder to the right hip — the grappler's tool, worn, not carried
+    // shoulder to the right hip — the grappler's tool, worn, not carried.
+    // v9 SILHOUETTE: links are thicker (0.11/0.045 was 0.09/0.035) so the
+    // chain reads as a diagonal stripe at 256, not a dotted line.
     var chain = new THREE.Group(); hips.add(chain);
     for (var li = 0; li < 6; li++) {
-      var link = outline(new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.035, 6, 10), iron), 1.15);
+      var link = outline(new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.045, 6, 10), iron), 1.15);
       link.position.set(0.5 - li * 0.14, 0.82 - li * 0.12, 0.39);
       link.rotation.z = 0.7;
       chain.add(link);
@@ -348,25 +356,30 @@
     hook.rotation.z = Math.PI * 0.85;
     chain.add(hook);
     // coiled chain over the left shoulder: a fat ring, the silhouette spike
-    var coil = outline(new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.07, 8, 16), iron), 1.08);
+    // (v9: 0.28/0.08, was 0.24/0.07 — the coil must read as a ring at 256)
+    var coil = outline(new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.08, 8, 16), iron), 1.08);
     coil.position.set(0.1, 0.95, -0.62);
     coil.rotation.x = 0.5; coil.rotation.y = 0.4;
     hips.add(coil);
 
-    // head: a horned helm, small and sunk between the shoulders — the face
-    // is two glowing violet eyes under a heavy brow
+    // head: a horned helm — v9 SILHOUETTE: the helm is BIGGER (0.54 wide,
+    // was 0.46) and the horns are LONGER and swept further outward (0.44
+    // tall at -0.45 rad, was 0.30 at -0.25), so the horned silhouette reads
+    // at 256 where the old helm vanished into the torso. The eyes are
+    // bigger and brighter (0.07x0.10, was 0.05x0.07) — the face must read
+    // at 768, not just at 1280.
     var headG = new THREE.Group(); headG.position.y = 1.12; hips.add(headG);
-    var head = outline(box(0.46, 0.36, 0.44, violetDark), 1.07); headG.add(head);
-    var brow = outline(box(0.48, 0.1, 0.46, iron), 1.08); brow.position.set(0, 0.12, 0); headG.add(brow);
+    var head = outline(box(0.54, 0.42, 0.5, violetDark), 1.07); headG.add(head);
+    var brow = outline(box(0.56, 0.12, 0.52, iron), 1.08); brow.position.set(0, 0.14, 0); headG.add(brow);
     function eye(side) {
-      var e = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.07, 0.1), glow);
-      e.position.set(0.22, 0.02, side * 0.12); headG.add(e);
+      var e = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.1, 0.12), glow);
+      e.position.set(0.24, 0.02, side * 0.12); headG.add(e);
       return e;
     }
     eye(-1); eye(1);
     function horn(side) {
-      var h = outline(new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.3, 6), iron), 1.12);
-      h.position.set(-0.02, 0.32, side * 0.18); h.rotation.z = -0.25; headG.add(h);
+      var h = outline(new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.44, 6), iron), 1.12);
+      h.position.set(-0.02, 0.38, side * 0.18); h.rotation.z = -0.45; headG.add(h);
       return h;
     }
     horn(-1); horn(1);

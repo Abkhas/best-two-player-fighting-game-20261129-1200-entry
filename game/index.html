@@ -21,8 +21,18 @@
   .hp-box.p2 { text-align: right; }
   .fighter-name { font-family: var(--font-display); font-size: 24px; font-weight: 900; letter-spacing: 2px; color: #fff;
     text-shadow: 2px 2px 0 #2a1a12, -2px 2px 0 #2a1a12, 2px -2px 0 #2a1a12, -2px -2px 0 #2a1a12; }
-  .p2-tag { font-size: 12px; font-weight: 700; color: #c8b898; letter-spacing: 1px; margin-top: 2px;
-    text-shadow: 1px 1px 0 #2a1a12; display: none; }
+  /* v9 K.O. chip: the compact round-end stamp for the cover shot. Top-right
+     corner (above the combo counter), off the fighters — it names the round
+     end without covering the action, unlike the big centred banner v7 had. */
+  .ko-chip { position: absolute; top: 118px; right: 24px; text-align: right; }
+  .ko-chip-main { font-family: var(--font-display); font-size: 46px; font-weight: 900; letter-spacing: 2px;
+    line-height: 1;
+    background: linear-gradient(180deg, #fff3a0 0%, #ffd23e 40%, #ff7a10 72%, #ff3b1f 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    -webkit-text-stroke: 2px #2a1a12;
+    filter: drop-shadow(0 0 10px rgba(255,80,20,0.55)); }
+  .ko-chip-sub { font-family: var(--font-display); font-size: 16px; font-weight: 900; color: #fff; letter-spacing: 2px;
+    margin-top: 3px; text-shadow: 2px 2px 0 #2a1a12; }
   /* health bar: smooth and themed, not blocky segments. The fill is a
      continuous molten gradient per fighter (dark base -> bright tip) with
      a top highlight and a bottom shade, so the bar reads as glowing ember

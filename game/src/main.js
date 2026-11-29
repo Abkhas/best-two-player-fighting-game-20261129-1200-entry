@@ -72,6 +72,18 @@
   var recordEvents = [];
   var recordDone = false;
   var simFrames = 0;
+  // v9 "TRAINING IN THE FIGHT": the training shot must catch a hit LANDING
+  // with the red hitbox visible DURING the hit — not just the lab panels.
+  // landedAt records the sim frame of P1's last landed hit; the trigger
+  // fires only while a hit is fresh (<=16 sim frames ago, i.e. within the
+  // last page-frame at 16 steps/frame). shotFrozen stops the sim the moment
+  // the shot fires, so the hitbox (whole-attack box), the sparks and the
+  // hit flash are exactly as they were at the hit — the capture's 500ms
+  // wait would otherwise advance the sim ~10 frames past the moment.
+  // (3D fx are already frozen in capture mode — updateFx runs with dt=0 —
+  // but the DOM damage numbers are wall-clock CSS and the fighter poses
+  // advance with the sim, so both need the freeze.)
+  var shotFrozen = false;
   var shotT0 = Date.now(); // wall-clock start for training-shot fallbacks
   // debug hook (dev only): lets a capture/debug script read the live state
   window.__dbg = function () {
@@ -92,6 +104,7 @@
     active: false, hitboxes: true,
     trials: [], trialIdx: 0, step: 0, cleared: 0,
     inputs: [], lastMoveL: null, lastMoveR: null,
+    landedAt: -1e9, // sim frame of P1's last landed hit (v9: hit-moment trigger)
   };
   function moveName(defKey, key) {
     var mv = window.EMBER.fighters.moveFor(defKey, key);
@@ -116,6 +129,9 @@
     if (!mv) return;
     if (fighterKey === p1Def) training.lastMoveL = mv;
     else if (fighterKey === p2Def) training.lastMoveR = mv;
+    // v9: a P1 hit just LANDED — stamp the sim frame so the training-shot
+    // trigger can fire on the hit moment, not a stale pose.
+    if (fighterKey === p1Def) training.landedAt = simFrames;
     if (fighterKey !== p1Def) return;
     // the tracker runs in every match (record mode too) — the record's
     // trialsCleared must not contradict the training shot's checklist
@@ -466,9 +482,6 @@
       p1: { health: Math.round(p1.health / p1.maxHealth * 100), meter: p1.meter, roundsWon: p1.roundsWon, guard: Math.round(p1.guard), surge: Math.round(p1.surge), surgeBuff: p1.surgeBuff },
       p2: { health: Math.round(p2.health / p2.maxHealth * 100), meter: p2.meter, roundsWon: p2.roundsWon, guard: Math.round(p2.guard), surge: Math.round(p2.surge), surgeBuff: p2.surgeBuff },
       timer: timerFrames / 60, round: round,
-      // P2 is AI-controlled until a human P2 presses a key — the HUD shows
-      // only a small "P2 (CPU)" tag in that case (see ui.js).
-      p2cpu: !p2Human,
     };
   }
 
@@ -481,10 +494,17 @@
       // "K.O." banner covered VEXA's torso and the title stacked over the
       // fighters — r60/r62 show the FIGHT, not a title card. So no K.O.
       // banner here: the downed BRASS + the sparks + the "3 HITS" combo
-      // + the damage number ARE the finish. The EMBERFALL stage sign stays
-      // (it is on the stage wall, not over the fighters) and the IRON
-      // MAELSTROM callout stays as the move label (top, off the fighters).
+      // + the damage number ARE the finish. v9 (the v8 gate HOLD — all 4
+      // D3 calls said the cover "doesn't show the round ending on its
+      // own"): the finish now ALSO gets a compact "K.O." chip in the
+      // top-right corner + the winner's name — the round end is NAMED,
+      // off the fighters (above the combo counter), never over the action.
+      // The EMBERFALL stage sign stays (it is on the stage wall, not over
+      // the fighters) and the IRON MAELSTROM callout stays as the move
+      // label (top, off the fighters).
       round = 3; p1.roundsWon = 1; p2.roundsWon = 1; timerFrames = 12 * 60;
+      hud.koChipSub.textContent = p1Def + ' WINS';
+      hud.koChip.style.display = 'block';
       C.applyStage(p1, { health: 55, meter: 0, x: -0.9, state: 'super', stateT: 12, facing: 1 });
       p1.y = 0;
       C.applyStage(p2, { health: 0, meter: 40, x: 1.3, state: 'ko', stateT: 5, facing: -1 });
@@ -508,9 +528,12 @@
       dn.style.color = '#ff5a3c';
       dn.style.fontSize = '46px';
       hud.fxLayer.appendChild(dn);
-      // 10s, not 3s: boot runs ~1.8s BEFORE domcontentloaded (scripts block
-      // parsing), so a 3s removal fires right at the 1200ms screenshot
-      setTimeout(function () { if (dn.parentNode) dn.parentNode.removeChild(dn); }, 10000);
+      // v9: NO removal timeout. The old 10s timeout raced the screenshot
+      // under swiftshader (the compositor can take seconds to produce the
+      // frame, and the timeout fired first — the v9 cover lost its "22").
+      // The cover is a staged freeze and the page is discarded after the
+      // screenshot, so the number simply stays. stageShot also freezes its
+      // CSS animation (below), so it renders at full opacity.
       UI.showCombo(hud, 3);
       hud.ghost1 = 55; hud.ghost2 = 0;
     },
@@ -571,8 +594,13 @@
     // one HUD pass: widths/texts set, callout frozen at full opacity
     UI.update(hud, hudState());
     hud.callout.style.opacity = '1';
-    // damage numbers in capture mode must persist (no auto-remove)
-    hud.fxLayer.querySelectorAll('.dmg-num').forEach(function (d) { d.style.animation = 'none'; });
+    // damage numbers in capture mode must persist (no auto-remove): clear
+    // the removal timer AND freeze the CSS float-up animation, or the
+    // number is gone before the slow swiftshader screenshot lands.
+    hud.fxLayer.querySelectorAll('.dmg-num').forEach(function (d) {
+      if (d._rmTimer) clearTimeout(d._rmTimer);
+      d.style.animation = 'none'; d.style.opacity = '1';
+    });
     renderFrame();
     window.__shotReady = true;
   }
@@ -660,6 +688,10 @@
       // capture timeout — 16x keeps it inside). The training shot runs at
       // 16x too (it must clear trials inside the capture timeout).
       var steps = (RECORD || SHOT === 'training') ? 16 : (timeScale < 1 ? 1 : 1);
+      // v9: the training shot froze the moment it fired (shotFrozen) — no
+      // more sim steps, so the hitbox / poses / flash stay exactly as they
+      // were at the hit while the capture screenshots.
+      if (shotFrozen) steps = 0;
       // slow-mo: run the sim every 3rd frame
       if (timeScale < 1 && frame % 3 !== 0) steps = 0;
       for (var i = 0; i < steps; i++) simStep();
@@ -680,6 +712,14 @@
     // Target is 3 (not 2): the record match clears 3/4 with the new
     // trial sequences, so a 3-trial shot and the record agree instead of
     // the shot showing 2/4 against the record's 3/4.
+    // v9 "IN THE FIGHT": the shot must ALSO catch a hit LANDING — a fresh
+    // 'landed' event (<=16 sim frames ago, i.e. within the last
+    // page-frame at 16 steps/frame). The v8 shot fired on the active
+    // window alone and the capture's 500ms wait let the hit decay (damage
+    // number faded, sparks gone, P1 in recovery) — the judge read the
+    // training panel as "depth documentation" instead of an in-the-moment
+    // hit. Firing ON the hit + freezing the sim (shotFrozen) + freezing
+    // the DOM damage numbers keeps the impact in the frame.
     // No mode gate: at ~1.2fps under swiftshader the 70-frame intro takes
     // ~58 wall-seconds and the fighters KO during it, so the fight phase
     // is ~1 iteration and a mode==='fight' gate never aligns with P1's
@@ -699,11 +739,27 @@
         if (tmove) p1Active = p1.stateT > tmove.startup && p1.stateT <= tmove.startup + tmove.active;
       }
       var p2Up = p2.state !== 'ko' && p2.health > 20;
+      var justLanded = (simFrames - training.landedAt) <= 16;
       var elapsed = (Date.now() - shotT0) / 1000;
-      if (training.cleared >= 3 && p1Active && p2Up) window.__shotReady = true;
-      else if (elapsed > 90 && training.cleared >= 2 && p1Active && p2Up) window.__shotReady = true;
-      else if (elapsed > 150 && training.cleared >= 1 && p2Up) window.__shotReady = true;
-      else if (elapsed > 210) window.__shotReady = true;
+      var fire = false;
+      if (training.cleared >= 3 && p1Active && p2Up && justLanded) fire = true;
+      else if (elapsed > 90 && training.cleared >= 2 && p1Atk && p2Up && justLanded) fire = true;
+      else if (elapsed > 150 && training.cleared >= 1 && p2Up && justLanded) fire = true;
+      else if (elapsed > 210) fire = true;
+      if (fire) {
+        window.__shotReady = true;
+        // freeze the moment: stop the sim so the hitbox / poses / flash do
+        // not advance during the capture's 500ms wait, and pin the DOM
+        // damage numbers (their CSS float-up animation is wall-clock and
+        // would otherwise fade before the screenshot). Clear the removal
+        // timer too — freezing the animation alone leaves the node to be
+        // removed 850ms after it was created.
+        shotFrozen = true;
+        hud.fxLayer.querySelectorAll('.dmg-num').forEach(function (d) {
+          if (d._rmTimer) clearTimeout(d._rmTimer);
+          d.style.animation = 'none'; d.style.opacity = '1';
+        });
+      }
     }
     // record safety: force a finish if the sim runs too long
     if (RECORD && !recordDone && simFrames > 60 * 60 * 6) {

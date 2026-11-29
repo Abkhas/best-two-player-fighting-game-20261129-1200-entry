@@ -4,53 +4,54 @@
   "winner": "VEXA",
   "score": "2-0",
   "rounds": 2,
-  "duration_s": 23.7,
+  "duration_s": 24.8,
   "p1": {
     "fighter": "VEXA",
-    "health": 13,
-    "meter": 18,
-    "parries": 2,
-    "counterHits": 8,
+    "health": 8,
+    "meter": 42,
+    "parries": 3,
+    "counterHits": 7,
     "supers": 2,
     "blocks": 0,
-    "damageDealt": 207,
+    "damageDealt": 215,
     "guardBreaks": 0,
     "movesUsed": {
       "jab": 18,
-      "backJab": 14,
-      "heavy": 11,
-      "fwdJab": 13,
-      "backHeavy": 2,
+      "backJab": 12,
+      "heavy": 13,
+      "fwdJab": 10,
+      "backHeavy": 3,
       "super": 2,
-      "fwdHeavy": 1
+      "fwdHeavy": 2
     },
-    "surge": 72,
+    "surge": 68,
     "surgeBursts": 2,
-    "dmgTotal": 102,
+    "dmgTotal": 111,
     "trialsCleared": 3,
     "trialsTotal": 4
   },
   "p2": {
     "fighter": "CINDER",
     "health": 0,
-    "meter": 10,
+    "meter": 14,
     "parries": 1,
-    "counterHits": 11,
+    "counterHits": 15,
     "supers": 2,
-    "blocks": 1,
-    "damageDealt": 164,
+    "blocks": 0,
+    "damageDealt": 169,
     "guardBreaks": 0,
     "movesUsed": {
-      "jab": 31,
+      "jab": 33,
       "fwdJab": 10,
-      "backHeavy": 2,
-      "fwdHeavy": 5,
-      "backJab": 5,
-      "super": 2
+      "backHeavy": 3,
+      "fwdHeavy": 2,
+      "backJab": 10,
+      "super": 2,
+      "heavy": 1
     },
-    "surge": 72,
+    "surge": 88,
     "surgeBursts": 3,
-    "dmgTotal": 87,
+    "dmgTotal": 92,
     "trialsCleared": 0,
     "trialsTotal": 0
   },
@@ -188,79 +189,115 @@
       "detail": "COUNTER HIT ×3 · PUNISH"
     },
     {
-      "t": 12.8,
+      "t": 12.53,
       "round": 1,
       "type": "round",
       "detail": "VEXA takes round 1 (KO)"
     },
     {
-      "t": 14.2,
+      "t": 13.22,
+      "round": 2,
+      "type": "move",
+      "detail": "VEXA lands HOOK"
+    },
+    {
+      "t": 14.47,
       "round": 2,
       "type": "counter",
       "detail": "COUNTER HIT ×3 · PUNISH"
     },
     {
-      "t": 14.87,
+      "t": 15.35,
+      "round": 2,
+      "type": "counter",
+      "detail": "COUNTER HIT ×5 · PUNISH"
+    },
+    {
+      "t": 15.93,
+      "round": 2,
+      "type": "counter",
+      "detail": "COUNTER HIT ×6 · PUNISH"
+    },
+    {
+      "t": 16.4,
+      "round": 2,
+      "type": "move",
+      "detail": "CINDER lands FLIP"
+    },
+    {
+      "t": 18.45,
       "round": 2,
       "type": "counter",
       "detail": "COUNTER HIT ×2 · PUNISH"
     },
     {
-      "t": 16.32,
+      "t": 19.18,
       "round": 2,
       "type": "counter",
       "detail": "COUNTER HIT ×4 · PUNISH"
     },
     {
-      "t": 16.65,
+      "t": 19.52,
       "round": 2,
       "type": "counter",
       "detail": "COUNTER HIT ×2 · PUNISH"
     },
     {
-      "t": 16.98,
+      "t": 19.82,
       "round": 2,
       "type": "counter",
       "detail": "COUNTER HIT ×2 · PUNISH"
     },
     {
-      "t": 19.65,
+      "t": 20.47,
       "round": 2,
       "type": "counter",
       "detail": "COUNTER HIT ×2 · PUNISH"
     },
     {
-      "t": 20.65,
+      "t": 21.65,
       "round": 2,
       "type": "counter",
       "detail": "COUNTER HIT ×4 · PUNISH"
     },
     {
-      "t": 21.88,
-      "round": 2,
-      "type": "counter",
-      "detail": "COUNTER HIT ×2 · PUNISH"
-    },
-    {
-      "t": 22.42,
+      "t": 22.83,
       "round": 2,
       "type": "trial",
       "detail": "VEXA clears trial \"Knee Drop\" (3/4)"
     },
     {
-      "t": 23.17,
+      "t": 23.55,
+      "round": 2,
+      "type": "counter",
+      "detail": "COUNTER HIT ×7 · PUNISH"
+    },
+    {
+      "t": 23.85,
+      "round": 2,
+      "type": "counter",
+      "detail": "COUNTER HIT ×2 · PUNISH"
+    },
+    {
+      "t": 24.18,
+      "round": 2,
+      "type": "parry",
+      "detail": "PERFECT PARRY +20"
+    },
+    {
+      "t": 24.5,
       "round": 2,
       "type": "ko",
       "detail": "round 2"
     },
     {
-      "t": 23.73,
+      "t": 24.8,
       "round": 2,
       "type": "round",
       "detail": "VEXA takes round 2 (KO)"
     },
     {
-      "t": 23.73,
+      "t": 24.8,
       "round": 2,
       "type": "match",
       "detail": "VEXA wins the match 2-0"
