@@ -86,7 +86,40 @@
       scene.add(gh);
       ghosts.push({ mesh: gh, life: 0 });
     }
-    return { sparks: sparks, shock: shock, shockLife: 0, arc: arc, parryRing: parryRing, blockRing: blockRing, ghosts: ghosts };
+    // Ember Toss fireballs (gold, additive) — one sprite per live projectile
+    var fireballs = [];
+    for (var fb = 0; fb < 4; fb++) {
+      var fbs = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: sparkTex, color: 0xffb020, transparent: true, opacity: 0, depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      }));
+      fbs.scale.setScalar(0.9);
+      fbs.visible = false;
+      scene.add(fbs);
+      fireballs.push(fbs);
+    }
+    // Spark Traps (gold mines on the floor) — one group per live trap
+    var traps = [];
+    for (var tp = 0; tp < 2; tp++) {
+      var tg = new THREE.Group();
+      var mine = new THREE.Mesh(
+        new THREE.ConeGeometry(0.22, 0.3, 8),
+        new THREE.MeshBasicMaterial({ color: 0xffd23e })
+      );
+      mine.position.y = 0.15;
+      tg.add(mine);
+      var tring = new THREE.Mesh(
+        new THREE.RingGeometry(0.3, 0.42, 24),
+        new THREE.MeshBasicMaterial({ color: 0xffd23e, transparent: true, opacity: 0.7, side: THREE.DoubleSide })
+      );
+      tring.rotation.x = -Math.PI / 2;
+      tring.position.y = 0.03;
+      tg.add(tring);
+      tg.visible = false;
+      scene.add(tg);
+      traps.push(tg);
+    }
+    return { sparks: sparks, shock: shock, shockLife: 0, arc: arc, parryRing: parryRing, blockRing: blockRing, ghosts: ghosts, fireballs: fireballs, traps: traps };
   }
 
   function spawnSpark(fx, x, y, z, big) {
@@ -141,6 +174,40 @@
     });
   }
 
+  // Fireball sprites track live projectiles; unused sprites hide.
+  // The shimmer is driven by projectile life (sim state), never wall-clock,
+  // so a staged capture is reproducible.
+  function updateProjectiles(fx, projectiles) {
+    for (var i = 0; i < fx.fireballs.length; i++) {
+      var s = fx.fireballs[i];
+      var p = projectiles[i];
+      if (p) {
+        s.visible = true;
+        s.position.set(p.x, p.y, 0.3);
+        s.material.opacity = 0.95;
+        s.scale.setScalar(0.85 + ((p.life % 20) / 20) * 0.2);
+      } else {
+        s.visible = false;
+      }
+    }
+  }
+
+  // Trap mines sit on the floor at live trap positions; unused hide.
+  // The pulse is driven by trap life (sim state), never wall-clock.
+  function updateTraps(fx, traps) {
+    for (var i = 0; i < fx.traps.length; i++) {
+      var g = fx.traps[i];
+      var t = traps[i];
+      if (t) {
+        g.visible = true;
+        g.position.set(t.x, 0, 0);
+        g.scale.setScalar(1 + ((t.life % 40) / 40) * 0.15);
+      } else {
+        g.visible = false;
+      }
+    }
+  }
+
   // ---- posing ----
   // Apply a combat fighter state to its 3D view. t is a global frame counter
   // (drives idle bob / walk cycle).
@@ -153,6 +220,8 @@
     g.rotation.y = f.facing === 1 ? -0.35 : Math.PI + 0.35;
     var bob = Math.sin(t * 0.06) * 0.02;
     var swing = Math.sin(f.walkPhase || 0);
+    // SPARK hovers: a bigger hover bob on top of the idle bob, no legs
+    var hover = view.def === 'SPARK' ? Math.sin(t * 0.09) * 0.07 : 0;
 
     // reset
     view.armL.rotation.set(0, 0, 0);
@@ -162,7 +231,7 @@
     view.head.rotation.set(0, 0, 0);
     view.hips.rotation.set(0, 0, 0);
     g.rotation.z = 0;
-    view.hips.position.y = (view.def === 'BRASS' ? 0.82 : 0.58) + bob;
+    view.hips.position.y = (view.def === 'BRASS' ? 0.82 : view.def === 'SPARK' ? 0.78 : 0.58) + bob + hover;
 
     if (f.state === 'ko') {
       g.rotation.z = f.facing === 1 ? -1.35 : 1.35;
@@ -170,11 +239,17 @@
       return;
     }
     if (f.state === 'walk') {
-      view.legL.rotation.z = swing * 0.45;
-      view.legR.rotation.z = -swing * 0.45;
-      view.armL.rotation.z = -swing * 0.25;
-      view.armR.rotation.z = swing * 0.25;
-      view.hips.rotation.z = swing * 0.03;
+      if (view.def === 'SPARK') {
+        // hover-glide: no legs to swing, the wisp tilts and drifts
+        view.hips.rotation.z = swing * 0.06;
+        view.armL.rotation.z = -0.5; view.armR.rotation.z = 0.5;
+      } else {
+        view.legL.rotation.z = swing * 0.45;
+        view.legR.rotation.z = -swing * 0.45;
+        view.armL.rotation.z = -swing * 0.25;
+        view.armR.rotation.z = swing * 0.25;
+        view.hips.rotation.z = swing * 0.03;
+      }
     } else if (f.state === 'dash') {
       view.hips.rotation.z = 0.22;
       view.legL.rotation.z = 0.7; view.legR.rotation.z = -0.5;
@@ -204,6 +279,11 @@
         view.armR.rotation.z = 2.4; // hammer overhead
         view.hips.rotation.z = -0.15;
         if (view.hammer) view.hammer.rotation.z = 0.2;
+      } else if (view.def === 'SPARK') {
+        // FIREWORK FINALE: both arms up, mortar skyward, wisp rises
+        view.armL.rotation.z = -2.4; view.armR.rotation.z = 2.4;
+        view.hips.rotation.z = 0;
+        if (view.mortar) view.mortar.rotation.z = 0.3;
       } else {
         view.hips.rotation.z = 0.5; // low dash
         view.legL.rotation.z = 0.9; view.legR.rotation.z = -0.7;
@@ -223,6 +303,7 @@
       view.armL.rotation.z = -0.25;
       view.armR.rotation.z = 0.25;
       if (view.def === 'BRASS') { view.armR.rotation.z = -0.4; if (view.hammer) view.hammer.rotation.z = 1.4; } // hammer rests on the shoulder
+      else if (view.def === 'SPARK') { view.armL.rotation.z = -0.6; view.armR.rotation.z = 0.6; } // arms float out, wisp bobs
     }
     // Staged shots may pin an exact pose (cover swing, etc.) — override wins.
     if (f.poseOverride) {
@@ -248,5 +329,5 @@
     return { x: (v.x * 0.5 + 0.5) * W, y: (-v.y * 0.5 + 0.5) * H };
   }
 
-  window.EMBER.render = { init, makeFx, spawnSpark, updateFx, pose, toScreen, W, H };
+  window.EMBER.render = { init, makeFx, spawnSpark, updateFx, updateProjectiles, updateTraps, pose, toScreen, W, H };
 })();

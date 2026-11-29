@@ -1,6 +1,7 @@
-// EMBERFALL — main.js. Game loop, match flow (menu/intro/fight/roundEnd/
-// matchEnd), capture staging (?shot=cover|footsies|parry|super&seed=N),
-// and record mode (?record=1: seeded AI vs AI, writes window.__record).
+// EMBERFALL — main.js. Game loop, match flow (menu/select/intro/fight/
+// roundEnd/matchEnd), capture staging (?shot=cover|select|fight|super&seed=N
+// &p1=X&p2=Y), and record mode (?record=1: seeded AI vs AI, writes
+// window.__record). Three fighters: BRASS / CINDER / SPARK.
 (function () {
   'use strict';
   var U = window.EMBER.util;
@@ -16,25 +17,40 @@
   var CAPTURE = !!SHOT;
   var rng = U.mulberry32(SEED);
 
+  // Fighter picks from the URL; the record defaults to SPARK vs CINDER (the
+  // new fighter must prove itself in the recorded match).
+  function pickParam(name, fallback) {
+    var v = (params.get(name) || '').toUpperCase();
+    return (v === 'BRASS' || v === 'CINDER' || v === 'SPARK') ? v : fallback;
+  }
+  var P1_KEY = pickParam('p1', RECORD ? 'SPARK' : 'BRASS');
+  var P2_KEY = pickParam('p2', RECORD ? 'CINDER' : 'CINDER');
+  if (P1_KEY === P2_KEY) P2_KEY = P1_KEY === 'BRASS' ? 'CINDER' : 'BRASS';
+
   var canvas = document.getElementById('game');
   var view = R.init(canvas);
   var fx = R.makeFx(view.scene);
 
-  var brassView = window.EMBER.fighters.buildBrass();
-  var cinderView = window.EMBER.fighters.buildCinder();
-  view.scene.add(brassView.root);
-  view.scene.add(cinderView.root);
+  var views = {
+    BRASS: window.EMBER.fighters.buildBrass(),
+    CINDER: window.EMBER.fighters.buildCinder(),
+    SPARK: window.EMBER.fighters.buildSpark(),
+  };
+  view.scene.add(views.BRASS.root);
+  view.scene.add(views.CINDER.root);
+  view.scene.add(views.SPARK.root);
 
   var hud = UI.buildHUD(document.getElementById('app'));
+  var selectEl = UI.buildSelect(document.getElementById('app'), function (i) { window.__selectPick = i + 1; });
 
-  var ctx = { hitStop: 0, shake: 0, fx: [] };
-  var p1 = C.createFighter('BRASS', -1.4, 1);
-  var p2 = C.createFighter('CINDER', 1.4, -1);
+  var ctx = { hitStop: 0, shake: 0, fx: [], projectiles: [], traps: [] };
+  var p1Def = P1_KEY, p2Def = P2_KEY;
+  var p1 = null, p2 = null;
   var ai1 = window.EMBER.ai.createAI(SEED);
   var ai2 = window.EMBER.ai.createAI(SEED + 6);
   var p2Human = false;
 
-  var mode = 'menu'; // menu | intro | fight | roundEnd | matchEnd
+  var mode = 'menu'; // menu | select | intro | fight | roundEnd | matchEnd
   var modeT = 0;
   var round = 1;
   var timerFrames = 99 * 60;
@@ -45,21 +61,47 @@
   var simFrames = 0;
   var trailHist = [];
 
+  // Poses for the select screen: the 3 fighters standing in a row, in the
+  // same left-to-right order as their cards (BRASS / CINDER / SPARK).
+  var DEFS = window.EMBER.fighters.DEFS;
+  var selectStates = {
+    BRASS: { defKey: 'BRASS', def: DEFS.BRASS, x: -2.0, y: 0, state: 'idle', stateT: 0, facing: 1, walkPhase: 0, flashT: 0 },
+    CINDER: { defKey: 'CINDER', def: DEFS.CINDER, x: 0, y: 0, state: 'idle', stateT: 0, facing: 1, walkPhase: 0, flashT: 0 },
+    SPARK: { defKey: 'SPARK', def: DEFS.SPARK, x: 2.0, y: 0, state: 'idle', stateT: 0, facing: 1, walkPhase: 0, flashT: 0 },
+  };
+
   function logEvent(type, detail) {
     recordEvents.push({ t: +(simFrames / 60).toFixed(2), round: round, type: type, detail: detail || '' });
   }
 
+  // (Re)create the two combatants and show only their 3D views; the third
+  // fighter hides. Also swaps the HUD names, meter labels and bar colours.
+  function setFighters(k1, k2) {
+    p1Def = k1; p2Def = k2;
+    p1 = C.createFighter(k1, -1.4, 1);
+    p2 = C.createFighter(k2, 1.4, -1);
+    UI.setFighters(hud, k1, k2);
+    views.BRASS.root.visible = (k1 === 'BRASS' || k2 === 'BRASS');
+    views.CINDER.root.visible = (k1 === 'CINDER' || k2 === 'CINDER');
+    views.SPARK.root.visible = (k1 === 'SPARK' || k2 === 'SPARK');
+  }
+
   function startMatch() {
-    p1 = C.createFighter('BRASS', -1.4, 1);
-    p2 = C.createFighter('CINDER', 1.4, -1);
+    setFighters(p1Def, p2Def);
     round = 1;
     hud.menu.style.display = 'none';
+    selectEl.style.display = 'none';
+    hud.hud.style.display = '';
     startRound();
   }
 
   function startRound() {
     p1.x = -1.4; p1.y = 0; p1.state = 'idle'; p1.stateT = 0; p1.health = 100; p1.facing = 1;
+    p1.flickerCd = 0; p1.specialDone = false; p1.superHits = 0;
     p2.x = 1.4; p2.y = 0; p2.state = 'idle'; p2.stateT = 0; p2.health = 100; p2.facing = -1;
+    p2.flickerCd = 0; p2.specialDone = false; p2.superHits = 0;
+    ctx.projectiles.length = 0;
+    ctx.traps.length = 0;
     timerFrames = 99 * 60;
     mode = 'intro'; modeT = 0;
     UI.banner(hud, 'ROUND ' + round, 55);
@@ -88,8 +130,8 @@
       game: 'EMBERFALL', seed: SEED,
       winner: winner.defKey, score: p1.roundsWon + '-' + p2.roundsWon,
       rounds: round, duration_s: +(simFrames / 60).toFixed(1),
-      p1: { health: Math.round(p1.health), meter: Math.round(p1.meter), parries: p1.parries, counterHits: p1.counterHits, supers: p1.supersUsed },
-      p2: { health: Math.round(p2.health), meter: Math.round(p2.meter), parries: p2.parries, counterHits: p2.counterHits, supers: p2.supersUsed },
+      p1: { fighter: p1.defKey, health: Math.round(p1.health), meter: Math.round(p1.meter), parries: p1.parries, counterHits: p1.counterHits, supers: p1.supersUsed },
+      p2: { fighter: p2.defKey, health: Math.round(p2.health), meter: Math.round(p2.meter), parries: p2.parries, counterHits: p2.counterHits, supers: p2.supersUsed },
       events: recordEvents,
     };
     window.__recordDone = true;
@@ -126,6 +168,23 @@
         fx.shock.position.x = e.x;
         fx.shock.visible = true; fx.shockLife = 22;
         SND.super();
+      } else if (e.type === 'toss') {
+        R.spawnSpark(fx, e.x, e.y, 0.3, false);
+      } else if (e.type === 'burst') {
+        R.spawnSpark(fx, e.x, e.y, 0.3, true);
+        R.spawnSpark(fx, e.x - 0.2, e.y + 0.2, 0.3, false);
+        R.spawnSpark(fx, e.x + 0.2, e.y - 0.1, 0.3, false);
+      } else if (e.type === 'trap') {
+        // the trap mesh appears via updateTraps; a small flash marks the plant
+        R.spawnSpark(fx, e.x, 0.25, 0.3, false);
+      } else if (e.type === 'trapburst') {
+        R.spawnSpark(fx, e.x, e.y, 0.3, true);
+        R.spawnSpark(fx, e.x - 0.3, e.y + 0.3, 0.3, true);
+        R.spawnSpark(fx, e.x + 0.3, e.y + 0.2, 0.3, false);
+        SND.hit(true);
+      } else if (e.type === 'flicker') {
+        R.spawnSpark(fx, e.x, e.y, 0.3, true);
+        R.spawnSpark(fx, e.x2, e.y, 0.3, true);
       }
     }
   }
@@ -153,15 +212,19 @@
     if (ctx.hitStop > 0) { ctx.hitStop--; window.EMBER.input.endFrame(); return; }
     C.update(p1, p2, in1, ctx);
     C.update(p2, p1, in2, ctx);
-    // dash trail for CINDER
-    trailHist.unshift({ x: p2.x, y: 0.9 + p2.y });
-    if (trailHist.length > 6) trailHist.pop();
-    if (p2.state === 'dash') {
-      for (var i = 0; i < Math.min(3, trailHist.length); i++) {
-        var g = fx.ghosts[i];
-        if (g) {
-          g.mesh.position.set(trailHist[i].x, trailHist[i].y, 0);
-          g.mesh.visible = true; g.life = 8;
+    C.updateHazards(ctx, p1, p2);
+    // dash trail for CINDER (whichever slot holds it)
+    var cinderF = p1.defKey === 'CINDER' ? p1 : (p2.defKey === 'CINDER' ? p2 : null);
+    if (cinderF) {
+      trailHist.unshift({ x: cinderF.x, y: 0.9 + cinderF.y });
+      if (trailHist.length > 6) trailHist.pop();
+      if (cinderF.state === 'dash') {
+        for (var i = 0; i < Math.min(3, trailHist.length); i++) {
+          var g = fx.ghosts[i];
+          if (g) {
+            g.mesh.position.set(trailHist[i].x, trailHist[i].y, 0);
+            g.mesh.visible = true; g.life = 8;
+          }
         }
       }
     }
@@ -190,9 +253,17 @@
 
   function renderFrame() {
     frame++;
-    R.pose(brassView, p1, frame);
-    R.pose(cinderView, p2, frame);
+    if (mode === 'select') {
+      R.pose(views.BRASS, selectStates.BRASS, frame);
+      R.pose(views.CINDER, selectStates.CINDER, frame);
+      R.pose(views.SPARK, selectStates.SPARK, frame);
+    } else {
+      R.pose(views[p1.defKey], p1, frame);
+      R.pose(views[p2.defKey], p2, frame);
+    }
     R.updateFx(fx, CAPTURE ? 0 : 1);
+    R.updateProjectiles(fx, ctx.projectiles);
+    R.updateTraps(fx, ctx.traps);
     if (ctx.shake > 0) {
       ctx.shake = Math.max(0, ctx.shake - 0.15);
       view.camera.position.x = (rng() - 0.5) * ctx.shake * 0.09;
@@ -215,61 +286,61 @@
   // ---- capture staging ----
   var SHOTS = {
     cover: function () {
+      // SPARK vs BRASS, round 2 at 1-1: SPARK tosses an Ember fireball as
+      // BRASS closes in — the new fighter reads on the cover.
       round = 2; p1.roundsWon = 1; p2.roundsWon = 1; timerFrames = 42 * 60;
-      C.applyStage(p1, { health: 70, meter: 100, x: -1.5, state: 'heavy', stateT: 16, facing: 1 });
-      C.applyStage(p2, { health: 30, meter: 50, x: 1.5, state: 'block', stateT: 4, facing: -1 });
-      p2.parryT = 0; p2.blocking = true;
-      // pinned cover pose: arm forward-down, hammer head lands on CINDER's
-      // guard at chest height (arm 0.5 + short hammer = head at the spark)
-      p1.poseOverride = { armR: 0.65, armL: 0.2, hips: -0.18, head: -0.1, hammer: 0 };
-      R.spawnSpark(fx, 0.05, 1.3, 0.3, true);
-      R.spawnSpark(fx, -0.15, 1.1, 0.3, false);
-      UI.callout(hud, 'COUNTER HIT ×4 · PUNISH', '');
-      UI.showCombo(hud, 4);
-      hud.ghost1 = 82; hud.ghost2 = 44;
+      C.applyStage(p1, { health: 70, meter: 100, x: -1.5, state: 'heavy', stateT: 13, facing: 1 });
+      C.applyStage(p2, { health: 55, meter: 60, x: 1.5, state: 'walk', stateT: 0, facing: -1 });
+      // fireball mid-flight between them + a small spark at the mortar.
+      // One SMALL spark only — a big burst swallows SPARK (a small fighter)
+      // and washes out the frame.
+      ctx.projectiles.push({ x: -0.2, y: 1.35, vx: 0.2, vy: 0.02, owner: 'SPARK', life: 120 });
+      R.spawnSpark(fx, -0.9, 1.5, 0.3, false);
+      UI.callout(hud, 'EMBER TOSS', 'SPARK zones the hammer');
+      UI.showCombo(hud, 3);
+      hud.ghost1 = 70; hud.ghost2 = 55;
     },
-    footsies: function () {
+    select: function () {
+      // the roster proof: all 3 fighters on the stage + the stat cards
+      mode = 'select';
+      hud.hud.style.display = 'none';
+      selectEl.style.display = 'flex';
+      views.BRASS.root.visible = true;
+      views.CINDER.root.visible = true;
+      views.SPARK.root.visible = true;
+    },
+    fight: function () {
+      // SPARK zoning: fireball + trap in play, CINDER dashing in
       round = 1; timerFrames = 78 * 60;
-      C.applyStage(p1, { health: 88, meter: 50, x: -1.8, state: 'idle', stateT: 0, facing: 1 });
-      C.applyStage(p2, { health: 92, meter: 50, x: 1.6, state: 'dash', stateT: 6, facing: -1 });
-      fx.arc.position.set(p1.x, 1.25, 0);
-      fx.arc.visible = true;
-      // dash trail ghosts, frozen mid-trail
-      [[1.9, 0.9], [2.2, 0.9], [2.5, 0.9]].forEach(function (pt, i) {
+      C.applyStage(p1, { health: 85, meter: 55, x: -2.0, state: 'idle', stateT: 0, facing: 1 });
+      C.applyStage(p2, { health: 92, meter: 50, x: 1.8, state: 'dash', stateT: 6, facing: -1 });
+      ctx.projectiles.push({ x: -0.5, y: 1.3, vx: 0.2, vy: 0.02, owner: 'SPARK', life: 120 });
+      ctx.traps.push({ x: -0.8, owner: 'SPARK', life: 500 });
+      // dash trail ghosts, frozen mid-trail (CINDER is p2 here)
+      [[2.1, 0.9], [2.4, 0.9], [2.7, 0.9]].forEach(function (pt, i) {
         var g = fx.ghosts[i];
         g.mesh.position.set(pt[0], pt[1], 0);
         g.mesh.visible = true; g.life = 8;
       });
-      UI.callout(hud, 'READ THE RANGE', 'hammer reach vs fox dash');
-      hud.ghost1 = 88; hud.ghost2 = 92;
-    },
-    parry: function () {
-      round = 2; p1.roundsWon = 1; p2.roundsWon = 0; timerFrames = 55 * 60;
-      C.applyStage(p1, { health: 65, meter: 40, x: -0.7, state: 'stagger', stateT: 4, facing: 1 });
-      C.applyStage(p2, { health: 74, meter: 70, x: 0.75, state: 'block', stateT: 3, facing: -1 });
-      p2.blocking = true;
-      // parry flash: a tight gold ring at CINDER's guard, not a giant halo
-      fx.parryRing.mesh.position.set(0.35, 1.25, 0.4);
-      fx.parryRing.mesh.visible = true; fx.parryRing.life = 7;
-      // one spark at the guard, two small ones as BRASS's stagger stars
-      R.spawnSpark(fx, 0.35, 1.35, 0.4, false);
-      R.spawnSpark(fx, -0.75, 2.25, 0.4, false);
-      var sp = R.toScreen(view.camera, 0.15, 1.7, 0);
-      UI.damageNumber(hud, sp.x - 40, sp.y - 10, '1', '#cfe8ff');
-      UI.damageNumber(hud, sp.x + 10, sp.y - 40, '1', '#cfe8ff');
-      UI.callout(hud, 'PERFECT PARRY +20', 'CINDER turns the hammer');
-      hud.ghost1 = 65; hud.ghost2 = 74;
+      UI.callout(hud, 'READ THE RANGE', 'fireball + trap vs fox dash');
+      hud.ghost1 = 85; hud.ghost2 = 92;
     },
     super: function () {
+      // SPARK's FIREWORK FINALE: multi-hit burst, CINDER staggered
       round = 3; p1.roundsWon = 1; p2.roundsWon = 1; timerFrames = 23 * 60;
-      C.applyStage(p1, { health: 80, meter: 0, x: 0.1, state: 'super', stateT: 11, facing: 1 });
-      p1.y = 0;
-      C.applyStage(p2, { health: 18, meter: 30, x: 1.9, state: 'ko', stateT: 8, facing: -1 });
-      fx.shock.position.x = 0.1;
+      C.applyStage(p1, { health: 80, meter: 0, x: -0.6, state: 'super', stateT: 12, facing: 1 });
+      p1.y = 0.4;
+      C.applyStage(p2, { health: 22, meter: 30, x: 1.2, state: 'stagger', stateT: 4, facing: -1 });
+      // firework burst around CINDER — three bursts spread out, not five
+      // clustered on top of it (a cluster hides the opponent and washes out
+      // the frame)
+      [[1.2, 1.6, true], [0.9, 2.1, false], [0.7, 1.1, false]].forEach(function (pt) {
+        R.spawnSpark(fx, pt[0], pt[1], 0.3, pt[2]);
+      });
+      fx.shock.position.x = 1.2;
       fx.shock.visible = true; fx.shockLife = 11;
-      R.spawnSpark(fx, 0.1, 0.6, 0.3, true);
-      UI.callout(hud, 'MOLTEN SLAM', 'BRASS spends the meter');
-      hud.ghost1 = 80; hud.ghost2 = 26;
+      UI.callout(hud, 'FIREWORK FINALE', 'SPARK spends the meter');
+      hud.ghost1 = 80; hud.ghost2 = 22;
     },
   };
 
@@ -296,14 +367,32 @@
     if (mode === 'menu') {
       if (window.EMBER.input.startPressed) {
         SND.unlock(); SND.hum();
-        startMatch();
+        mode = 'select'; modeT = 0;
+        hud.menu.style.display = 'none';
+        selectEl.style.display = 'flex';
+        hud.hud.style.display = 'none';
+        views.BRASS.root.visible = true;
+        views.CINDER.root.visible = true;
+        views.SPARK.root.visible = true;
       }
-      // idle attract: slow camera drift + fighters idle
-      R.pose(brassView, p1, frame);
-      R.pose(cinderView, p2, frame);
-      R.updateFx(fx, 1);
-      view.renderer.render(view.scene, view.camera);
+      renderFrame();
       UI.update(hud, hudState());
+      window.EMBER.input.endFrame();
+      return;
+    }
+    if (mode === 'select') {
+      modeT++;
+      var pick = window.EMBER.input.pick || window.__selectPick || 0;
+      if (pick >= 1 && pick <= 3) {
+        window.__selectPick = 0;
+        var keys = ['BRASS', 'CINDER', 'SPARK'];
+        p1Def = keys[pick - 1];
+        var others = keys.filter(function (k) { return k !== p1Def; });
+        p2Def = others[Math.floor(rng() * 2)];
+        startMatch();
+      } else {
+        renderFrame();
+      }
       window.EMBER.input.endFrame();
       return;
     }
@@ -341,6 +430,7 @@
   }
 
   // ---- boot ----
+  setFighters(p1Def, p2Def);
   if (CAPTURE) {
     if (!SHOTS[SHOT]) { document.body.innerHTML = '<div style="color:#fff">unknown shot ' + SHOT + '</div>'; }
     else { stageShot(SHOT); }

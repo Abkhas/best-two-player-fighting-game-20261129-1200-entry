@@ -16,7 +16,7 @@
 
     var top = el('div', 'hud-top', hud);
     var p1box = el('div', 'hp-box p1', top);
-    el('div', 'fighter-name', p1box).textContent = 'BRASS';
+    var p1name = el('div', 'fighter-name', p1box); p1name.textContent = 'BRASS';
     var p1bar = el('div', 'hp-bar', p1box);
     var p1ghost = el('div', 'hp-ghost', p1bar);
     var p1fill = el('div', 'hp-fill p1', p1bar);
@@ -28,7 +28,7 @@
     var roundLabel = el('div', 'round-label', mid); roundLabel.textContent = 'ROUND 1';
 
     var p2box = el('div', 'hp-box p2', top);
-    el('div', 'fighter-name', p2box).textContent = 'CINDER';
+    var p2name = el('div', 'fighter-name', p2box); p2name.textContent = 'CINDER';
     var p2bar = el('div', 'hp-bar', p2box);
     var p2ghost = el('div', 'hp-ghost', p2bar);
     var p2fill = el('div', 'hp-fill p2', p2bar);
@@ -44,13 +44,13 @@
     var comboL = el('div', 'combo-l', combo); comboL.textContent = '';
 
     var meterL = el('div', 'meter-box left', hud);
-    el('div', 'meter-label', meterL).textContent = 'BRASS · SUPER';
+    var meterLLabel = el('div', 'meter-label', meterL); meterLLabel.textContent = 'BRASS · SUPER';
     var meterLBar = el('div', 'meter-bar', meterL);
     var meterLFill = el('div', 'meter-fill', meterLBar);
     var meterLReady = el('div', 'meter-ready', meterL); meterLReady.textContent = 'SUPER READY';
 
     var meterR = el('div', 'meter-box right', hud);
-    el('div', 'meter-label', meterR).textContent = 'CINDER · SUPER';
+    var meterRLabel = el('div', 'meter-label', meterR); meterRLabel.textContent = 'CINDER · SUPER';
     var meterRBar = el('div', 'meter-bar', meterR);
     var meterRFill = el('div', 'meter-fill', meterRBar);
     var meterRReady = el('div', 'meter-ready', meterR); meterRReady.textContent = 'SUPER READY';
@@ -61,28 +61,75 @@
     var menu = el('div', 'menu', root);
     menu.innerHTML =
       '<div class="menu-title">EMBERFALL</div>' +
-      '<div class="menu-sub">two forge-spirits settle the last ingot</div>' +
-      '<div class="menu-vs"><span class="vs-brass">BRASS</span><span class="vs-x">VS</span><span class="vs-cinder">CINDER</span></div>' +
+      '<div class="menu-sub">three fighters settle the last ingot</div>' +
+      '<div class="menu-vs"><span class="vs-brass">BRASS</span><span class="vs-x">·</span><span class="vs-cinder">CINDER</span><span class="vs-x">·</span><span class="vs-spark">SPARK</span></div>' +
       '<div class="menu-controls">' +
-      '<div class="ctl-col"><b>P1 · BRASS</b><br>A / D — move<br>W — jump<br>S — dash<br>F — jab<br>G — heavy<br>H — block<br>R — super (full meter)</div>' +
-      '<div class="ctl-col"><b>P2 · CINDER</b><br>← / → — move<br>↑ — jump<br>↓ — dash<br>, — jab<br>. — heavy<br>/ — block<br>Right Shift — super</div>' +
+      '<div class="ctl-col"><b>P1</b><br>A / D — move<br>W — jump<br>S — dash<br>F — jab<br>G — heavy<br>H — block<br>R — super (full meter)</div>' +
+      '<div class="ctl-col"><b>P2</b><br>← / → — move<br>↑ — jump<br>↓ — dash<br>, — jab<br>. — heavy<br>/ — block<br>Right Shift — super</div>' +
       '</div>' +
       '<div class="menu-go">BEST OF 3 · FIRST TO 2 ROUNDS · CLICK OR PRESS ENTER TO FIGHT</div>' +
-      '<div class="menu-note">perfect parry: block the instant a blow lands · whiffed heavy = free punish</div>';
+      '<div class="menu-note">perfect parry: block the instant a blow lands · whiffed heavy = free punish · SPARK: heavy = Ember Toss, back + heavy = Spark Trap, dash = Flicker</div>';
 
     var fxLayer = el('div', 'fx-layer', root);
 
     return {
-      hud: hud, p1fill: p1fill, p1ghost: p1ghost, p2fill: p2fill, p2ghost: p2ghost,
+      hud: hud, p1name: p1name, p2name: p2name, p1fill: p1fill, p1ghost: p1ghost, p2fill: p2fill, p2ghost: p2ghost,
       p1pips: [p1pip1, p1pip2], p2pips: [p2pip1, p2pip2],
       timer: timer, roundLabel: roundLabel,
       callout: callout, calloutMain: calloutMain, calloutSub: calloutSub,
       combo: combo, comboN: comboN, comboL: comboL,
-      meterLFill: meterLFill, meterLReady: meterLReady,
-      meterRFill: meterRFill, meterRReady: meterRReady,
+      meterLLabel: meterLLabel, meterLFill: meterLFill, meterLReady: meterLReady,
+      meterRLabel: meterRLabel, meterRFill: meterRFill, meterRReady: meterRReady,
       banner: banner, bannerText: bannerText, menu: menu, fxLayer: fxLayer,
       ghost1: 100, ghost2: 100, calloutT: 0, bannerT: 0,
     };
+  }
+
+  // Swap the HUD to a fighter pairing (names, meter labels, health-bar colour).
+  // SPARK's bar is gold; BRASS orange, CINDER teal. Layout is untouched.
+  function setFighters(h, p1Key, p2Key) {
+    var FILL = { BRASS: 'p1', CINDER: 'p2', SPARK: 'spark' };
+    h.p1name.textContent = p1Key;
+    h.p2name.textContent = p2Key;
+    h.meterLLabel.textContent = p1Key + ' · SUPER';
+    h.meterRLabel.textContent = p2Key + ' · SUPER';
+    h.p1fill.className = 'hp-fill ' + (FILL[p1Key] || 'p1');
+    h.p2fill.className = 'hp-fill ' + (FILL[p2Key] || 'p2');
+  }
+
+  // Character select: 3 cards (name, role, PWR/SPD/RNG bars), one per fighter,
+  // in the same left-to-right order as the 3D fighters stand on the stage.
+  // onPick(i) fires on click; keys 1/2/3 are read by main.js from input.pick.
+  var SELECT_DEFS = [
+    { key: 'BRASS', role: 'HEAVY — hammer reach', color: '#e8912a', pwr: 90, spd: 40, rng: 60 },
+    { key: 'CINDER', role: 'RUSH — fox dash', color: '#2fd8c4', pwr: 55, spd: 90, rng: 45 },
+    { key: 'SPARK', role: 'ZONER — firework keep-away', color: '#ffd23e', pwr: 50, spd: 65, rng: 95 },
+  ];
+
+  function buildSelect(root, onPick) {
+    var sel = el('div', 'select', root);
+    sel.style.display = 'none';
+    var title = el('div', 'select-title', sel); title.textContent = 'CHOOSE YOUR FIGHTER';
+    var cards = el('div', 'select-cards', sel);
+    SELECT_DEFS.forEach(function (d, i) {
+      var card = el('div', 'select-card', cards);
+      card.style.borderColor = d.color;
+      var nm = el('div', 'select-name', card); nm.textContent = d.key; nm.style.color = d.color;
+      var role = el('div', 'select-role', card); role.textContent = d.role;
+      [['PWR', d.pwr], ['SPD', d.spd], ['RNG', d.rng]].forEach(function (s) {
+        var row = el('div', 'select-stat', card);
+        var lab = el('span', 'select-stat-lab', row); lab.textContent = s[0];
+        var bar = el('span', 'select-stat-bar', row);
+        var fill = el('span', 'select-stat-fill', bar);
+        fill.style.width = s[1] + '%';
+        fill.style.background = d.color;
+      });
+      var key = el('div', 'select-key', card); key.textContent = 'PRESS ' + (i + 1) + ' OR CLICK';
+      card.addEventListener('click', function () { onPick(i); });
+    });
+    var hint = el('div', 'select-hint', sel);
+    hint.textContent = 'P2 is AI — pick a fighter and the forge answers';
+    return sel;
   }
 
   function setPips(pips, won) {
@@ -156,5 +203,5 @@
     setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 850);
   }
 
-  window.EMBER.ui = { buildHUD, update, callout, banner, showCombo, damageNumber };
+  window.EMBER.ui = { buildHUD, setFighters, buildSelect, SELECT_DEFS, update, callout, banner, showCombo, damageNumber };
 })();

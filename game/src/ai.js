@@ -28,7 +28,19 @@
       // re-plan
       var oppAttacking = (opp.state === 'jab' || opp.state === 'heavy') && opp.stateT <= 6;
       var oppWhiffed = (opp.state === 'heavy' && opp.stateT > opp.def.heavyStartup + opp.def.heavyActive);
-      if (oppAttacking && dist < 2.2 && rng() < 0.45) ai.plan = 'block';
+      if (self.defKey === 'SPARK') {
+        // Zoner: keep the gap, toss fireballs, mine the approach, flicker out
+        // when cornered. SPARK never walks into range on purpose.
+        var cornered = (self.facing === 1 && self.x < -4.2) || (self.facing === -1 && self.x > 4.2);
+        if ((cornered || dist < 1.5) && self.flickerCd <= 0 && dist < 2.0) ai.plan = 'flicker';
+        else if (oppAttacking && dist < 2.2 && rng() < 0.5) ai.plan = 'block';
+        else if (self.meter >= 100 && dist < 2.6 && rng() < 0.55) ai.plan = 'super';
+        else if (dist < 1.6) ai.plan = 'retreat';
+        else if (dist < 2.6 && rng() < 0.4) ai.plan = 'trap';
+        else if (dist >= 2.0 && dist <= 4.6) ai.plan = 'zone';
+        else if (dist > 4.6) ai.plan = 'zone';
+        else ai.plan = 'space';
+      } else if (oppAttacking && dist < 2.2 && rng() < 0.45) ai.plan = 'block';
       else if (oppWhiffed && dist < 2.6) ai.plan = 'punish';
       else if (self.meter >= 100 && dist < 2.4 && rng() < 0.5) ai.plan = 'super';
       else if (dist > self.def.heavyRange * 0.9) ai.plan = 'approach';
@@ -43,6 +55,16 @@
     if (self.state === 'block' && ai.plan !== 'block') { out.block = false; return out; }
 
     switch (ai.plan) {
+      case 'zone': // SPARK: stand off and toss an Ember fireball
+        out.heavy = true;
+        break;
+      case 'trap': // SPARK: heavy while moving away plants a Spark Trap
+        if (dirTo === 1) out.left = true; else out.right = true;
+        out.heavy = true;
+        break;
+      case 'flicker': // SPARK: blink away from the corner
+        out.dash = true;
+        break;
       case 'block':
         out.block = true;
         break;

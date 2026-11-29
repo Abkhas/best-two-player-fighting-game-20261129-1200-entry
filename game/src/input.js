@@ -14,6 +14,7 @@
     ArrowLeft: 'left2', ArrowRight: 'right2', ArrowUp: 'jump2', ArrowDown: 'dash2',
     Comma: 'jab2', Period: 'heavy2', Slash: 'block2', ShiftRight: 'super2',
     Enter: 'start', Space: 'start',
+    Digit1: 'pick1', Digit2: 'pick2', Digit3: 'pick3',
   };
 
   window.addEventListener('keydown', function (e) {
@@ -25,6 +26,9 @@
       edges[a] = true;
     }
     if (e.code === 'Enter' || e.code === 'Space') window.EMBER.input.startPressed = true;
+    if (e.code === 'Digit1') window.EMBER.input.pick = 1;
+    if (e.code === 'Digit2') window.EMBER.input.pick = 2;
+    if (e.code === 'Digit3') window.EMBER.input.pick = 3;
   });
   window.addEventListener('keyup', function (e) {
     var a = MAP[e.code];
@@ -45,7 +49,8 @@
   function endFrame() {
     edges = {};
     window.EMBER.input.startPressed = false;
+    window.EMBER.input.pick = 0;
   }
 
-  window.EMBER.input = { frameInput: frameInput, endFrame: endFrame, startPressed: false };
+  window.EMBER.input = { frameInput: frameInput, endFrame: endFrame, startPressed: false, pick: 0 };
 })();

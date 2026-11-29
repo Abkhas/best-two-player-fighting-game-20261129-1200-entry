@@ -18,12 +18,18 @@ const shotsDir = join(here, 'screenshots');
 const args = new Set(process.argv.slice(2));
 const seedArg = process.argv.find((a) => a.startsWith('--seed'));
 const SEED = seedArg ? seedArg.split('=')[1] : '7';
+const p1Arg = process.argv.find((a) => a.startsWith('--p1'));
+const p2Arg = process.argv.find((a) => a.startsWith('--p2'));
+const REC_P1 = p1Arg ? p1Arg.split('=')[1] : 'SPARK';
+const REC_P2 = p2Arg ? p2Arg.split('=')[1] : 'CINDER';
 
+// v3 "ROSTER": the cover and super must show the new fighter SPARK; shot 2 is
+// the select screen (the roster proof); shot 3 is SPARK zoning vs CINDER.
 const SHOTS = [
-  { name: '01-cover.jpg', shot: 'cover' },
-  { name: '02-footsies.jpg', shot: 'footsies' },
-  { name: '03-parry.jpg', shot: 'parry' },
-  { name: '04-super.jpg', shot: 'super' },
+  { name: '01-cover.jpg', shot: 'cover', p1: 'SPARK', p2: 'BRASS' },
+  { name: '02-select.jpg', shot: 'select' },
+  { name: '03-fight.jpg', shot: 'fight', p1: 'SPARK', p2: 'CINDER' },
+  { name: '04-super.jpg', shot: 'super', p1: 'SPARK', p2: 'CINDER' },
 ];
 
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg' };
@@ -63,7 +69,8 @@ async function main() {
     page.on('console', (m) => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
 
     async function shot(s) {
-      await page.goto(base + `/index.html?shot=${s.shot}&seed=${SEED}`, { waitUntil: 'domcontentloaded' });
+      const pair = s.p1 ? `&p1=${s.p1}&p2=${s.p2}` : '';
+      await page.goto(base + `/index.html?shot=${s.shot}&seed=${SEED}${pair}`, { waitUntil: 'domcontentloaded' });
       await page.waitForFunction('window.__shotReady === true', null, { timeout: 60000 });
       await page.waitForTimeout(500);
       let quality = 82;
@@ -84,8 +91,8 @@ async function main() {
     }
 
     if (args.has('--record')) {
-      await page.goto(base + `/index.html?record=1&seed=${SEED}`, { waitUntil: 'domcontentloaded' });
-      console.log('record match running (seed ' + SEED + ') ...');
+      await page.goto(base + `/index.html?record=1&seed=${SEED}&p1=${REC_P1}&p2=${REC_P2}`, { waitUntil: 'domcontentloaded' });
+      console.log('record match running (seed ' + SEED + ', ' + REC_P1 + ' vs ' + REC_P2 + ') ...');
       await page.waitForFunction('window.__recordDone === true', null, { timeout: 300000 });
       const rec = await page.evaluate(() => window.__record);
       await writeFile(join(here, 'record.json'), JSON.stringify(rec, null, 2) + '\n');

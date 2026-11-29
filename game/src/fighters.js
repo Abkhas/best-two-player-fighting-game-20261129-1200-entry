@@ -213,10 +213,97 @@
     };
   }
 
+  // ---------------- SPARK ----------------
+  // A firework artificer / spark sprite — a zoner. Small and floating (hovers,
+  // no legs): a round gold wisp with a big firework mortar on its back. The
+  // silhouette is a small bright ball with a tube, clearly distinct from the
+  // broad golem and the lean fox. Outlined like the others.
+  function buildSpark() {
+    var tex = U.goldTexture(47);
+    var gold = mat(tex, { roughness: 0.6, metalness: 0.15, emissive: 0x664400, ei: 0.5 });
+    var goldDark = mat(tex, { roughness: 0.7, metalness: 0.1 });
+    goldDark.color = new THREE.Color(0xd8920a);
+    var iron = mat(null, { roughness: 0.5, metalness: 0.25 });
+    iron.color = new THREE.Color(0x4a4038);
+    var fuse = mat(null, { roughness: 0.4, metalness: 0.1, emissive: 0xffc23e, ei: 2.0 });
+    fuse.color = new THREE.Color(0xffd23e);
+    var eyeMat = mat(null, { roughness: 0.3, metalness: 0.1, emissive: 0x2a1a12, ei: 1.0 });
+    eyeMat.color = new THREE.Color(0x2a1a12);
+
+    var root = new THREE.Group();
+    root.add(shadowBlob(0.55, 0.4));
+    // SPARK hovers: the hips group sits high (0.78) and the body floats above
+    // the floor with a bob — no legs, the shadow blob grounds it.
+    var hips = new THREE.Group(); hips.position.y = 0.78; root.add(hips);
+
+    // body: a round wisp, slightly squashed — the small bright ball
+    var torso = outline(new THREE.Mesh(new THREE.SphereGeometry(0.34, 14, 12), gold), 1.07);
+    torso.scale.set(1, 0.95, 0.9); torso.position.y = 0.42; hips.add(torso);
+    // belly glow: a warm core on the front so the wisp reads as lit from inside
+    var core = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), fuse);
+    core.scale.set(1, 1.1, 0.6); core.position.set(0.2, 0.4, 0); hips.add(core);
+
+    // mortar on the back: a fat tube angled up-back, the firework launcher.
+    // It is the silhouette spike — nothing else in the game has a tube.
+    var mortar = new THREE.Group(); mortar.position.set(-0.28, 0.62, 0); hips.add(mortar);
+    var tube = outline(new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.2, 0.62, 10), iron), 1.08);
+    tube.rotation.z = -0.7; tube.position.set(-0.12, 0.2, 0); mortar.add(tube);
+    var rim = outline(new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.045, 6, 14), goldDark), 1.1);
+    rim.rotation.y = Math.PI / 2; rim.rotation.x = 0.7;
+    rim.position.set(0.06, 0.42, 0); mortar.add(rim);
+    var fuseSpark = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), fuse);
+    fuseSpark.position.set(0.08, 0.48, 0); mortar.add(fuseSpark);
+
+    // head: merged into the wisp — two big eyes on the front of the ball.
+    // (No separate head mesh: the body IS the head. headG exists so pose()
+    // can tilt it; it is an empty pivot at the eye line.)
+    var headG = new THREE.Group(); headG.position.y = 0.55; hips.add(headG);
+    function eye(side) {
+      var e = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 6), eyeMat);
+      e.position.set(0.3, 0.08, side * 0.13); hips.add(e);
+      var glint = new THREE.Mesh(new THREE.SphereGeometry(0.028, 6, 4),
+        new THREE.MeshBasicMaterial({ color: 0xffffff }));
+      glint.position.set(0.36, 0.11, side * 0.13); hips.add(glint);
+      return e;
+    }
+    eye(-1); eye(1);
+    // a small smiling fuse-mouth: a short glowing arc under the eyes
+    var mouth = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.02, 6, 12, Math.PI * 0.7),
+      new THREE.MeshBasicMaterial({ color: 0x2a1a12 }));
+    mouth.rotation.y = Math.PI / 2; mouth.rotation.z = Math.PI + Math.PI * 0.15;
+    mouth.position.set(0.3, -0.08, 0); hips.add(mouth);
+
+    // arms: tiny, stubby — a spark poke, not a punch. They hang from the wisp.
+    function arm(side) {
+      var g = new THREE.Group(); g.position.set(0, 0.42, side * 0.34); hips.add(g);
+      var upper = outline(new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.3, 8), gold), 1.15);
+      upper.position.y = -0.15; g.add(upper);
+      var hand = outline(new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), fuse), 1.15);
+      hand.position.y = -0.34; g.add(hand);
+      return g;
+    }
+    var armL = arm(-1), armR = arm(1);
+
+    // spark motes orbiting the wisp: three tiny glowing dots that drift.
+    // (Static meshes; pose() bobs the whole wisp, the motes ride along.)
+    var motes = new THREE.Group(); hips.add(motes);
+    [[0.45, 0.75, 0.3], [-0.3, 0.85, -0.35], [0.1, 0.2, 0.45]].forEach(function (p) {
+      var m = new THREE.Mesh(new THREE.SphereGeometry(0.045, 6, 4), fuse);
+      m.position.set(p[0], p[1], p[2]); motes.add(m);
+    });
+
+    return {
+      def: 'SPARK', root: root, hips: hips, head: headG, torso: torso, mortar: mortar,
+      armL: armL, armR: armR, legL: new THREE.Group(), legR: new THREE.Group(), hammer: null,
+      height: 1.15, reach: 0.8, speed: 1.4, damage: 0.4, health: 100,
+    };
+  }
+
   var DEFS = {
     BRASS: { name: 'BRASS', color: 0xd98a2b, walkSpeed: 1.6, dashSpeed: 4.2, jabRange: 1.15, jabDmg: 4, jabStartup: 5, jabActive: 3, jabRecovery: 10, heavyRange: 1.95, heavyDmg: 12, heavyStartup: 14, heavyActive: 4, heavyRecovery: 26, superDmg: 22, jumpV: 5.2 },
     CINDER: { name: 'CINDER', color: 0x2fb8a8, walkSpeed: 2.6, dashSpeed: 6.5, jabRange: 1.05, jabDmg: 3, jabStartup: 4, jabActive: 3, jabRecovery: 7, heavyRange: 1.35, heavyDmg: 8, heavyStartup: 10, heavyActive: 4, heavyRecovery: 18, superDmg: 18, jumpV: 6.0 },
+    SPARK: { name: 'SPARK', color: 0xffd23e, walkSpeed: 2.2, dashSpeed: 5.5, jabRange: 0.8, jabDmg: 3, jabStartup: 4, jabActive: 3, jabRecovery: 8, heavyRange: 1.5, heavyDmg: 6, heavyStartup: 7, heavyActive: 4, heavyRecovery: 16, superDmg: 20, jumpV: 5.6 },
   };
 
-  window.EMBER.fighters = { buildBrass, buildCinder, DEFS, OUTLINE };
+  window.EMBER.fighters = { buildBrass, buildCinder, buildSpark, DEFS, OUTLINE };
 })();

@@ -9,6 +9,7 @@
 
   var ARENA_MIN = -5.2, ARENA_MAX = 5.2;
   var PUSH = 0.32; // body push distance
+  var SUPER_NAMES = { BRASS: 'MOLTEN SLAM', CINDER: 'EMBER DASH', SPARK: 'FIREWORK FINALE' };
 
   function createFighter(defKey, x, facing) {
     var d = DEFS[defKey];
@@ -18,6 +19,7 @@
       blocking: false, parryT: 0, hitId: 0, lastHitBy: -1,
       combo: 0, comboT: 0, counterHits: 0, parries: 0, supersUsed: 0,
       walkPhase: 0, flashT: 0, staggerT: 0, koT: 0,
+      flickerCd: 0, specialDone: false, specialKind: 'toss', superHits: 0,
     };
   }
 
@@ -27,6 +29,8 @@
     f.stateT = 0;
     f.lastHitBy = -1;
     f.hitId++;
+    f.specialDone = false;
+    f.superHits = 0;
   }
 
   function hurt(f, dmg, ctx, opts) {
@@ -67,6 +71,7 @@
     var d = f.def;
     if (f.flashT > 0) f.flashT--;
     if (f.parryT > 0) f.parryT--;
+    if (f.flickerCd > 0) f.flickerCd--;
     if (f.comboT > 0) { f.comboT--; if (f.comboT === 0) f.combo = 0; }
     if (f.state === 'ko') { f.stateT++; f.koT++; return; }
 
@@ -82,11 +87,20 @@
 
     // --- attacks ---
     if (!busy && input.jab) { startAttack(f, 'jab'); busy = true; }
-    else if (!busy && input.heavy) { startAttack(f, 'heavy'); busy = true; }
+    else if (!busy && input.heavy) {
+      startAttack(f, 'heavy');
+      // SPARK's heavy is a special, not a swing: heavy while moving away
+      // plants a Spark Trap; heavy otherwise tosses an Ember fireball.
+      if (f.defKey === 'SPARK') {
+        var away = (f.facing === 1 && input.left) || (f.facing === -1 && input.right);
+        f.specialKind = away ? 'trap' : 'toss';
+      }
+      busy = true;
+    }
     else if (!busy && input.super && f.meter >= 100) {
       f.meter = 0; f.supersUsed++;
       startAttack(f, 'super');
-      ctx.fx.push({ type: 'callout', text: f.defKey === 'BRASS' ? 'MOLTEN SLAM' : 'EMBER DASH', sub: 'SUPER' });
+      ctx.fx.push({ type: 'callout', text: SUPER_NAMES[f.defKey] || 'SUPER', sub: 'SUPER' });
       busy = true;
     }
 
@@ -96,19 +110,56 @@
         : f.state === 'heavy' ? { startup: d.heavyStartup, active: d.heavyActive, recovery: d.heavyRecovery, range: d.heavyRange, dmg: d.heavyDmg, big: true }
         : { startup: 10, active: 14, recovery: 20, range: d.heavyRange + 0.4, dmg: d.superDmg, big: true };
       var total = atk.startup + atk.active + atk.recovery;
-      // super: BRASS leaps, CINDER dashes through
+      // super: BRASS leaps, CINDER dashes through, SPARK hovers and fires
       if (f.state === 'super') {
         if (f.defKey === 'BRASS') {
           if (f.stateT <= 10) { f.y = Math.sin((f.stateT / 10) * Math.PI) * 1.4; }
           else { f.y = Math.max(0, f.y - 0.35); if (f.y === 0 && f.stateT === 11) ctx.fx.push({ type: 'shockwave', x: f.x, y: 0.1 }); }
           f.x += f.facing * 0.06;
-        } else {
+        } else if (f.defKey === 'CINDER') {
           f.x += f.facing * 0.22;
           f.x = clamp(f.x, ARENA_MIN, ARENA_MAX);
+        } else {
+          // SPARK: rises on a firework lift, mortar up — the burst is the hit
+          if (f.stateT <= 8) { f.y = Math.sin((f.stateT / 8) * Math.PI) * 0.5; }
+          else { f.y = Math.max(0, f.y - 0.15); }
         }
       }
-      // active frames: hit test once per swing
-      if (f.stateT > atk.startup && f.stateT <= atk.startup + atk.active && f.lastHitBy !== f.hitId) {
+      // SPARK heavy: the special fires once, on the first active frame
+      if (f.state === 'heavy' && f.defKey === 'SPARK' && f.stateT === atk.startup + 1 && !f.specialDone) {
+        f.specialDone = true;
+        if (f.specialKind === 'trap') {
+          // one live trap per SPARK; planting a new one replaces the old.
+          // The trap goes BETWEEN SPARK and the chaser (in front, toward the
+          // opponent) — that is where the opponent steps, not behind SPARK.
+          var tx = clamp(f.x + f.facing * 0.7, ARENA_MIN, ARENA_MAX);
+          ctx.traps = ctx.traps.filter(function (t) { return t.owner !== f.defKey; });
+          ctx.traps.push({ x: tx, owner: f.defKey, life: 600 });
+          ctx.fx.push({ type: 'trap', x: tx, y: 0.1 });
+        } else {
+          ctx.projectiles.push({ x: f.x + f.facing * 0.6, y: 1.25, vx: f.facing * 0.2, vy: 0.05, owner: f.defKey, life: 150 });
+          ctx.fx.push({ type: 'toss', x: f.x + f.facing * 0.6, y: 1.25 });
+        }
+      }
+      // SPARK super: FIREWORK FINALE — up to 5 bursts across the active window
+      if (f.state === 'super' && f.defKey === 'SPARK') {
+        if (f.stateT === atk.startup + 1) {
+          for (var bi = 0; bi < 5; bi++) ctx.fx.push({ type: 'burst', x: f.x + (bi - 2) * 0.5, y: 1.2 + (bi % 2) * 0.4 });
+          ctx.shake = Math.max(ctx.shake, 3);
+        }
+        if (f.stateT > atk.startup && f.stateT <= atk.startup + atk.active && f.superHits < 5 && (f.stateT - atk.startup) % 3 === 1) {
+          var sdx = opp.x - f.x;
+          if (Math.abs(sdx) <= 2.8 && opp.state !== 'ko') {
+            var sres = hurt(opp, 4, ctx, { big: false });
+            if (sres === 'hit') {
+              f.superHits++;
+              ctx.hitStop = Math.max(ctx.hitStop, 2);
+              ctx.shake = Math.max(ctx.shake, 2);
+              ctx.fx.push({ type: 'burst', x: opp.x, y: 1.4 });
+            }
+          }
+        }
+      } else if (!(f.state === 'heavy' && f.defKey === 'SPARK') && f.stateT > atk.startup && f.stateT <= atk.startup + atk.active && f.lastHitBy !== f.hitId) {
         var dx = opp.x - f.x;
         var inRange = Math.abs(dx) <= atk.range && Math.sign(dx) === f.facing;
         if (inRange && opp.state !== 'ko') {
@@ -162,7 +213,18 @@
       f.x += f.facing * (input.left ? -1 : 1) * f.def.dashSpeed * 0.016 * 2.2;
       if (f.stateT >= 12) { f.state = 'idle'; f.stateT = 0; }
     } else if (input.dash && f.y === 0) {
-      f.state = 'dash'; f.stateT = 0;
+      if (f.defKey === 'SPARK') {
+        // Flicker Dash: a short teleport AWAY from the opponent (escape, not
+        // a rushdown dash). 90-frame cooldown; on cooldown the dash does nothing.
+        if (f.flickerCd <= 0) {
+          var oldX = f.x;
+          f.x = clamp(f.x - f.facing * 1.8, ARENA_MIN, ARENA_MAX);
+          f.flickerCd = 90;
+          ctx.fx.push({ type: 'flicker', x: oldX, x2: f.x, y: 1.1 });
+        }
+      } else {
+        f.state = 'dash'; f.stateT = 0;
+      }
     } else if (input.left || input.right) {
       f.state = 'walk'; f.stateT++;
       var dir = input.left ? -1 : 1;
@@ -191,6 +253,53 @@
     }
   }
 
+  // Hazards: SPARK's arcing Ember Toss fireballs and Spark Traps. Runs once
+  // per sim frame after both fighters update. Projectiles arc (gravity),
+  // fizzle on the floor, and can be blocked or parried like any hit.
+  function updateHazards(ctx, p1, p2) {
+    var i, pr, hit, res;
+    for (i = ctx.projectiles.length - 1; i >= 0; i--) {
+      pr = ctx.projectiles[i];
+      pr.vy -= 0.003;
+      pr.x += pr.vx;
+      pr.y += pr.vy;
+      pr.life--;
+      hit = pr.owner === p1.defKey ? p2 : p1;
+      if (hit.state !== 'ko' && Math.abs(pr.x - hit.x) < 0.55 && pr.y > 0.2 && pr.y < 2.2) {
+        res = hurt(hit, 7, ctx, { big: false });
+        if (res === 'hit') {
+          // zoning builds meter: a clean fireball hit feeds the super
+          var ownerF = pr.owner === p1.defKey ? p1 : p2;
+          ownerF.meter = clamp(ownerF.meter + 6, 0, 100);
+          ctx.fx.push({ type: 'burst', x: pr.x, y: pr.y });
+        }
+        ctx.projectiles.splice(i, 1);
+        continue;
+      }
+      if (pr.y <= 0.05 || pr.life <= 0) {
+        ctx.fx.push({ type: 'burst', x: pr.x, y: Math.max(0.1, pr.y) });
+        ctx.projectiles.splice(i, 1);
+      }
+    }
+    var j, tr, victim;
+    for (j = ctx.traps.length - 1; j >= 0; j--) {
+      tr = ctx.traps[j];
+      tr.life--;
+      if (tr.life <= 0) { ctx.traps.splice(j, 1); continue; }
+      victim = tr.owner === p1.defKey ? p2 : p1;
+      if (victim.state !== 'ko' && victim.y < 0.3 && Math.abs(victim.x - tr.x) < 0.55) {
+        var tres = hurt(victim, 10, ctx, { big: true });
+        if (tres === 'hit') {
+          var towner = tr.owner === p1.defKey ? p1 : p2;
+          towner.meter = clamp(towner.meter + 6, 0, 100);
+        }
+        ctx.fx.push({ type: 'trapburst', x: tr.x, y: 0.3 });
+        ctx.shake = Math.max(ctx.shake, 3);
+        ctx.traps.splice(j, 1);
+      }
+    }
+  }
+
   // Apply a staged snapshot (used by capture): set health/meters/round/pips
   // and fighter states directly.
   function applyStage(f, snap) {
@@ -201,5 +310,5 @@
     if (snap.facing) f.facing = snap.facing;
   }
 
-  window.EMBER.combat = { createFighter, update, hurt, applyStage, ARENA_MIN, ARENA_MAX };
+  window.EMBER.combat = { createFighter, update, hurt, applyStage, updateHazards, ARENA_MIN, ARENA_MAX };
 })();

@@ -100,6 +100,32 @@
     }, seed);
   }
 
+  // SPARK gold: bright yellow-gold base + white spark flecks + warm streaks.
+  // A firework sprite must glow against the forge, never wash out to white.
+  function goldTexture(seed) {
+    return makeTexture(256, 256, function (ctx, w, h, rng) {
+      ctx.fillStyle = '#f2b705'; ctx.fillRect(0, 0, w, h);
+      for (var i = 0; i < 70; i++) {
+        var x = Math.floor(rng() * w), y = Math.floor(rng() * h);
+        var g = ctx.createRadialGradient(x, y, 0, x, y, 3 + rng() * 8);
+        var hot = rng() < 0.6;
+        g.addColorStop(0, hot ? 'rgba(255,255,240,0.95)' : 'rgba(255,140,20,0.85)');
+        g.addColorStop(1, 'rgba(255,200,60,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(x, y, 11, 0, Math.PI * 2); ctx.fill();
+      }
+      for (var s = 0; s < 20; s++) {
+        ctx.strokeStyle = 'rgba(146,90,0,0.45)';
+        ctx.lineWidth = 2 + rng() * 3;
+        var y2 = Math.floor(rng() * h);
+        ctx.beginPath(); ctx.moveTo(0, y2); ctx.lineTo(w, y2 + (rng() - 0.5) * 16); ctx.stroke();
+      }
+      // darker gold edge so the wisp reads as a body, not a blob of light
+      ctx.strokeStyle = 'rgba(120,70,0,0.5)'; ctx.lineWidth = 10;
+      ctx.strokeRect(0, 0, w, h);
+    }, seed);
+  }
+
   // Foundry stone floor: warm sandstone tiles + cracks + speckle.
   function stoneTexture(seed) {
     return makeTexture(512, 512, function (ctx, w, h, rng) {
@@ -204,5 +230,5 @@
   }
 
   window.EMBER = window.EMBER || {};
-  window.EMBER.util = { mulberry32, clamp, lerp, makeTexture, brassTexture, cinderTexture, stoneTexture, brickTexture, furnaceTexture, skyTexture, sparkTexture };
+  window.EMBER.util = { mulberry32, clamp, lerp, makeTexture, brassTexture, cinderTexture, goldTexture, stoneTexture, brickTexture, furnaceTexture, skyTexture, sparkTexture };
 })();

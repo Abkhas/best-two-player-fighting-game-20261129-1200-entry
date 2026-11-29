@@ -24,6 +24,7 @@
     background: repeating-linear-gradient(90deg, rgba(0,0,0,0.28) 0 2px, transparent 2px 46px); }
   .hp-fill.p1 { background-color: #e8912a; }
   .hp-fill.p2 { background-color: #2fb8a8; }
+  .hp-fill.spark { background-color: #ffd23e; }
   .hp-fill.low { animation: lowpulse 0.7s infinite alternate; }
   @keyframes lowpulse { from { filter: brightness(1); } to { filter: brightness(1.7); } }
   .pips { margin-top: 6px; display: flex; gap: 8px; }
@@ -67,11 +68,33 @@
   .menu-vs { font-size: 40px; font-weight: 900; margin-top: 26px; }
   .vs-brass { color: #e8912a; text-shadow: 2px 2px 0 #2a1a12; }
   .vs-cinder { color: #2fd8c4; text-shadow: 2px 2px 0 #2a1a12; }
+  .vs-spark { color: #ffd23e; text-shadow: 2px 2px 0 #2a1a12; }
   .vs-x { color: #fff; margin: 0 18px; font-size: 28px; }
   .menu-controls { display: flex; gap: 60px; margin-top: 30px; font-size: 18px; line-height: 1.75; text-align: left; }
   .menu-controls b { color: #ffd23e; font-size: 20px; }
   .menu-go { margin-top: 34px; font-size: 21px; font-weight: 900; color: #fff; letter-spacing: 1px; }
   .menu-note { margin-top: 12px; font-size: 16px; color: #d8c8a8; }
+  /* character select: the top half stays clear so the 3 fighters standing on
+     the stage read behind the cards; the cards sit in a row at the bottom. */
+  .select { position: absolute; inset: 0; z-index: 10; display: flex; flex-direction: column;
+    align-items: center; justify-content: flex-end; text-align: center; color: #fff;
+    background: linear-gradient(180deg, rgba(40,18,4,0.0) 0%, rgba(40,18,4,0.25) 42%, rgba(20,10,2,0.94) 58%);
+    padding-bottom: 44px; pointer-events: auto; }
+  .select-title { font-size: 44px; font-weight: 900; letter-spacing: 4px; color: #ffd23e;
+    text-shadow: 3px 3px 0 #2a1a12, 0 0 24px rgba(255,160,40,0.7); margin-bottom: 22px; }
+  .select-cards { display: flex; gap: 28px; }
+  .select-card { width: 300px; padding: 18px 20px 14px; background: rgba(20,10,2,0.82);
+    border: 4px solid #e8912a; border-radius: 10px; cursor: pointer; text-align: left; }
+  .select-name { font-size: 34px; font-weight: 900; letter-spacing: 2px;
+    text-shadow: 2px 2px 0 #2a1a12; }
+  .select-role { font-size: 16px; font-weight: 700; color: #ffe9a8; margin-top: 2px;
+    text-shadow: 2px 2px 0 #2a1a12; }
+  .select-stat { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+  .select-stat-lab { font-size: 14px; font-weight: 900; color: #fff; width: 36px; letter-spacing: 1px; }
+  .select-stat-bar { flex: 1; height: 12px; background: #241608; border: 2px solid #2a1a12; border-radius: 3px; overflow: hidden; }
+  .select-stat-fill { display: block; height: 100%; }
+  .select-key { font-size: 14px; font-weight: 900; color: #d8c8a8; margin-top: 12px; letter-spacing: 1px; }
+  .select-hint { margin-top: 18px; font-size: 16px; color: #d8c8a8; }
   .fx-layer { position: absolute; inset: 0; pointer-events: none; z-index: 6; overflow: hidden; }
   .dmg-num { position: absolute; font-size: 30px; font-weight: 900;
     text-shadow: 2px 2px 0 #2a1a12, -2px 2px 0 #2a1a12; animation: floatUp 0.85s ease-out forwards; }
