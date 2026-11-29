@@ -299,11 +299,104 @@
     };
   }
 
+  // ---------------- VEXA ----------------
+  // An iron-chain grappler — the 4th fighter, a different archetype from the
+  // heavy golem, the rush fox and the zoner wisp. Tall and wide: big
+  // shoulders, huge gauntlet fists, a heavy chain draped across the chest
+  // ending in a hook, small horned helm with glowing violet eyes. Deep
+  // violet, the one colour none of the others use. The chain is the
+  // silhouette spike — nothing else in the game has one.
+  function buildVexa() {
+    var tex = U.vexaTexture(59);
+    var violet = mat(tex, { roughness: 0.7, metalness: 0.2 });
+    var violetDark = mat(tex, { roughness: 0.75, metalness: 0.15 });
+    violetDark.color = new THREE.Color(0x6a3ab0);
+    var iron = mat(null, { roughness: 0.45, metalness: 0.35 });
+    iron.color = new THREE.Color(0x3a3630);
+    var glow = mat(null, { roughness: 0.4, metalness: 0.1, emissive: 0xa86ef0, ei: 2.0 });
+    glow.color = new THREE.Color(0xc98aff);
+
+    var root = new THREE.Group();
+    root.add(shadowBlob(0.9, 0.6));
+    var hips = new THREE.Group(); hips.position.y = 0.8; root.add(hips);
+
+    // legs: thick, wide stance — the grappler plants herself
+    function leg(side) {
+      var g = new THREE.Group(); g.position.set(0, 0, side * 0.3); hips.add(g);
+      var thigh = outline(box(0.38, 0.4, 0.38, violet), 1.07); thigh.position.y = -0.2; g.add(thigh);
+      var shin = outline(box(0.34, 0.38, 0.34, violetDark), 1.07); shin.position.y = -0.58; g.add(shin);
+      var boot = outline(box(0.42, 0.16, 0.6, iron), 1.08); boot.position.set(0.06, -0.76, 0); g.add(boot);
+      return g;
+    }
+    var legL = leg(-1), legR = leg(1);
+
+    // torso: broad chest plate, wide as the shoulders
+    var torso = outline(box(0.95, 0.9, 0.72, violet), 1.05); torso.position.y = 0.5; hips.add(torso);
+    var belt = outline(box(0.98, 0.18, 0.76, iron), 1.06); belt.position.y = 0.08; hips.add(belt);
+    // chest chain: a diagonal of iron links across the front, from the left
+    // shoulder to the right hip — the grappler's tool, worn, not carried
+    var chain = new THREE.Group(); hips.add(chain);
+    for (var li = 0; li < 6; li++) {
+      var link = outline(new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.035, 6, 10), iron), 1.15);
+      link.position.set(0.5 - li * 0.14, 0.82 - li * 0.12, 0.39);
+      link.rotation.z = 0.7;
+      chain.add(link);
+    }
+    // the hook: a curved iron hook hanging from the last link at the hip
+    var hook = outline(new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.045, 6, 12, Math.PI * 1.3), iron), 1.12);
+    hook.position.set(-0.32, -0.02, 0.42);
+    hook.rotation.z = Math.PI * 0.85;
+    chain.add(hook);
+    // coiled chain over the left shoulder: a fat ring, the silhouette spike
+    var coil = outline(new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.07, 8, 16), iron), 1.08);
+    coil.position.set(0.1, 0.95, -0.62);
+    coil.rotation.x = 0.5; coil.rotation.y = 0.4;
+    hips.add(coil);
+
+    // head: a horned helm, small and sunk between the shoulders — the face
+    // is two glowing violet eyes under a heavy brow
+    var headG = new THREE.Group(); headG.position.y = 1.12; hips.add(headG);
+    var head = outline(box(0.46, 0.36, 0.44, violetDark), 1.07); headG.add(head);
+    var brow = outline(box(0.48, 0.1, 0.46, iron), 1.08); brow.position.set(0, 0.12, 0); headG.add(brow);
+    function eye(side) {
+      var e = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.07, 0.1), glow);
+      e.position.set(0.22, 0.02, side * 0.12); headG.add(e);
+      return e;
+    }
+    eye(-1); eye(1);
+    function horn(side) {
+      var h = outline(new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.3, 6), iron), 1.12);
+      h.position.set(-0.02, 0.32, side * 0.18); h.rotation.z = -0.25; headG.add(h);
+      return h;
+    }
+    horn(-1); horn(1);
+
+    // arms: the grappler's weapons — big shoulder plates, thick forearms,
+    // oversized gauntlet fists. The right fist is the grab hand (bigger).
+    function arm(side) {
+      var g = new THREE.Group(); g.position.set(0, 0.88, side * 0.62); hips.add(g);
+      var shoulder = outline(box(0.46, 0.38, 0.52, violetDark), 1.07); g.add(shoulder);
+      var upper = outline(box(0.32, 0.46, 0.32, violet), 1.07); upper.position.y = -0.36; g.add(upper);
+      var fore = outline(box(0.34, 0.44, 0.34, violetDark), 1.07); fore.position.y = -0.76; g.add(fore);
+      var fistR = side === 1 ? 0.46 : 0.4;
+      var fist = outline(box(fistR, 0.34, fistR, iron), 1.08); fist.position.y = -1.06; g.add(fist);
+      return g;
+    }
+    var armL = arm(-1), armR = arm(1);
+
+    return {
+      def: 'VEXA', root: root, hips: hips, head: headG, torso: torso, chain: chain,
+      armL: armL, armR: armR, legL: legL, legR: legR, hammer: null,
+      height: 1.9, reach: 2.2, speed: 0.9, damage: 1.0, health: 100,
+    };
+  }
+
   var DEFS = {
     BRASS: { name: 'BRASS', color: 0xd98a2b, walkSpeed: 1.6, dashSpeed: 4.2, jabRange: 1.15, jabDmg: 4, jabStartup: 5, jabActive: 3, jabRecovery: 10, heavyRange: 1.95, heavyDmg: 12, heavyStartup: 14, heavyActive: 4, heavyRecovery: 26, superDmg: 22, jumpV: 5.2 },
     CINDER: { name: 'CINDER', color: 0x2fb8a8, walkSpeed: 2.6, dashSpeed: 6.5, jabRange: 1.05, jabDmg: 3, jabStartup: 4, jabActive: 3, jabRecovery: 7, heavyRange: 1.35, heavyDmg: 8, heavyStartup: 10, heavyActive: 4, heavyRecovery: 18, superDmg: 18, jumpV: 6.0 },
     SPARK: { name: 'SPARK', color: 0xffd23e, walkSpeed: 2.2, dashSpeed: 5.5, jabRange: 0.8, jabDmg: 3, jabStartup: 4, jabActive: 3, jabRecovery: 8, heavyRange: 1.5, heavyDmg: 6, heavyStartup: 7, heavyActive: 4, heavyRecovery: 16, superDmg: 20, jumpV: 5.6 },
+    VEXA: { name: 'VEXA', color: 0x8b3fd9, walkSpeed: 1.4, dashSpeed: 3.6, jabRange: 1.0, jabDmg: 4, jabStartup: 5, jabActive: 3, jabRecovery: 9, heavyRange: 2.2, heavyDmg: 14, heavyStartup: 14, heavyActive: 4, heavyRecovery: 30, superDmg: 22, jumpV: 4.8, health: 130 },
   };
 
-  window.EMBER.fighters = { buildBrass, buildCinder, buildSpark, DEFS, OUTLINE };
+  window.EMBER.fighters = { buildBrass, buildCinder, buildSpark, buildVexa, DEFS, OUTLINE };
 })();

@@ -20,16 +20,18 @@ const seedArg = process.argv.find((a) => a.startsWith('--seed'));
 const SEED = seedArg ? seedArg.split('=')[1] : '7';
 const p1Arg = process.argv.find((a) => a.startsWith('--p1'));
 const p2Arg = process.argv.find((a) => a.startsWith('--p2'));
-const REC_P1 = p1Arg ? p1Arg.split('=')[1] : 'SPARK';
+const REC_P1 = p1Arg ? p1Arg.split('=')[1] : 'VEXA';
 const REC_P2 = p2Arg ? p2Arg.split('=')[1] : 'CINDER';
 
-// v3 "ROSTER": the cover and super must show the new fighter SPARK; shot 2 is
-// the select screen (the roster proof); shot 3 is SPARK zoning vs CINDER.
+// v5 "BREADTH": the cover is VEXA's IRON MAELSTROM KO (the new fighter IS
+// the cover); shot 2 is the select screen (4 cards + stage pick); shot 3
+// is VEXA vs CINDER on LANTERN LANE (the second stage, via &stage=market);
+// shot 4 is SPARK's FIREWORK FINALE on the foundry.
 const SHOTS = [
-  { name: '01-cover.jpg', shot: 'cover', p1: 'SPARK', p2: 'BRASS' },
-  { name: '02-select.jpg', shot: 'select' },
-  { name: '03-fight.jpg', shot: 'fight', p1: 'SPARK', p2: 'CINDER' },
-  { name: '04-super.jpg', shot: 'super', p1: 'SPARK', p2: 'CINDER' },
+  { name: '01-cover.jpg', shot: 'cover', p1: 'VEXA', p2: 'BRASS', stage: 'foundry' },
+  { name: '02-select.jpg', shot: 'select', stage: 'foundry' },
+  { name: '03-fight.jpg', shot: 'fight', p1: 'VEXA', p2: 'CINDER', stage: 'market' },
+  { name: '04-super.jpg', shot: 'super', p1: 'SPARK', p2: 'CINDER', stage: 'foundry' },
 ];
 
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg' };
@@ -70,7 +72,8 @@ async function main() {
 
     async function shot(s) {
       const pair = s.p1 ? `&p1=${s.p1}&p2=${s.p2}` : '';
-      await page.goto(base + `/index.html?shot=${s.shot}&seed=${SEED}${pair}`, { waitUntil: 'domcontentloaded' });
+      const stage = s.stage ? `&stage=${s.stage}` : '';
+      await page.goto(base + `/index.html?shot=${s.shot}&seed=${SEED}${pair}${stage}`, { waitUntil: 'domcontentloaded' });
       await page.waitForFunction('window.__shotReady === true', null, { timeout: 60000 });
       await page.waitForTimeout(500);
       let quality = 82;

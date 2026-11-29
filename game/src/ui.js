@@ -62,14 +62,14 @@
     var menu = el('div', 'menu', root);
     menu.innerHTML =
       '<div class="menu-title">EMBERFALL</div>' +
-      '<div class="menu-sub">three fighters settle the last ingot</div>' +
-      '<div class="menu-vs"><span class="vs-brass">BRASS</span><span class="vs-x">·</span><span class="vs-cinder">CINDER</span><span class="vs-x">·</span><span class="vs-spark">SPARK</span></div>' +
+      '<div class="menu-sub">four fighters settle the last ingot</div>' +
+      '<div class="menu-vs"><span class="vs-brass">BRASS</span><span class="vs-x">·</span><span class="vs-cinder">CINDER</span><span class="vs-x">·</span><span class="vs-spark">SPARK</span><span class="vs-x">·</span><span class="vs-vexa">VEXA</span></div>' +
       '<div class="menu-controls">' +
       '<div class="ctl-col"><b>P1</b><br>A / D — move<br>W — jump<br>S — dash<br>F — jab<br>G — heavy<br>H — block<br>R — super (full meter)</div>' +
       '<div class="ctl-col"><b>P2</b><br>← / → — move<br>↑ — jump<br>↓ — dash<br>, — jab<br>. — heavy<br>/ — block<br>Right Shift — super</div>' +
       '</div>' +
       '<div class="menu-go">BEST OF 3 · FIRST TO 2 ROUNDS · CLICK OR PRESS ENTER TO FIGHT</div>' +
-      '<div class="menu-note">perfect parry: block the instant a blow lands · whiffed heavy = free punish · SPARK: heavy = Ember Toss, back + heavy = Spark Trap, dash = Flicker</div>';
+      '<div class="menu-note">perfect parry: block the instant a blow lands · whiffed heavy = free punish · SPARK: heavy = Ember Toss, back + heavy = Spark Trap, dash = Flicker · VEXA: heavy = Chain Snatch grab, super = Iron Maelstrom</div>';
 
     var fxLayer = el('div', 'fx-layer', root);
 
@@ -87,9 +87,9 @@
   }
 
   // Swap the HUD to a fighter pairing (names, meter labels, health-bar colour).
-  // SPARK's bar is gold; BRASS orange, CINDER teal. Layout is untouched.
+  // SPARK's bar is gold; BRASS orange, CINDER teal, VEXA violet. Layout is untouched.
   function setFighters(h, p1Key, p2Key) {
-    var FILL = { BRASS: 'p1', CINDER: 'p2', SPARK: 'spark' };
+    var FILL = { BRASS: 'p1', CINDER: 'p2', SPARK: 'spark', VEXA: 'vexa' };
     h.p1name.textContent = p1Key;
     h.p2name.textContent = p2Key;
     h.meterLLabel.textContent = p1Key + ' · SUPER';
@@ -98,18 +98,28 @@
     h.p2fill.className = 'hp-fill ' + (FILL[p2Key] || 'p2');
   }
 
-  // Character select: 3 cards (name, role, frame data, PWR/SPD/RNG bars), one
-  // per fighter, in the same left-to-right order as the 3D fighters stand on
-  // the stage. Frame data is the REAL startup/recovery (frames) of each
-  // fighter's signature move, from fighters.js (BRASS heavy 14/26, CINDER
-  // jab 4/7, SPARK heavy Ember Toss 7/16) — display only, never invented.
+  // Character select: 4 cards (name, role, frame data, per-move list,
+  // PWR/SPD/RNG bars), one per fighter, in the same left-to-right order as
+  // the 4 fighters stand on the stage. Frame data is the REAL
+  // startup/recovery (frames) of each fighter's signature move, from
+  // fighters.js (BRASS heavy 14/26, CINDER jab 4/7, SPARK heavy Ember Toss
+  // 7/16, VEXA heavy Chain Snatch 16/30) — display only, never invented.
+  // The moves line lists the other two moves (jab + super: super is
+  // 10 startup / 20 recovery for every fighter, from combat.js), so each
+  // card shows the full 3-move table.
   var SELECT_DEFS = [
-    { key: 'BRASS', role: 'HEAVY — hammer reach', color: '#e8912a', pwr: 90, spd: 40, rng: 60, frame: 'HAMMER 14f / 26f' },
-    { key: 'CINDER', role: 'RUSH — fox dash', color: '#2fd8c4', pwr: 55, spd: 90, rng: 45, frame: 'JAB 4f / 7f' },
-    { key: 'SPARK', role: 'ZONER — firework keep-away', color: '#ffd23e', pwr: 50, spd: 65, rng: 95, frame: 'TOSS 7f / 16f' },
+    { key: 'BRASS', role: 'HEAVY — hammer reach', color: '#e8912a', pwr: 90, spd: 40, rng: 60, frame: 'HAMMER 14f / 26f', moves: 'JAB 5f/10f · SUPER 10f/20f' },
+    { key: 'CINDER', role: 'RUSH — fox dash', color: '#2fd8c4', pwr: 55, spd: 90, rng: 45, frame: 'JAB 4f / 7f', moves: 'HEAVY 10f/18f · SUPER 10f/20f' },
+    { key: 'SPARK', role: 'ZONER — firework keep-away', color: '#ffd23e', pwr: 50, spd: 65, rng: 95, frame: 'TOSS 7f / 16f', moves: 'JAB 4f/8f · SUPER 10f/20f' },
+    { key: 'VEXA', role: 'GRAPPLER — chain grab', color: '#a86ef0', pwr: 95, spd: 35, rng: 70, frame: 'GRAB 14f / 30f', moves: 'JAB 5f/9f · SUPER 10f/20f' },
   ];
 
-  function buildSelect(root, onPick) {
+  var STAGE_DEFS = [
+    { key: 'foundry', name: 'FOUNDRY COURTYARD' },
+    { key: 'market', name: 'LANTERN LANE' },
+  ];
+
+  function buildSelect(root, onPick, onStage) {
     var sel = el('div', 'select', root);
     sel.style.display = 'none';
     var title = el('div', 'select-title', sel); title.textContent = 'P1 vs P2 — CHOOSE YOUR FIGHTER';
@@ -120,6 +130,7 @@
       var nm = el('div', 'select-name', card); nm.textContent = d.key; nm.style.color = d.color;
       var role = el('div', 'select-role', card); role.textContent = d.role;
       var fr = el('div', 'select-frame', card); fr.textContent = d.frame; fr.style.color = d.color;
+      var mv = el('div', 'select-moves', card); mv.textContent = d.moves;
       [['PWR', d.pwr], ['SPD', d.spd], ['RNG', d.rng]].forEach(function (s) {
         var row = el('div', 'select-stat', card);
         var lab = el('span', 'select-stat-lab', row); lab.textContent = s[0];
@@ -131,9 +142,20 @@
       var key = el('div', 'select-key', card); key.textContent = 'PRESS ' + (i + 1) + ' OR CLICK';
       card.addEventListener('click', function () { onPick(i); });
     });
+    // stage pick: two arenas, click (or keys 5/6) to switch — the selected
+    // one is highlighted; the match starts on the selected stage
+    var stageRow = el('div', 'select-stage-row', sel);
+    var stageLab = el('span', 'select-stage-lab', stageRow); stageLab.textContent = 'STAGE:';
+    var stageBtns = [];
+    STAGE_DEFS.forEach(function (s, i) {
+      var b = el('span', 'select-stage-btn' + (i === 0 ? ' on' : ''), stageRow);
+      b.textContent = s.name;
+      b.addEventListener('click', function () { if (onStage) onStage(s.key); });
+      stageBtns.push(b);
+    });
     var hint = el('div', 'select-hint', sel);
     hint.textContent = 'P2 — press any key to join (AI fights until you do)';
-    return sel;
+    return { el: sel, stageBtns: stageBtns };
   }
 
   function setPips(pips, won) {
@@ -210,5 +232,5 @@
     setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 850);
   }
 
-  window.EMBER.ui = { buildHUD, setFighters, buildSelect, SELECT_DEFS, update, callout, banner, showCombo, damageNumber };
+  window.EMBER.ui = { buildHUD, setFighters, buildSelect, SELECT_DEFS, STAGE_DEFS, update, callout, banner, showCombo, damageNumber };
 })();

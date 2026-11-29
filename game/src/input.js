@@ -14,7 +14,8 @@
     ArrowLeft: 'left2', ArrowRight: 'right2', ArrowUp: 'jump2', ArrowDown: 'dash2',
     Comma: 'jab2', Period: 'heavy2', Slash: 'block2', ShiftRight: 'super2',
     Enter: 'start', Space: 'start',
-    Digit1: 'pick1', Digit2: 'pick2', Digit3: 'pick3',
+    Digit1: 'pick1', Digit2: 'pick2', Digit3: 'pick3', Digit4: 'pick4',
+    Digit5: 'stage1', Digit6: 'stage2',
   };
 
   window.addEventListener('keydown', function (e) {
@@ -29,6 +30,9 @@
     if (e.code === 'Digit1') window.EMBER.input.pick = 1;
     if (e.code === 'Digit2') window.EMBER.input.pick = 2;
     if (e.code === 'Digit3') window.EMBER.input.pick = 3;
+    if (e.code === 'Digit4') window.EMBER.input.pick = 4;
+    if (e.code === 'Digit5') window.EMBER.input.stagePick = 'foundry';
+    if (e.code === 'Digit6') window.EMBER.input.stagePick = 'market';
   });
   window.addEventListener('keyup', function (e) {
     var a = MAP[e.code];
@@ -50,7 +54,8 @@
     edges = {};
     window.EMBER.input.startPressed = false;
     window.EMBER.input.pick = 0;
+    window.EMBER.input.stagePick = null;
   }
 
-  window.EMBER.input = { frameInput: frameInput, endFrame: endFrame, startPressed: false, pick: 0 };
+  window.EMBER.input = { frameInput: frameInput, endFrame: endFrame, startPressed: false, pick: 0, stagePick: null };
 })();

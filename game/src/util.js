@@ -229,6 +229,102 @@
     }, 5);
   }
 
+  // VEXA violet: deep violet base + darker streaks + lavender flecks +
+  // rivets. A grappler's plates are heavy and worn, never flat.
+  function vexaTexture(seed) {
+    return makeTexture(256, 256, function (ctx, w, h, rng) {
+      ctx.fillStyle = '#5e2a8a'; ctx.fillRect(0, 0, w, h);
+      for (var i = 0; i < 70; i++) {
+        var y = Math.floor(rng() * h);
+        ctx.strokeStyle = rng() < 0.5 ? 'rgba(200,150,255,0.22)' : 'rgba(40,10,70,0.3)';
+        ctx.lineWidth = 1 + rng() * 3;
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y + (rng() - 0.5) * 8); ctx.stroke();
+      }
+      for (var b = 0; b < 4; b++) {
+        ctx.fillStyle = 'rgba(30,8,55,0.35)';
+        ctx.fillRect(0, b * 64 + 28, w, 5);
+      }
+      // lavender flecks: worn metal catching light
+      for (var f = 0; f < 26; f++) {
+        var fx = rng() * w, fy = rng() * h, fr = 3 + rng() * 6;
+        var fg = ctx.createRadialGradient(fx, fy, 0, fx, fy, fr);
+        fg.addColorStop(0, 'rgba(216,170,255,0.8)');
+        fg.addColorStop(1, 'rgba(216,170,255,0)');
+        ctx.fillStyle = fg;
+        ctx.beginPath(); ctx.arc(fx, fy, fr, 0, Math.PI * 2); ctx.fill();
+      }
+      // dents
+      for (var d = 0; d < 12; d++) {
+        var dx = rng() * w, dy = rng() * h, dr = 4 + rng() * 7;
+        ctx.fillStyle = 'rgba(35,10,60,0.55)';
+        ctx.beginPath(); ctx.arc(dx, dy, dr, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(216,170,255,0.35)';
+        ctx.beginPath(); ctx.arc(dx - dr * 0.3, dy - dr * 0.3, dr * 0.45, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.strokeStyle = 'rgba(30,8,55,0.5)'; ctx.lineWidth = 10;
+      ctx.strokeRect(0, 0, w, h);
+      // rivets
+      for (var r = 0; r < 24; r++) {
+        var x = Math.floor(rng() * w), yy = Math.floor(rng() * h);
+        ctx.fillStyle = '#2a0a45';
+        ctx.beginPath(); ctx.arc(x, yy, 4, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#d8aaff';
+        ctx.beginPath(); ctx.arc(x - 1, yy - 1, 1.6, 0, Math.PI * 2); ctx.fill();
+      }
+    }, seed);
+  }
+
+  // Lantern Lane floor: dark wood planks + grain + wear. Reads as a market
+  // lane, not the foundry's sandstone tiles.
+  function plankTexture(seed) {
+    return makeTexture(512, 512, function (ctx, w, h, rng) {
+      ctx.fillStyle = '#4a2c16'; ctx.fillRect(0, 0, w, h);
+      var plank = 64;
+      for (var row = 0; row < h / plank; row++) {
+        var off = (row % 2) * plank;
+        for (var col = -1; col < w / plank + 1; col++) {
+          var shade = 0.85 + rng() * 0.3;
+          ctx.fillStyle = 'rgb(' + Math.floor(96 * shade) + ',' + Math.floor(58 * shade) + ',' + Math.floor(32 * shade) + ')';
+          ctx.fillRect(col * plank + off + 2, row * plank + 2, plank - 4, plank - 4);
+          // grain lines
+          for (var g = 0; g < 5; g++) {
+            ctx.strokeStyle = 'rgba(30,16,6,0.4)';
+            ctx.lineWidth = 1 + rng() * 1.5;
+            var gy = row * plank + 6 + rng() * (plank - 12);
+            ctx.beginPath(); ctx.moveTo(col * plank + off + 4, gy);
+            ctx.lineTo(col * plank + off + plank - 4, gy + (rng() - 0.5) * 6); ctx.stroke();
+          }
+        }
+      }
+      ctx.strokeStyle = 'rgba(20,10,4,0.6)'; ctx.lineWidth = 3;
+      for (var i = 0; i < h / plank + 1; i++) {
+        ctx.beginPath(); ctx.moveTo(0, i * plank); ctx.lineTo(w, i * plank); ctx.stroke();
+      }
+      // wear + speckle
+      for (var p = 0; p < 500; p++) {
+        ctx.fillStyle = rng() < 0.5 ? 'rgba(20,10,4,0.25)' : 'rgba(255,200,140,0.15)';
+        ctx.fillRect(rng() * w, rng() * h, 2, 2);
+      }
+    }, seed);
+  }
+
+  // Dusk sky for Lantern Lane: deep purple up top, warm orange at the
+  // horizon — a different sky from the foundry's bright golden-hour blue.
+  function marketSkyTexture() {
+    var c = document.createElement('canvas');
+    c.width = 4; c.height = 256;
+    var ctx = c.getContext('2d');
+    var g = ctx.createLinearGradient(0, 0, 0, 256);
+    g.addColorStop(0, '#2a1a4a');
+    g.addColorStop(0.45, '#6a3a6a');
+    g.addColorStop(0.75, '#c65a4a');
+    g.addColorStop(1, '#ff8a3d');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, 4, 256);
+    var tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }
+
   window.EMBER = window.EMBER || {};
-  window.EMBER.util = { mulberry32, clamp, lerp, makeTexture, brassTexture, cinderTexture, goldTexture, stoneTexture, brickTexture, furnaceTexture, skyTexture, sparkTexture };
+  window.EMBER.util = { mulberry32, clamp, lerp, makeTexture, brassTexture, cinderTexture, goldTexture, vexaTexture, plankTexture, stoneTexture, brickTexture, furnaceTexture, skyTexture, marketSkyTexture, sparkTexture };
 })();

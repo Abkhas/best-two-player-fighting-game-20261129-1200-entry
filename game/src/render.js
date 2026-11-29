@@ -7,7 +7,7 @@
 
   var W = 1280, H = 800;
 
-  function init(canvas) {
+  function init(canvas, stageKey) {
     var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true });
     renderer.setSize(W, H, false);
     renderer.setPixelRatio(1);
@@ -18,8 +18,23 @@
     var camera = new THREE.PerspectiveCamera(50, W / H, 0.1, 120);
     camera.position.set(0, 1.9, 6.4);
     camera.lookAt(0, 1.35, 0);
-    var stage = window.EMBER.stage.buildStage(scene);
-    return { renderer: renderer, scene: scene, camera: camera, stage: stage };
+    // both arenas are built once; only one is visible at a time (switching
+    // is a visibility toggle + fog swap, never a rebuild)
+    var foundry = window.EMBER.stage.buildStage();
+    var market = window.EMBER.stage.buildStageMarket();
+    scene.add(foundry.group);
+    scene.add(market.group);
+    var stages = { foundry: foundry, market: market };
+    function setStage(key) {
+      var k = key === 'market' ? 'market' : 'foundry';
+      stages.foundry.group.visible = (k === 'foundry');
+      stages.market.group.visible = (k === 'market');
+      var s = stages[k];
+      scene.fog = new THREE.Fog(s.fogColor, s.fogNear, s.fogFar);
+      return k;
+    }
+    var active = setStage(stageKey || 'foundry');
+    return { renderer: renderer, scene: scene, camera: camera, stages: stages, setStage: setStage, stage: active };
   }
 
   // ---- fx pools ----
@@ -231,7 +246,8 @@
     view.head.rotation.set(0, 0, 0);
     view.hips.rotation.set(0, 0, 0);
     g.rotation.z = 0;
-    view.hips.position.y = (view.def === 'BRASS' ? 0.82 : view.def === 'SPARK' ? 0.78 : 0.58) + bob + hover;
+    if (view.chain) view.chain.rotation.z = 0;
+    view.hips.position.y = (view.def === 'BRASS' ? 0.82 : view.def === 'SPARK' ? 0.78 : view.def === 'VEXA' ? 0.8 : 0.58) + bob + hover;
 
     if (f.state === 'ko') {
       g.rotation.z = f.facing === 1 ? -1.35 : 1.35;
@@ -279,6 +295,12 @@
         view.armR.rotation.z = 2.4; // hammer overhead
         view.hips.rotation.z = -0.15;
         if (view.hammer) view.hammer.rotation.z = 0.2;
+      } else if (view.def === 'VEXA') {
+        // IRON MAELSTROM: both arms up, chain spinning overhead — the
+        // grappler whirls the chain in a wide arc, feet planted
+        view.armL.rotation.z = -2.4; view.armR.rotation.z = 2.4;
+        view.hips.rotation.z = 0;
+        if (view.chain) view.chain.rotation.z = 0.6;
       } else if (view.def === 'SPARK') {
         // FIREWORK FINALE: both arms up, mortar skyward, wisp rises
         view.armL.rotation.z = -2.4; view.armR.rotation.z = 2.4;
@@ -315,6 +337,7 @@
       if (po.head != null) view.head.rotation.z = po.head;
       if (po.hips != null) view.hips.rotation.z = po.hips;
       if (po.hammer != null && view.hammer) view.hammer.rotation.z = po.hammer;
+      if (po.chain != null && view.chain) view.chain.rotation.z = po.chain;
     }
     // hit flash: tint the torso material briefly
     if (f.flashT > 0 && view.torso) {

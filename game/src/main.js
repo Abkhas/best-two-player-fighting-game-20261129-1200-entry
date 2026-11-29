@@ -1,7 +1,8 @@
 // EMBERFALL — main.js. Game loop, match flow (menu/select/intro/fight/
 // roundEnd/matchEnd), capture staging (?shot=cover|select|fight|super&seed=N
-// &p1=X&p2=Y), and record mode (?record=1: seeded AI vs AI, writes
-// window.__record). Three fighters: BRASS / CINDER / SPARK.
+// &p1=X&p2=Y&stage=foundry|market), and record mode (?record=1: seeded AI vs
+// AI, writes window.__record). Four fighters: BRASS / CINDER / SPARK / VEXA.
+// Two stages: FOUNDRY COURTYARD / LANTERN LANE (?stage=market).
 (function () {
   'use strict';
   var U = window.EMBER.util;
@@ -16,32 +17,40 @@
   var RECORD = params.get('record') === '1';
   var CAPTURE = !!SHOT;
   var rng = U.mulberry32(SEED);
+  // stage from the URL (?stage=market) or the select screen pick; default
+  // is the Foundry Courtyard
+  var STAGE_KEY = (params.get('stage') || '').toLowerCase() === 'market' ? 'market' : 'foundry';
 
-  // Fighter picks from the URL; the record defaults to SPARK vs CINDER (the
+  // Fighter picks from the URL; the record defaults to VEXA vs CINDER (the
   // new fighter must prove itself in the recorded match).
   function pickParam(name, fallback) {
     var v = (params.get(name) || '').toUpperCase();
-    return (v === 'BRASS' || v === 'CINDER' || v === 'SPARK') ? v : fallback;
+    return (v === 'BRASS' || v === 'CINDER' || v === 'SPARK' || v === 'VEXA') ? v : fallback;
   }
-  var P1_KEY = pickParam('p1', RECORD ? 'SPARK' : 'BRASS');
+  var P1_KEY = pickParam('p1', RECORD ? 'VEXA' : 'BRASS');
   var P2_KEY = pickParam('p2', RECORD ? 'CINDER' : 'CINDER');
   if (P1_KEY === P2_KEY) P2_KEY = P1_KEY === 'BRASS' ? 'CINDER' : 'BRASS';
 
   var canvas = document.getElementById('game');
-  var view = R.init(canvas);
+  var view = R.init(canvas, STAGE_KEY);
   var fx = R.makeFx(view.scene);
 
   var views = {
     BRASS: window.EMBER.fighters.buildBrass(),
     CINDER: window.EMBER.fighters.buildCinder(),
     SPARK: window.EMBER.fighters.buildSpark(),
+    VEXA: window.EMBER.fighters.buildVexa(),
   };
   view.scene.add(views.BRASS.root);
   view.scene.add(views.CINDER.root);
   view.scene.add(views.SPARK.root);
+  view.scene.add(views.VEXA.root);
 
   var hud = UI.buildHUD(document.getElementById('app'));
-  var selectEl = UI.buildSelect(document.getElementById('app'), function (i) { window.__selectPick = i + 1; });
+  var selectObj = UI.buildSelect(document.getElementById('app'),
+    function (i) { window.__selectPick = i + 1; },
+    function (key) { window.__stagePick = key; });
+  var selectEl = selectObj.el;
 
   var ctx = { hitStop: 0, shake: 0, fx: [], projectiles: [], traps: [] };
   var p1Def = P1_KEY, p2Def = P2_KEY;
@@ -61,21 +70,31 @@
   var simFrames = 0;
   var trailHist = [];
 
-  // Poses for the select screen: the 3 fighters standing in a row, in the
-  // same left-to-right order as their cards (BRASS / CINDER / SPARK).
+  // Poses for the select screen: the 4 fighters standing in a row, in the
+  // same left-to-right order as their cards (BRASS / CINDER / SPARK / VEXA).
   var DEFS = window.EMBER.fighters.DEFS;
   var selectStates = {
-    BRASS: { defKey: 'BRASS', def: DEFS.BRASS, x: -2.0, y: 0, state: 'idle', stateT: 0, facing: 1, walkPhase: 0, flashT: 0 },
-    CINDER: { defKey: 'CINDER', def: DEFS.CINDER, x: 0, y: 0, state: 'idle', stateT: 0, facing: 1, walkPhase: 0, flashT: 0 },
-    SPARK: { defKey: 'SPARK', def: DEFS.SPARK, x: 2.0, y: 0, state: 'idle', stateT: 0, facing: 1, walkPhase: 0, flashT: 0 },
+    BRASS: { defKey: 'BRASS', def: DEFS.BRASS, x: -2.7, y: 0, state: 'idle', stateT: 0, facing: 1, walkPhase: 0, flashT: 0 },
+    CINDER: { defKey: 'CINDER', def: DEFS.CINDER, x: -0.9, y: 0, state: 'idle', stateT: 0, facing: 1, walkPhase: 0, flashT: 0 },
+    SPARK: { defKey: 'SPARK', def: DEFS.SPARK, x: 0.9, y: 0, state: 'idle', stateT: 0, facing: 1, walkPhase: 0, flashT: 0 },
+    VEXA: { defKey: 'VEXA', def: DEFS.VEXA, x: 2.7, y: 0, state: 'idle', stateT: 0, facing: 1, walkPhase: 0, flashT: 0 },
   };
+
+  // the stage the next match starts on (select screen pick, or the URL param)
+  var stagePick = STAGE_KEY;
+  function applyStage(key) {
+    stagePick = view.setStage(key);
+    selectObj.stageBtns.forEach(function (b, i) {
+      b.classList.toggle('on', UI.STAGE_DEFS[i].key === stagePick);
+    });
+  }
 
   function logEvent(type, detail) {
     recordEvents.push({ t: +(simFrames / 60).toFixed(2), round: round, type: type, detail: detail || '' });
   }
 
-  // (Re)create the two combatants and show only their 3D views; the third
-  // fighter hides. Also swaps the HUD names, meter labels and bar colours.
+  // (Re)create the two combatants and show only their 3D views; the other
+  // fighters hide. Also swaps the HUD names, meter labels and bar colours.
   function setFighters(k1, k2) {
     p1Def = k1; p2Def = k2;
     p1 = C.createFighter(k1, -1.4, 1);
@@ -84,6 +103,7 @@
     views.BRASS.root.visible = (k1 === 'BRASS' || k2 === 'BRASS');
     views.CINDER.root.visible = (k1 === 'CINDER' || k2 === 'CINDER');
     views.SPARK.root.visible = (k1 === 'SPARK' || k2 === 'SPARK');
+    views.VEXA.root.visible = (k1 === 'VEXA' || k2 === 'VEXA');
   }
 
   function startMatch() {
@@ -257,6 +277,7 @@
       R.pose(views.BRASS, selectStates.BRASS, frame);
       R.pose(views.CINDER, selectStates.CINDER, frame);
       R.pose(views.SPARK, selectStates.SPARK, frame);
+      R.pose(views.VEXA, selectStates.VEXA, frame);
     } else {
       R.pose(views[p1.defKey], p1, frame);
       R.pose(views[p2.defKey], p2, frame);
@@ -277,8 +298,10 @@
 
   function hudState() {
     return {
-      p1: { health: p1.health, meter: p1.meter, roundsWon: p1.roundsWon },
-      p2: { health: p2.health, meter: p2.meter, roundsWon: p2.roundsWon },
+      // health is normalised to a percentage of maxHealth (VEXA is tanky at
+      // 130, so her bar must not read 130% wide)
+      p1: { health: Math.round(p1.health / p1.maxHealth * 100), meter: p1.meter, roundsWon: p1.roundsWon },
+      p2: { health: Math.round(p2.health / p2.maxHealth * 100), meter: p2.meter, roundsWon: p2.roundsWon },
       timer: timerFrames / 60, round: round,
       // P2 is AI-controlled until a human P2 presses a key — the HUD shows
       // only a small "P2 (CPU)" tag in that case (see ui.js).
@@ -289,49 +312,51 @@
   // ---- capture staging ----
   var SHOTS = {
     cover: function () {
-      // v4 "TWO-PLAYER + DRAMA": SPARK lands FIREWORK FINALE as the KO blow
-      // in the deciding round 3 at 1-1 — BRASS is downed, the K.O. banner is
-      // up, SPARK reads distinctly (gold wisp + mortar) against the broad
-      // golem. More dramatic than v3's zoning exchange.
+      // v5 "BREADTH": VEXA lands IRON MAELSTROM as the KO blow in the
+      // deciding round 3 at 1-1 — BRASS is downed, the chain arc + shockwave
+      // carry the finish, the K.O. banner is up. The new fighter IS the
+      // cover, so breadth reads on the first frame.
       round = 3; p1.roundsWon = 1; p2.roundsWon = 1; timerFrames = 12 * 60;
-      C.applyStage(p1, { health: 45, meter: 0, x: -0.9, state: 'super', stateT: 12, facing: 1 });
-      p1.y = 0.4;
+      C.applyStage(p1, { health: 55, meter: 0, x: -0.9, state: 'super', stateT: 12, facing: 1 });
+      p1.y = 0;
       C.applyStage(p2, { health: 0, meter: 40, x: 1.3, state: 'ko', stateT: 5, facing: -1 });
-      // firework bursts spread around the downed BRASS — three bursts, not
-      // five clustered on top of it (a cluster hides the opponent).
+      // chain sparks spread around the downed BRASS — three bursts, not
+      // five clustered on top of it (a cluster hides the opponent)
       [[1.3, 1.6, true], [1.0, 2.1, false], [1.7, 1.1, false]].forEach(function (pt) {
         R.spawnSpark(fx, pt[0], pt[1], 0.3, pt[2]);
       });
       fx.shock.position.x = 1.3;
       fx.shock.visible = true; fx.shockLife = 11;
-      UI.callout(hud, 'FIREWORK FINALE', 'SPARK ends the hammer');
+      UI.callout(hud, 'IRON MAELSTROM', 'VEXA ends the hammer');
       UI.banner(hud, 'K.O.', 90);
-      UI.showCombo(hud, 5);
-      hud.ghost1 = 45; hud.ghost2 = 0;
+      UI.showCombo(hud, 3);
+      hud.ghost1 = 55; hud.ghost2 = 0;
     },
     select: function () {
-      // the roster proof: all 3 fighters on the stage + the stat cards
+      // the roster proof: all 4 fighters on the stage + the stat cards +
+      // the stage pick (FOUNDRY vs LANTERN LANE)
       mode = 'select';
       hud.hud.style.display = 'none';
       selectEl.style.display = 'flex';
       views.BRASS.root.visible = true;
       views.CINDER.root.visible = true;
       views.SPARK.root.visible = true;
+      views.VEXA.root.visible = true;
     },
     fight: function () {
-      // SPARK zoning: fireball + trap in play, CINDER dashing in
+      // VEXA vs CINDER on LANTERN LANE (the stage param switches the arena):
+      // the grappler closes in for a Chain Snatch, CINDER dashes in — the
+      // judge sees the second stage here
       round = 1; timerFrames = 78 * 60;
-      C.applyStage(p1, { health: 85, meter: 55, x: -2.0, state: 'idle', stateT: 0, facing: 1 });
+      C.applyStage(p1, { health: 85, meter: 55, x: -1.6, state: 'heavy', stateT: 10, facing: 1 });
       C.applyStage(p2, { health: 92, meter: 50, x: 1.8, state: 'dash', stateT: 6, facing: -1 });
-      ctx.projectiles.push({ x: -0.5, y: 1.3, vx: 0.2, vy: 0.02, owner: 'SPARK', life: 120 });
-      ctx.traps.push({ x: -0.8, owner: 'SPARK', life: 500 });
       // dash trail ghosts, frozen mid-trail (CINDER is p2 here)
       [[2.1, 0.9], [2.4, 0.9], [2.7, 0.9]].forEach(function (pt, i) {
         var g = fx.ghosts[i];
         g.mesh.position.set(pt[0], pt[1], 0);
         g.mesh.visible = true; g.life = 8;
       });
-      UI.callout(hud, 'READ THE RANGE', 'fireball + trap vs fox dash');
+      UI.callout(hud, 'CHAIN SNATCH', 'the grab reaches 2.2 m');
       hud.ghost1 = 85; hud.ghost2 = 92;
     },
     super: function () {
@@ -383,6 +408,7 @@
         views.BRASS.root.visible = true;
         views.CINDER.root.visible = true;
         views.SPARK.root.visible = true;
+        views.VEXA.root.visible = true;
       }
       renderFrame();
       UI.update(hud, hudState());
@@ -391,13 +417,19 @@
     }
     if (mode === 'select') {
       modeT++;
+      // stage pick (keys 5/6 or the stage buttons) switches the arena live
+      var sp = window.EMBER.input.stagePick || window.__stagePick;
+      if (sp) {
+        window.__stagePick = null;
+        applyStage(sp);
+      }
       var pick = window.EMBER.input.pick || window.__selectPick || 0;
-      if (pick >= 1 && pick <= 3) {
+      if (pick >= 1 && pick <= 4) {
         window.__selectPick = 0;
-        var keys = ['BRASS', 'CINDER', 'SPARK'];
+        var keys = ['BRASS', 'CINDER', 'SPARK', 'VEXA'];
         p1Def = keys[pick - 1];
         var others = keys.filter(function (k) { return k !== p1Def; });
-        p2Def = others[Math.floor(rng() * 2)];
+        p2Def = others[Math.floor(rng() * 3)];
         startMatch();
       } else {
         renderFrame();

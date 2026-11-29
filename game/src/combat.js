@@ -9,13 +9,14 @@
 
   var ARENA_MIN = -5.2, ARENA_MAX = 5.2;
   var PUSH = 0.32; // body push distance
-  var SUPER_NAMES = { BRASS: 'MOLTEN SLAM', CINDER: 'EMBER DASH', SPARK: 'FIREWORK FINALE' };
+  var SUPER_NAMES = { BRASS: 'MOLTEN SLAM', CINDER: 'EMBER DASH', SPARK: 'FIREWORK FINALE', VEXA: 'IRON MAELSTROM' };
 
   function createFighter(defKey, x, facing) {
     var d = DEFS[defKey];
+    var maxHp = d.health || 100;
     return {
       defKey: defKey, def: d, x: x, y: 0, vy: 0, facing: facing,
-      state: 'idle', stateT: 0, health: 100, meter: 0, roundsWon: 0,
+      state: 'idle', stateT: 0, health: maxHp, maxHealth: maxHp, meter: 0, roundsWon: 0,
       blocking: false, parryT: 0, hitId: 0, lastHitBy: -1,
       combo: 0, comboT: 0, counterHits: 0, parries: 0, supersUsed: 0,
       walkPhase: 0, flashT: 0, staggerT: 0, koT: 0,
@@ -110,12 +111,16 @@
         : f.state === 'heavy' ? { startup: d.heavyStartup, active: d.heavyActive, recovery: d.heavyRecovery, range: d.heavyRange, dmg: d.heavyDmg, big: true }
         : { startup: 10, active: 14, recovery: 20, range: d.heavyRange + 0.4, dmg: d.superDmg, big: true };
       var total = atk.startup + atk.active + atk.recovery;
-      // super: BRASS leaps, CINDER dashes through, SPARK hovers and fires
+      // super: BRASS leaps, CINDER dashes through, SPARK hovers and fires,
+      // VEXA plants her feet and whirls the chain (the arc is the hit)
       if (f.state === 'super') {
         if (f.defKey === 'BRASS') {
           if (f.stateT <= 10) { f.y = Math.sin((f.stateT / 10) * Math.PI) * 1.4; }
           else { f.y = Math.max(0, f.y - 0.35); if (f.y === 0 && f.stateT === 11) ctx.fx.push({ type: 'shockwave', x: f.x, y: 0.1 }); }
           f.x += f.facing * 0.06;
+        } else if (f.defKey === 'VEXA') {
+          if (f.stateT === 11) ctx.fx.push({ type: 'shockwave', x: f.x, y: 0.1 });
+          ctx.shake = Math.max(ctx.shake, 2);
         } else if (f.defKey === 'CINDER') {
           f.x += f.facing * 0.22;
           f.x = clamp(f.x, ARENA_MIN, ARENA_MAX);
@@ -173,6 +178,14 @@
           if (res === 'hit') {
             f.lastHitBy = f.hitId;
             f.combo++; f.comboT = 50;
+            // VEXA's heavy is a command grab (CHAIN SNATCH): on a clean hit
+            // the opponent is yanked to point-blank range — the grab fantasy,
+            // and the reason the grappler wants to be close.
+            if (f.defKey === 'VEXA' && f.state === 'heavy') {
+              opp.x = clamp(f.x + f.facing * 0.8, ARENA_MIN, ARENA_MAX);
+              ctx.fx.push({ type: 'callout', text: 'CHAIN SNATCH', sub: 'VEXA drags ' + opp.defKey + ' in' });
+              ctx.shake = Math.max(ctx.shake, 4);
+            }
             if (counter) {
               f.counterHits++;
               ctx.fx.push({ type: 'callout', text: 'COUNTER HIT ×' + Math.max(2, f.combo + 1) + ' · PUNISH', sub: '' });
@@ -301,9 +314,10 @@
   }
 
   // Apply a staged snapshot (used by capture): set health/meters/round/pips
-  // and fighter states directly.
+  // and fighter states directly. health is a PERCENTAGE of maxHealth (so a
+  // staged 55 means 55% on the bar for any fighter, including tanky VEXA).
   function applyStage(f, snap) {
-    if (snap.health != null) f.health = snap.health;
+    if (snap.health != null) f.health = Math.round(snap.health / 100 * f.maxHealth);
     if (snap.meter != null) f.meter = snap.meter;
     if (snap.x != null) f.x = snap.x;
     if (snap.state) { f.state = snap.state; f.stateT = snap.stateT || 0; }

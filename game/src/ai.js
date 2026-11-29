@@ -40,6 +40,21 @@
         else if (dist >= 2.0 && dist <= 4.6) ai.plan = 'zone';
         else if (dist > 4.6) ai.plan = 'zone';
         else ai.plan = 'space';
+      } else if (self.defKey === 'VEXA') {
+        // Grappler: close the distance at all costs, but NEVER spam the
+        // 16f grab at point-blank — a 4f jab counters it every time (the
+        // record proved it: 33 counter hits). The grab's real advantage is
+        // its 2.2 m reach: at 1.1–2.2 m the opponent's jab cannot reach but
+        // the grab can. So: jab up close, grab from the safe band or on a
+        // whiff punish, block when the opponent swings, super in range.
+        if (oppAttacking && dist < 2.2 && rng() < 0.5) ai.plan = 'block';
+        else if (self.meter >= 100 && dist < 2.4 && rng() < 0.6) ai.plan = 'super';
+        else if (oppWhiffed && dist <= self.def.heavyRange) ai.plan = 'grab';
+        else if (opp.state === 'stagger' && dist <= self.def.heavyRange) ai.plan = 'grab'; // parry punish: the grappler's free grab
+        else if (dist <= self.def.jabRange) ai.plan = 'attack';
+        else if (dist > self.def.jabRange && dist <= self.def.heavyRange * 0.95 && rng() < 0.45) ai.plan = 'grab';
+        else if (dist > 3.4 && rng() < 0.25) ai.plan = 'chase';
+        else ai.plan = 'approach';
       } else if (oppAttacking && dist < 2.2 && rng() < 0.45) ai.plan = 'block';
       else if (oppWhiffed && dist < 2.6) ai.plan = 'punish';
       else if (self.meter >= 100 && dist < 2.4 && rng() < 0.5) ai.plan = 'super';
@@ -55,6 +70,13 @@
     if (self.state === 'block' && ai.plan !== 'block') { out.block = false; return out; }
 
     switch (ai.plan) {
+      case 'grab': // VEXA: the command grab — heavy at 2.2 range
+        out.heavy = true;
+        break;
+      case 'chase': // VEXA: dash in to close the gap
+        if (dirTo === 1) out.right = true; else out.left = true;
+        out.dash = true;
+        break;
       case 'zone': // SPARK: stand off and toss an Ember fireball
         out.heavy = true;
         break;
