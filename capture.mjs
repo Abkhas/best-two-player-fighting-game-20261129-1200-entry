@@ -23,15 +23,18 @@ const p2Arg = process.argv.find((a) => a.startsWith('--p2'));
 const REC_P1 = p1Arg ? p1Arg.split('=')[1] : 'VEXA';
 const REC_P2 = p2Arg ? p2Arg.split('=')[1] : 'CINDER';
 
-// v5 "BREADTH": the cover is VEXA's IRON MAELSTROM KO (the new fighter IS
-// the cover); shot 2 is the select screen (4 cards + stage pick); shot 3
-// is VEXA vs CINDER on LANTERN LANE (the second stage, via &stage=market);
-// shot 4 is SPARK's FIREWORK FINALE on the foundry.
+// v6 "SYSTEMS": the cover is VEXA's IRON MAELSTROM KO (the new fighter IS
+// the cover); shot 2 is the select screen (4 cards with per-move frame
+// TABLES + stage pick); shot 3 is VEXA vs CINDER on LANTERN LANE (the second
+// stage, via &stage=market); shot 4 is the WINNER screen — a real seeded
+// match (VEXA vs CINDER, &record=1) run live in the page, screenshotted at
+// match end with the real match stats on it (replaces the super shot; the
+// cover still carries a super finish).
 const SHOTS = [
   { name: '01-cover.jpg', shot: 'cover', p1: 'VEXA', p2: 'BRASS', stage: 'foundry' },
   { name: '02-select.jpg', shot: 'select', stage: 'foundry' },
   { name: '03-fight.jpg', shot: 'fight', p1: 'VEXA', p2: 'CINDER', stage: 'market' },
-  { name: '04-super.jpg', shot: 'super', p1: 'SPARK', p2: 'CINDER', stage: 'foundry' },
+  { name: '04-winner.jpg', shot: 'winner', p1: 'VEXA', p2: 'CINDER', stage: 'foundry', record: true },
 ];
 
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg' };
@@ -73,8 +76,11 @@ async function main() {
     async function shot(s) {
       const pair = s.p1 ? `&p1=${s.p1}&p2=${s.p2}` : '';
       const stage = s.stage ? `&stage=${s.stage}` : '';
-      await page.goto(base + `/index.html?shot=${s.shot}&seed=${SEED}${pair}${stage}`, { waitUntil: 'domcontentloaded' });
-      await page.waitForFunction('window.__shotReady === true', null, { timeout: 60000 });
+      const rec = s.record ? '&record=1' : '';
+      await page.goto(base + `/index.html?shot=${s.shot}&seed=${SEED}${pair}${stage}${rec}`, { waitUntil: 'domcontentloaded' });
+      // the winner shot runs a full seeded match live — give it the record
+      // timeout (300 s), not the staged-shot 60 s
+      await page.waitForFunction('window.__shotReady === true', null, { timeout: s.record ? 300000 : 60000 });
       await page.waitForTimeout(500);
       let quality = 82;
       let size = 0;

@@ -1,8 +1,10 @@
 // EMBERFALL — main.js. Game loop, match flow (menu/select/intro/fight/
-// roundEnd/matchEnd), capture staging (?shot=cover|select|fight|super&seed=N
-// &p1=X&p2=Y&stage=foundry|market), and record mode (?record=1: seeded AI vs
-// AI, writes window.__record). Four fighters: BRASS / CINDER / SPARK / VEXA.
-// Two stages: FOUNDRY COURTYARD / LANTERN LANE (?stage=market).
+// roundEnd/matchEnd + winner screen), capture staging (?shot=cover|select|
+// fight|super|winner&seed=N&p1=X&p2=Y&stage=foundry|market — the winner shot
+// runs a real seeded match and screenshots the live winner screen at match
+// end), and record mode (?record=1: seeded AI vs AI, writes window.__record).
+// Four fighters: BRASS / CINDER / SPARK / VEXA. Two stages: FOUNDRY
+// COURTYARD / LANTERN LANE (?stage=market).
 (function () {
   'use strict';
   var U = window.EMBER.util;
@@ -51,6 +53,7 @@
     function (i) { window.__selectPick = i + 1; },
     function (key) { window.__stagePick = key; });
   var selectEl = selectObj.el;
+  var winnerObj = UI.buildWinner(document.getElementById('app'));
 
   var ctx = { hitStop: 0, shake: 0, fx: [], projectiles: [], traps: [] };
   var p1Def = P1_KEY, p2Def = P2_KEY;
@@ -111,6 +114,7 @@
     round = 1;
     hud.menu.style.display = 'none';
     selectEl.style.display = 'none';
+    UI.hideWinner(winnerObj);
     hud.hud.style.display = '';
     startRound();
   }
@@ -136,11 +140,30 @@
       UI.banner(hud, winner.defKey + ' WINS THE MATCH', 200);
       SND.ko();
       logEvent('match', winner.defKey + ' wins the match ' + p1.roundsWon + '-' + p2.roundsWon);
+      // the winner screen replaces the HUD at match end (the HUD hides so
+      // no health bars/banner show through the overlay's open top)
+      hud.hud.style.display = 'none';
+      UI.showWinner(winnerObj, matchStats(winner));
       if (RECORD) finishRecord(winner);
     } else {
       round++;
       startRound();
     }
+  }
+
+  // Match stats for the winner screen + record.json: per-player parries,
+  // blocks, counters, damage dealt (the damage the opponent took), supers.
+  // All real, from the live fighters' cumulative match counters.
+  var FIGHTER_COLORS = { BRASS: '#e8912a', CINDER: '#2fd8c4', SPARK: '#ffd23e', VEXA: '#a86ef0' };
+  function matchStats(winner) {
+    function s(f, opp) {
+      return { fighter: f.defKey, color: FIGHTER_COLORS[f.defKey], parries: f.parries, blocks: f.blocks, counters: f.counterHits, damage: opp.damageTaken, supers: f.supersUsed };
+    }
+    return {
+      winner: winner.defKey, winnerColor: FIGHTER_COLORS[winner.defKey],
+      score: p1.roundsWon + '-' + p2.roundsWon, duration_s: +(simFrames / 60).toFixed(1),
+      p1: s(p1, p2), p2: s(p2, p1),
+    };
   }
 
   function finishRecord(winner) {
@@ -150,8 +173,8 @@
       game: 'EMBERFALL', seed: SEED,
       winner: winner.defKey, score: p1.roundsWon + '-' + p2.roundsWon,
       rounds: round, duration_s: +(simFrames / 60).toFixed(1),
-      p1: { fighter: p1.defKey, health: Math.round(p1.health), meter: Math.round(p1.meter), parries: p1.parries, counterHits: p1.counterHits, supers: p1.supersUsed },
-      p2: { fighter: p2.defKey, health: Math.round(p2.health), meter: Math.round(p2.meter), parries: p2.parries, counterHits: p2.counterHits, supers: p2.supersUsed },
+      p1: { fighter: p1.defKey, health: Math.round(p1.health), meter: Math.round(p1.meter), parries: p1.parries, counterHits: p1.counterHits, supers: p1.supersUsed, blocks: p1.blocks, damageDealt: p2.damageTaken },
+      p2: { fighter: p2.defKey, health: Math.round(p2.health), meter: Math.round(p2.meter), parries: p2.parries, counterHits: p2.counterHits, supers: p2.supersUsed, blocks: p2.blocks, damageDealt: p1.damageTaken },
       events: recordEvents,
     };
     window.__recordDone = true;
@@ -394,7 +417,10 @@
   // ---- main loop ----
   function loop() {
     requestAnimationFrame(loop);
-    if (CAPTURE) {
+    // staged shots render one frozen frame — except the winner shot, which
+    // runs a real seeded match (record mode) and screenshots the live winner
+    // screen at match end
+    if (CAPTURE && SHOT !== 'winner') {
       renderFrame();
       return;
     }
@@ -445,10 +471,23 @@
       modeT++;
     } else if (mode === 'matchEnd') {
       modeT++;
-      if (modeT > 240 && !RECORD) {
+      if (window.EMBER.input.startPressed) {
+        // rematch: back to the select screen
+        UI.hideWinner(winnerObj);
+        mode = 'select'; modeT = 0;
+        hud.menu.style.display = 'none';
+        selectEl.style.display = 'flex';
+        hud.hud.style.display = 'none';
+        views.BRASS.root.visible = true;
+        views.CINDER.root.visible = true;
+        views.SPARK.root.visible = true;
+        views.VEXA.root.visible = true;
+      } else if (modeT > 240 && !RECORD) {
+        UI.hideWinner(winnerObj);
         hud.menu.style.display = 'block';
         mode = 'menu';
       }
+      window.EMBER.input.endFrame();
     }
     if (mode === 'fight' || mode === 'intro' || mode === 'roundEnd') {
       // record mode runs 16 sim steps per frame (a full 3-round match is
@@ -462,6 +501,11 @@
     UI.update(hud, hudState());
     UI.showCombo(hud, Math.max(p1.combo, p2.combo));
     renderFrame();
+    // winner-shot capture: the match ran live (record mode); once the winner
+    // screen is up and settled, the shot is ready
+    if (SHOT === 'winner' && mode === 'matchEnd' && modeT > 30 && !window.__shotReady) {
+      window.__shotReady = true;
+    }
     // record safety: force a finish if the sim runs too long
     if (RECORD && !recordDone && simFrames > 60 * 60 * 6) {
       var w = p1.health >= p2.health ? p1 : p2;
@@ -473,7 +517,13 @@
   // ---- boot ----
   setFighters(p1Def, p2Def);
   if (CAPTURE) {
-    if (!SHOTS[SHOT]) { document.body.innerHTML = '<div style="color:#fff">unknown shot ' + SHOT + '</div>'; }
+    if (SHOT === 'winner') {
+      // the winner shot runs a real seeded match (record mode: 16 sim steps
+      // per frame) and screenshots the live winner screen at match end —
+      // the stats on it are the real match stats, not staged numbers
+      hud.menu.style.display = 'none';
+      startMatch();
+    } else if (!SHOTS[SHOT]) { document.body.innerHTML = '<div style="color:#fff">unknown shot ' + SHOT + '</div>'; }
     else { stageShot(SHOT); }
   } else if (RECORD) {
     hud.menu.style.display = 'none';

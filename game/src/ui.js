@@ -98,20 +98,18 @@
     h.p2fill.className = 'hp-fill ' + (FILL[p2Key] || 'p2');
   }
 
-  // Character select: 4 cards (name, role, frame data, per-move list,
-  // PWR/SPD/RNG bars), one per fighter, in the same left-to-right order as
-  // the 4 fighters stand on the stage. Frame data is the REAL
-  // startup/recovery (frames) of each fighter's signature move, from
-  // fighters.js (BRASS heavy 14/26, CINDER jab 4/7, SPARK heavy Ember Toss
-  // 7/16, VEXA heavy Chain Snatch 16/30) — display only, never invented.
-  // The moves line lists the other two moves (jab + super: super is
-  // 10 startup / 20 recovery for every fighter, from combat.js), so each
-  // card shows the full 3-move table.
+  // Character select: 4 cards (name, role, per-move frame table, PWR/SPD/RNG
+  // bars), one per fighter, in the same left-to-right order as the 4 fighters
+  // stand on the stage. The frame table is startup / active / recovery for
+  // each fighter's 3 key moves — REAL numbers from fighters.js DEFS (jab +
+  // heavy) and combat.js (super is 10 startup / 14 active / 20 recovery for
+  // every fighter) — display only, never invented. The first row is the
+  // signature move (the old frame-data line, now with the active frames too).
   var SELECT_DEFS = [
-    { key: 'BRASS', role: 'HEAVY — hammer reach', color: '#e8912a', pwr: 90, spd: 40, rng: 60, frame: 'HAMMER 14f / 26f', moves: 'JAB 5f/10f · SUPER 10f/20f' },
-    { key: 'CINDER', role: 'RUSH — fox dash', color: '#2fd8c4', pwr: 55, spd: 90, rng: 45, frame: 'JAB 4f / 7f', moves: 'HEAVY 10f/18f · SUPER 10f/20f' },
-    { key: 'SPARK', role: 'ZONER — firework keep-away', color: '#ffd23e', pwr: 50, spd: 65, rng: 95, frame: 'TOSS 7f / 16f', moves: 'JAB 4f/8f · SUPER 10f/20f' },
-    { key: 'VEXA', role: 'GRAPPLER — chain grab', color: '#a86ef0', pwr: 95, spd: 35, rng: 70, frame: 'GRAB 14f / 30f', moves: 'JAB 5f/9f · SUPER 10f/20f' },
+    { key: 'BRASS', role: 'HEAVY — hammer reach', color: '#e8912a', pwr: 90, spd: 40, rng: 60, table: [['HAMMER', 14, 4, 26], ['JAB', 5, 3, 10], ['SUPER', 10, 14, 20]] },
+    { key: 'CINDER', role: 'RUSH — fox dash', color: '#2fd8c4', pwr: 55, spd: 90, rng: 45, table: [['HEAVY', 10, 4, 18], ['JAB', 4, 3, 7], ['SUPER', 10, 14, 20]] },
+    { key: 'SPARK', role: 'ZONER — firework keep-away', color: '#ffd23e', pwr: 50, spd: 65, rng: 95, table: [['TOSS', 7, 4, 16], ['JAB', 4, 3, 8], ['SUPER', 10, 14, 20]] },
+    { key: 'VEXA', role: 'GRAPPLER — chain grab', color: '#a86ef0', pwr: 95, spd: 35, rng: 70, table: [['GRAB', 14, 4, 30], ['JAB', 5, 3, 9], ['SUPER', 10, 14, 20]] },
   ];
 
   var STAGE_DEFS = [
@@ -129,8 +127,16 @@
       card.style.borderColor = d.color;
       var nm = el('div', 'select-name', card); nm.textContent = d.key; nm.style.color = d.color;
       var role = el('div', 'select-role', card); role.textContent = d.role;
-      var fr = el('div', 'select-frame', card); fr.textContent = d.frame; fr.style.color = d.color;
-      var mv = el('div', 'select-moves', card); mv.textContent = d.moves;
+      // per-move frame table: header + one row per move (startup / active /
+      // recovery). The first row is the signature move, in the fighter colour.
+      var thd = el('div', 'select-table-hd', card); thd.textContent = 'FRAME DATA · START / ACT / REC';
+      var tbl = el('div', 'select-table', card);
+      d.table.forEach(function (row, ri) {
+        var tr = el('div', 'select-trow' + (ri === 0 ? ' sig' : ''), tbl);
+        var mv = el('span', 'select-tmove', tr); mv.textContent = row[0];
+        if (ri === 0) mv.style.color = d.color;
+        var nums = el('span', 'select-tnum', tr); nums.textContent = row[1] + ' / ' + row[2] + ' / ' + row[3];
+      });
       [['PWR', d.pwr], ['SPD', d.spd], ['RNG', d.rng]].forEach(function (s) {
         var row = el('div', 'select-stat', card);
         var lab = el('span', 'select-stat-lab', row); lab.textContent = s[0];
@@ -156,6 +162,59 @@
     var hint = el('div', 'select-hint', sel);
     hint.textContent = 'P2 — press any key to join (AI fights until you do)';
     return { el: sel, stageBtns: stageBtns };
+  }
+
+  // Winner screen: shown at match end (best-of-3 decided). The winner's
+  // name is the largest text; below it a stats table — parries, blocks,
+  // counters, damage dealt, supers landed — per player, from the REAL match
+  // stats on the live fighters (parries/counterHits/supersUsed/blocks tracked
+  // in combat.js; damage dealt by a player = the damage the opponent took).
+  // stats: { winner, winnerColor, score, duration_s, p1: {fighter, parries,
+  // blocks, counters, damage, supers}, p2: {...} }.
+  var WINNER_ROWS = [
+    ['PARRIES', 'parries'], ['BLOCKS', 'blocks'], ['COUNTERS', 'counters'],
+    ['DAMAGE', 'damage'], ['SUPERS', 'supers'],
+  ];
+  function buildWinner(root) {
+    var w = el('div', 'winner', root);
+    w.style.display = 'none';
+    var title = el('div', 'winner-title', w);
+    var sub = el('div', 'winner-sub', w);
+    var table = el('div', 'winner-table', w);
+    var head = el('div', 'winner-row winner-head', table);
+    var headLab = el('span', 'winner-lab', head);
+    var headP1 = el('span', 'winner-num', head);
+    var headP2 = el('span', 'winner-num', head);
+    var rows = WINNER_ROWS.map(function (r) {
+      var row = el('div', 'winner-row', table);
+      var lab = el('span', 'winner-lab', row); lab.textContent = r[0];
+      var n1 = el('span', 'winner-num', row);
+      var n2 = el('span', 'winner-num', row);
+      return { key: r[1], n1: n1, n2: n2, row: row };
+    });
+    var foot = el('div', 'winner-foot', w);
+    foot.textContent = 'PRESS ENTER — REMATCH';
+    return { el: w, title: title, sub: sub, headP1: headP1, headP2: headP2, rows: rows };
+  }
+
+  function showWinner(w, stats) {
+    w.title.textContent = stats.winner + ' WINS';
+    w.title.style.color = stats.winnerColor || '#ffd23e';
+    w.sub.textContent = stats.score + ' · BEST OF 3 · ' + stats.duration_s + ' S';
+    w.headP1.textContent = stats.p1.fighter;
+    w.headP2.textContent = stats.p2.fighter;
+    w.headP1.style.color = stats.p1.color;
+    w.headP2.style.color = stats.p2.color;
+    // the winner's column is highlighted so the result reads at a glance
+    w.rows.forEach(function (r) {
+      r.n1.textContent = String(stats.p1[r.key]);
+      r.n2.textContent = String(stats.p2[r.key]);
+    });
+    w.el.style.display = 'flex';
+  }
+
+  function hideWinner(w) {
+    w.el.style.display = 'none';
   }
 
   function setPips(pips, won) {
@@ -232,5 +291,5 @@
     setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 850);
   }
 
-  window.EMBER.ui = { buildHUD, setFighters, buildSelect, SELECT_DEFS, STAGE_DEFS, update, callout, banner, showCombo, damageNumber };
+  window.EMBER.ui = { buildHUD, setFighters, buildSelect, buildWinner, showWinner, hideWinner, SELECT_DEFS, STAGE_DEFS, update, callout, banner, showCombo, damageNumber };
 })();

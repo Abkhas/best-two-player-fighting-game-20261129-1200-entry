@@ -19,6 +19,10 @@
       state: 'idle', stateT: 0, health: maxHp, maxHealth: maxHp, meter: 0, roundsWon: 0,
       blocking: false, parryT: 0, hitId: 0, lastHitBy: -1,
       combo: 0, comboT: 0, counterHits: 0, parries: 0, supersUsed: 0,
+      // match stats for the winner screen (cumulative across rounds):
+      // blocks = blows blocked (chip 1 each), damageTaken = health lost to
+      // hits + chip — the opponent's damage DEALT is this fighter's taken.
+      blocks: 0, damageTaken: 0,
       walkPhase: 0, flashT: 0, staggerT: 0, koT: 0,
       flickerCd: 0, specialDone: false, specialKind: 'toss', superHits: 0,
     };
@@ -46,12 +50,15 @@
       return 'parried';
     }
     if (f.blocking && !opts.unblockable) {
+      f.blocks++;
+      f.damageTaken += 1;
       f.health = clamp(f.health - 1, 0, 100);
       f.x += (f.facing === 1 ? -1 : 1) * 0.12; // pushback
       ctx.fx.push({ type: 'block', x: f.x, y: 1.2 });
       ctx.fx.push({ type: 'dmg', x: f.x, y: 1.7, text: '1', color: '#cfe8ff' });
       return 'blocked';
     }
+    f.damageTaken += dmg;
     f.health = clamp(f.health - dmg, 0, 100);
     f.flashT = 6;
     if (opts.counter) { f.combo = 0; }
