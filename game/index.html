@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>EMBERFALL — two forge-spirits settle the last ingot</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: #1a0e06; overflow: hidden; }
+  #app { position: relative; width: 1280px; height: 800px; margin: 0 auto; overflow: hidden;
+         font-family: Arial, Helvetica, sans-serif; background: #f7b95c; }
+  #game { position: absolute; left: 0; top: 0; width: 1280px; height: 800px; display: block; }
+  .hud { position: absolute; inset: 0; pointer-events: none; z-index: 5; }
+  .hud-top { position: absolute; top: 16px; left: 24px; right: 24px; display: flex; gap: 18px; align-items: flex-start; }
+  .hp-box { flex: 1; }
+  .hp-box.p2 { text-align: right; }
+  .fighter-name { font-size: 22px; font-weight: 900; letter-spacing: 2px; color: #fff;
+    text-shadow: 2px 2px 0 #2a1a12, -2px 2px 0 #2a1a12, 2px -2px 0 #2a1a12, -2px -2px 0 #2a1a12; }
+  .hp-bar { position: relative; height: 26px; background: #241608; border: 3px solid #2a1a12;
+    border-radius: 4px; overflow: hidden; margin-top: 4px; }
+  .hp-box.p2 .hp-bar { transform: scaleX(-1); }
+  .hp-ghost { position: absolute; inset: 0; width: 100%; background: rgba(255,255,255,0.55); }
+  .hp-fill { position: absolute; inset: 0; width: 100%;
+    background: repeating-linear-gradient(90deg, rgba(0,0,0,0.28) 0 2px, transparent 2px 46px); }
+  .hp-fill.p1 { background-color: #e8912a; }
+  .hp-fill.p2 { background-color: #2fb8a8; }
+  .hp-fill.low { animation: lowpulse 0.7s infinite alternate; }
+  @keyframes lowpulse { from { filter: brightness(1); } to { filter: brightness(1.7); } }
+  .pips { margin-top: 6px; display: flex; gap: 8px; }
+  .hp-box.p2 .pips { justify-content: flex-end; }
+  .pip { width: 16px; height: 16px; border-radius: 50%; border: 3px solid #2a1a12; background: #5a3a1a; display: inline-block; }
+  .pip.won { background: #ffd23e; box-shadow: 0 0 8px #ffd23e; }
+  .hud-mid { text-align: center; width: 150px; flex: none; }
+  .timer { font-size: 46px; font-weight: 900; color: #fff; line-height: 1;
+    text-shadow: 3px 3px 0 #2a1a12, -3px 3px 0 #2a1a12, 3px -3px 0 #2a1a12, -3px -3px 0 #2a1a12; }
+  .round-label { font-size: 17px; font-weight: 900; color: #ffe9a8; letter-spacing: 2px;
+    text-shadow: 2px 2px 0 #2a1a12; margin-top: 2px; }
+  .callout { position: absolute; top: 128px; left: 0; right: 0; text-align: center; opacity: 0; }
+  .callout-main { font-size: 46px; font-weight: 900; color: #ffd23e; letter-spacing: 1px;
+    text-shadow: 3px 3px 0 #2a1a12, -3px 3px 0 #2a1a12, 3px -3px 0 #2a1a12, -3px -3px 0 #2a1a12, 0 0 22px rgba(255,160,40,0.65); }
+  .callout-sub { font-size: 19px; font-weight: 700; color: #fff; margin-top: 2px;
+    text-shadow: 2px 2px 0 #2a1a12; }
+  .combo { position: absolute; top: 210px; right: 40px; text-align: right; opacity: 0; }
+  .combo-n { font-size: 40px; font-weight: 900; color: #ff5a14;
+    text-shadow: 3px 3px 0 #2a1a12, -3px 3px 0 #2a1a12; }
+  .combo-l { font-size: 18px; font-weight: 900; color: #fff; letter-spacing: 3px;
+    text-shadow: 2px 2px 0 #2a1a12; }
+  .meter-box { position: absolute; bottom: 20px; width: 320px; }
+  .meter-box.left { left: 24px; }
+  .meter-box.right { right: 24px; text-align: right; }
+  .meter-label { font-size: 15px; font-weight: 900; color: #ffe9a8; letter-spacing: 1px;
+    text-shadow: 2px 2px 0 #2a1a12; }
+  .meter-bar { height: 16px; background: #241608; border: 3px solid #2a1a12; border-radius: 4px; overflow: hidden; margin-top: 3px; }
+  .meter-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #ff7a10, #ffd23e); }
+  .meter-ready { font-size: 17px; font-weight: 900; color: #ffd23e; margin-top: 3px; opacity: 0;
+    text-shadow: 2px 2px 0 #2a1a12; }
+  .meter-ready.on { opacity: 1; animation: lowpulse 0.5s infinite alternate; }
+  .banner { position: absolute; top: 300px; left: 0; right: 0; text-align: center; opacity: 0; }
+  .banner-text { font-size: 88px; font-weight: 900; color: #ff3b1f; letter-spacing: 4px;
+    text-shadow: 4px 4px 0 #2a1a12, -4px 4px 0 #2a1a12, 4px -4px 0 #2a1a12, -4px -4px 0 #2a1a12, 0 0 30px rgba(255,80,20,0.6); }
+  .menu { position: absolute; inset: 0; z-index: 10; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; text-align: center; color: #fff;
+    background: linear-gradient(180deg, rgba(40,18,4,0.88), rgba(20,10,2,0.94)); }
+  .menu-title { font-size: 92px; font-weight: 900; letter-spacing: 6px; color: #ffd23e;
+    text-shadow: 4px 4px 0 #2a1a12, 0 0 34px rgba(255,160,40,0.7); }
+  .menu-sub { font-size: 22px; font-weight: 700; color: #ffe9a8; margin-top: 6px; }
+  .menu-vs { font-size: 40px; font-weight: 900; margin-top: 26px; }
+  .vs-brass { color: #e8912a; text-shadow: 2px 2px 0 #2a1a12; }
+  .vs-cinder { color: #2fd8c4; text-shadow: 2px 2px 0 #2a1a12; }
+  .vs-x { color: #fff; margin: 0 18px; font-size: 28px; }
+  .menu-controls { display: flex; gap: 60px; margin-top: 30px; font-size: 18px; line-height: 1.75; text-align: left; }
+  .menu-controls b { color: #ffd23e; font-size: 20px; }
+  .menu-go { margin-top: 34px; font-size: 21px; font-weight: 900; color: #fff; letter-spacing: 1px; }
+  .menu-note { margin-top: 12px; font-size: 16px; color: #d8c8a8; }
+  .fx-layer { position: absolute; inset: 0; pointer-events: none; z-index: 6; overflow: hidden; }
+  .dmg-num { position: absolute; font-size: 30px; font-weight: 900;
+    text-shadow: 2px 2px 0 #2a1a12, -2px 2px 0 #2a1a12; animation: floatUp 0.85s ease-out forwards; }
+  @keyframes floatUp { from { transform: translateY(0); opacity: 1; } to { transform: translateY(-46px); opacity: 0; } }
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="game" width="1280" height="800"></canvas>
+</div>
+<script src="vendor/three.min.js"></script>
+<script src="src/util.js"></script>
+<script src="src/fighters.js"></script>
+<script src="src/stage.js"></script>
+<script src="src/combat.js"></script>
+<script src="src/ai.js"></script>
+<script src="src/render.js"></script>
+<script src="src/ui.js"></script>
+<script src="src/sound.js"></script>
+<script src="src/input.js"></script>
+<script src="src/main.js"></script>
+</body>
+</html>

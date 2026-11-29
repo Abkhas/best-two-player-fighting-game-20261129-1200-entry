@@ -1,0 +1,212 @@
+// EMBERFALL — fighters.js. BRASS (brass golem) and CINDER (cinder-fox spirit).
+// Silhouette-first: BRASS is a bulky rectangle with wide shoulders + hammer;
+// CINDER is a slim dart with big ears + tail. Every part gets a dark outline
+// (#2a1a12, never pure black) via an inverted-hull clone.
+(function () {
+  'use strict';
+  var U = window.EMBER.util;
+  var OUTLINE = 0x2a1a12;
+
+  function mat(tex, opts) {
+    var o = opts || {};
+    return new THREE.MeshStandardMaterial({
+      map: tex, roughness: o.roughness != null ? o.roughness : 0.75,
+      metalness: o.metalness != null ? o.metalness : 0.25,
+      emissive: o.emissive || 0x000000, emissiveIntensity: o.ei || 1,
+      flatShading: true,
+    });
+  }
+
+  function box(w, h, d, material) {
+    return new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+  }
+
+  // Inverted-hull outline: a BackSide clone, slightly enlarged, as a child so
+  // it follows every pivot. k is tuned per part (thin parts need more).
+  function outline(mesh, k) {
+    var o = new THREE.Mesh(
+      mesh.geometry,
+      new THREE.MeshBasicMaterial({ color: OUTLINE, side: THREE.BackSide })
+    );
+    o.scale.setScalar(k || 1.06);
+    o.raycast = function () {};
+    mesh.add(o);
+    return mesh;
+  }
+
+  function shadowBlob(rx, rz) {
+    var m = new THREE.Mesh(
+      new THREE.CircleGeometry(1, 24),
+      new THREE.MeshBasicMaterial({ color: 0x1a0e06, transparent: true, opacity: 0.32, depthWrite: false })
+    );
+    m.rotation.x = -Math.PI / 2;
+    m.position.y = 0.02;
+    m.scale.set(rx, rz, 1);
+    return m;
+  }
+
+  // ---------------- BRASS ----------------
+  function buildBrass() {
+    var brassTex = U.brassTexture(11);
+    var darkTex = U.brassTexture(23);
+    var bronze = mat(brassTex, { roughness: 0.55, metalness: 0.35 });
+    var bronzeDark = mat(darkTex, { roughness: 0.6, metalness: 0.3 });
+    var iron = mat(null, { roughness: 0.5, metalness: 0.25 });
+    iron.color = new THREE.Color(0x4a4038);
+    var glow = mat(null, { roughness: 0.4, metalness: 0.1, emissive: 0xff7a18, ei: 1.6 });
+    glow.color = new THREE.Color(0xff8c1a);
+
+    var root = new THREE.Group();
+    root.add(shadowBlob(0.85, 0.55));
+    var hips = new THREE.Group(); hips.position.y = 0.82; root.add(hips);
+
+    // legs (pivot at hips)
+    function leg(side) {
+      var g = new THREE.Group(); g.position.set(0, 0, side * 0.26); hips.add(g);
+      var thigh = outline(box(0.34, 0.42, 0.36, bronze), 1.07); thigh.position.y = -0.21; g.add(thigh);
+      var shin = outline(box(0.3, 0.4, 0.32, bronzeDark), 1.07); shin.position.y = -0.6; g.add(shin);
+      var foot = outline(box(0.36, 0.14, 0.55, iron), 1.08); foot.position.set(0.06, -0.78, 0); g.add(foot);
+      return g;
+    }
+    var legL = leg(-1), legR = leg(1);
+
+    // torso
+    var torso = outline(box(0.98, 0.95, 0.6, bronze), 1.05); torso.position.y = 0.55; hips.add(torso);
+    var chest = outline(box(1.02, 0.5, 0.64, bronzeDark), 1.05); chest.position.y = 0.72; hips.add(chest);
+    // furnace grate on the chest: glowing slits
+    var grate = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.22, 0.05), glow);
+    grate.position.set(0.5, 0.62, 0); hips.add(grate);
+    var grateBar = outline(box(0.06, 0.26, 0.06, iron), 1.2); grateBar.position.set(0.52, 0.62, 0); hips.add(grateBar);
+
+    // head
+    var headG = new THREE.Group(); headG.position.y = 1.28; hips.add(headG);
+    var head = outline(box(0.46, 0.42, 0.44, bronze), 1.07); headG.add(head);
+    var visor = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.11, 0.4), glow);
+    visor.position.set(0.22, 0.05, 0); headG.add(visor);
+    var crest = outline(box(0.3, 0.14, 0.1, bronzeDark), 1.1); crest.position.set(-0.02, 0.27, 0); headG.add(crest);
+    var jaw = outline(box(0.34, 0.12, 0.36, bronzeDark), 1.08); jaw.position.set(0.04, -0.24, 0); headG.add(jaw);
+
+    // arms (pivot at shoulders)
+    function arm(side) {
+      var g = new THREE.Group(); g.position.set(0, 0.92, side * 0.62); hips.add(g);
+      var shoulder = outline(box(0.42, 0.36, 0.42, bronzeDark), 1.07); g.add(shoulder);
+      var upper = outline(box(0.3, 0.5, 0.3, bronze), 1.07); upper.position.y = -0.4; g.add(upper);
+      var fore = outline(box(0.28, 0.46, 0.28, bronze), 1.07); fore.position.y = -0.82; g.add(fore);
+      var fist = outline(box(0.34, 0.3, 0.34, bronzeDark), 1.08); fist.position.y = -1.12; g.add(fist);
+      return g;
+    }
+    var armL = arm(-1), armR = arm(1);
+
+    // hammer in the right fist: long handle + big head, pivot at the fist
+    // (kept compact — a 1.5-unit hammer on a 2.1-unit golem overshoots the
+    // opponent at fighting range; 1.1 reads proportional and lands on guard)
+    var hammer = new THREE.Group(); hammer.position.set(0, -1.12, 0); armR.add(hammer);
+    var handle = outline(new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 1.1, 8), iron), 1.15);
+    handle.rotation.z = Math.PI / 2; handle.position.x = 0.4; hammer.add(handle);
+    var hHead = outline(box(0.45, 0.36, 0.36, bronzeDark), 1.06); hHead.position.set(0.9, 0, 0); hammer.add(hHead);
+    var hFace = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.38, 0.38), glow);
+    hFace.position.set(1.14, 0, 0); hammer.add(hFace);
+    var hPommel = outline(new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6), bronze), 1.2);
+    hPommel.position.set(-0.18, 0, 0); hammer.add(hPommel);
+
+    return {
+      def: 'BRASS', root: root, hips: hips, head: headG, torso: torso,
+      armL: armL, armR: armR, legL: legL, legR: legR, hammer: hammer,
+      height: 2.1, reach: 1.9, speed: 1.0, damage: 1.0, health: 100,
+    };
+  }
+
+  // ---------------- CINDER ----------------
+  function buildCinder() {
+    var tex = U.cinderTexture(31);
+    var fur = mat(tex, { roughness: 0.85, metalness: 0.05 });
+    var furDark = mat(tex, { roughness: 0.9, metalness: 0.05 });
+    furDark.color = new THREE.Color(0x9fd8cf);
+    var ember = mat(null, { roughness: 0.5, metalness: 0.1, emissive: 0xff5a14, ei: 1.4 });
+    ember.color = new THREE.Color(0xff7a20);
+    var eyeMat = mat(null, { roughness: 0.3, metalness: 0.1, emissive: 0x37e6d4, ei: 1.8 });
+    eyeMat.color = new THREE.Color(0x2fe8d8);
+
+    var root = new THREE.Group();
+    root.add(shadowBlob(0.6, 0.4));
+    var hips = new THREE.Group(); hips.position.y = 0.58; root.add(hips);
+
+    function leg(side) {
+      var g = new THREE.Group(); g.position.set(0, 0, side * 0.16); hips.add(g);
+      var thigh = outline(new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.32, 8), fur), 1.12);
+      thigh.position.y = -0.16; g.add(thigh);
+      var shin = outline(new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 0.28, 8), furDark), 1.12);
+      shin.position.y = -0.42; g.add(shin);
+      var foot = outline(box(0.22, 0.08, 0.3, furDark), 1.12); foot.position.set(0.05, -0.55, 0); g.add(foot);
+      return g;
+    }
+    var legL = leg(-1), legR = leg(1);
+
+    // torso: tapered, slim dart
+    var torso = outline(new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.36, 0.8, 10), fur), 1.07);
+    torso.position.y = 0.42; hips.add(torso);
+    var belly = outline(new THREE.Mesh(new THREE.SphereGeometry(0.26, 10, 8), furDark), 1.07);
+    belly.scale.set(1, 1.25, 0.8); belly.position.set(0.08, 0.3, 0); hips.add(belly);
+
+    // tail: three tapering segments, flame-tipped, pivot at the back
+    var tail = new THREE.Group(); tail.position.set(-0.32, 0.25, 0); hips.add(tail);
+    var t1 = outline(new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.55, 8), fur), 1.1);
+    t1.rotation.z = Math.PI / 2 + 0.5; t1.position.set(-0.25, 0.1, 0); tail.add(t1);
+    var t2 = outline(new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.45, 8), fur), 1.1);
+    t2.rotation.z = Math.PI / 2 + 0.9; t2.position.set(-0.5, 0.32, 0); tail.add(t2);
+    var tip = outline(new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.35, 8), ember), 1.12);
+    tip.rotation.z = Math.PI / 2 + 1.2; tip.position.set(-0.62, 0.58, 0); tail.add(tip);
+
+    // head
+    var headG = new THREE.Group(); headG.position.y = 1.0; hips.add(headG);
+    var head = outline(new THREE.Mesh(new THREE.SphereGeometry(0.3, 12, 10), fur), 1.07);
+    head.scale.set(1.05, 0.95, 0.9); headG.add(head);
+    var snout = outline(new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.3, 8), furDark), 1.12);
+    snout.rotation.z = -Math.PI / 2; snout.position.set(0.36, -0.05, 0); headG.add(snout);
+    var nose = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), ember);
+    nose.position.set(0.5, -0.03, 0); headG.add(nose);
+    function ear(side) {
+      var e = outline(new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.38, 6), fur), 1.12);
+      e.position.set(-0.05, 0.38, side * 0.16); e.rotation.z = 0.25; headG.add(e);
+      var inner = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.22, 6), ember);
+      inner.position.set(-0.03, 0.36, side * 0.16); inner.rotation.z = 0.25; headG.add(inner);
+      return e;
+    }
+    ear(-1); ear(1);
+    function eye(side) {
+      var e = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), eyeMat);
+      e.position.set(0.24, 0.08, side * 0.13); headG.add(e);
+      return e;
+    }
+    eye(-1); eye(1);
+    // brow tuft
+    var tuft = outline(new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.22, 6), fur), 1.15);
+    tuft.position.set(0.05, 0.34, 0); tuft.rotation.z = -0.3; headG.add(tuft);
+
+    // arms: slim
+    function arm(side) {
+      var g = new THREE.Group(); g.position.set(0, 0.68, side * 0.3); hips.add(g);
+      var upper = outline(new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 0.4, 8), fur), 1.12);
+      upper.position.y = -0.2; g.add(upper);
+      var fore = outline(new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.36, 8), furDark), 1.12);
+      fore.position.y = -0.52; g.add(fore);
+      var paw = outline(new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6), furDark), 1.15);
+      paw.position.y = -0.74; g.add(paw);
+      return g;
+    }
+    var armL = arm(-1), armR = arm(1);
+
+    return {
+      def: 'CINDER', root: root, hips: hips, head: headG, torso: torso, tail: tail,
+      armL: armL, armR: armR, legL: legL, legR: legR, hammer: null,
+      height: 1.55, reach: 1.1, speed: 1.6, damage: 0.6, health: 100,
+    };
+  }
+
+  var DEFS = {
+    BRASS: { name: 'BRASS', color: 0xd98a2b, walkSpeed: 1.6, dashSpeed: 4.2, jabRange: 1.15, jabDmg: 4, jabStartup: 5, jabActive: 3, jabRecovery: 10, heavyRange: 1.95, heavyDmg: 12, heavyStartup: 14, heavyActive: 4, heavyRecovery: 26, superDmg: 22, jumpV: 5.2 },
+    CINDER: { name: 'CINDER', color: 0x2fb8a8, walkSpeed: 2.6, dashSpeed: 6.5, jabRange: 1.05, jabDmg: 3, jabStartup: 4, jabActive: 3, jabRecovery: 7, heavyRange: 1.35, heavyDmg: 8, heavyStartup: 10, heavyActive: 4, heavyRecovery: 18, superDmg: 18, jumpV: 6.0 },
+  };
+
+  window.EMBER.fighters = { buildBrass, buildCinder, DEFS, OUTLINE };
+})();

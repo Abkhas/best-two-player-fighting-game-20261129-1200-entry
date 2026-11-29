@@ -1,0 +1,150 @@
+{
+  "game": "EMBERFALL",
+  "seed": 7,
+  "winner": "CINDER",
+  "score": "0-2",
+  "rounds": 2,
+  "duration_s": 27.7,
+  "p1": {
+    "health": 0,
+    "meter": 44,
+    "parries": 3,
+    "counterHits": 7,
+    "supers": 2
+  },
+  "p2": {
+    "health": 44,
+    "meter": 80,
+    "parries": 1,
+    "counterHits": 5,
+    "supers": 2
+  },
+  "events": [
+    {
+      "t": 0.58,
+      "round": 1,
+      "type": "parry",
+      "detail": "PERFECT PARRY +20"
+    },
+    {
+      "t": 1.62,
+      "round": 1,
+      "type": "parry",
+      "detail": "PERFECT PARRY +20"
+    },
+    {
+      "t": 5.23,
+      "round": 1,
+      "type": "counter",
+      "detail": "COUNTER HIT ×2 · PUNISH"
+    },
+    {
+      "t": 6.67,
+      "round": 1,
+      "type": "counter",
+      "detail": "COUNTER HIT ×5 · PUNISH"
+    },
+    {
+      "t": 8.47,
+      "round": 1,
+      "type": "parry",
+      "detail": "PERFECT PARRY +20"
+    },
+    {
+      "t": 9.62,
+      "round": 1,
+      "type": "counter",
+      "detail": "COUNTER HIT ×3 · PUNISH"
+    },
+    {
+      "t": 10.23,
+      "round": 1,
+      "type": "counter",
+      "detail": "COUNTER HIT ×2 · PUNISH"
+    },
+    {
+      "t": 11.07,
+      "round": 1,
+      "type": "counter",
+      "detail": "COUNTER HIT ×3 · PUNISH"
+    },
+    {
+      "t": 13.35,
+      "round": 1,
+      "type": "ko",
+      "detail": "round 1"
+    },
+    {
+      "t": 14.13,
+      "round": 1,
+      "type": "round",
+      "detail": "CINDER takes round 1 (KO)"
+    },
+    {
+      "t": 16.37,
+      "round": 2,
+      "type": "counter",
+      "detail": "COUNTER HIT ×3 · PUNISH"
+    },
+    {
+      "t": 17.02,
+      "round": 2,
+      "type": "parry",
+      "detail": "PERFECT PARRY +20"
+    },
+    {
+      "t": 20.9,
+      "round": 2,
+      "type": "counter",
+      "detail": "COUNTER HIT ×3 · PUNISH"
+    },
+    {
+      "t": 21.48,
+      "round": 2,
+      "type": "counter",
+      "detail": "COUNTER HIT ×4 · PUNISH"
+    },
+    {
+      "t": 24.08,
+      "round": 2,
+      "type": "counter",
+      "detail": "COUNTER HIT ×9 · PUNISH"
+    },
+    {
+      "t": 25.8,
+      "round": 2,
+      "type": "counter",
+      "detail": "COUNTER HIT ×2 · PUNISH"
+    },
+    {
+      "t": 26.1,
+      "round": 2,
+      "type": "counter",
+      "detail": "COUNTER HIT ×2 · PUNISH"
+    },
+    {
+      "t": 26.48,
+      "round": 2,
+      "type": "counter",
+      "detail": "COUNTER HIT ×2 · PUNISH"
+    },
+    {
+      "t": 27.05,
+      "round": 2,
+      "type": "ko",
+      "detail": "round 2"
+    },
+    {
+      "t": 27.73,
+      "round": 2,
+      "type": "round",
+      "detail": "CINDER takes round 2 (KO)"
+    },
+    {
+      "t": 27.73,
+      "round": 2,
+      "type": "match",
+      "detail": "CINDER wins the match 0-2"
+    }
+  ]
+}

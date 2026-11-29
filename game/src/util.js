@@ -1,0 +1,186 @@
+// EMBERFALL — util.js. Seeded RNG + canvas texture helpers. No Math.random in
+// simulation code: every factory draws from the seeded RNG (mulberry32).
+(function () {
+  'use strict';
+
+  function mulberry32(seed) {
+    var a = seed >>> 0;
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      var t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+
+  // Make a canvas texture from a painter function. The painter draws with the
+  // seeded rng so textures are deterministic per seed.
+  function makeTexture(w, h, painter, seed) {
+    var c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    var ctx = c.getContext('2d');
+    var rng = mulberry32(seed || 1);
+    painter(ctx, w, h, rng);
+    var tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    return tex;
+  }
+
+  // Brushed brass: warm gold bands + darker streaks + rivet dots.
+  function brassTexture(seed) {
+    return makeTexture(256, 256, function (ctx, w, h, rng) {
+      ctx.fillStyle = '#c8933a'; ctx.fillRect(0, 0, w, h);
+      for (var i = 0; i < 90; i++) {
+        var y = Math.floor(rng() * h);
+        ctx.strokeStyle = rng() < 0.5 ? 'rgba(255,214,120,0.25)' : 'rgba(120,72,10,0.28)';
+        ctx.lineWidth = 1 + rng() * 3;
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y + (rng() - 0.5) * 8); ctx.stroke();
+      }
+      // horizontal bands
+      for (var b = 0; b < 4; b++) {
+        ctx.fillStyle = 'rgba(90,55,8,0.35)';
+        ctx.fillRect(0, b * 64 + 28, w, 5);
+      }
+      // rivets
+      for (var r = 0; r < 24; r++) {
+        var x = Math.floor(rng() * w), yy = Math.floor(rng() * h);
+        ctx.fillStyle = '#5e3a08';
+        ctx.beginPath(); ctx.arc(x, yy, 4, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ffe9a8';
+        ctx.beginPath(); ctx.arc(x - 1, yy - 1, 1.6, 0, Math.PI * 2); ctx.fill();
+      }
+    }, seed);
+  }
+
+  // Cinder teal: dark teal base + ember flecks + flame streaks.
+  function cinderTexture(seed) {
+    return makeTexture(256, 256, function (ctx, w, h, rng) {
+      ctx.fillStyle = '#1f7a72'; ctx.fillRect(0, 0, w, h);
+      for (var i = 0; i < 60; i++) {
+        var x = Math.floor(rng() * w), y = Math.floor(rng() * h);
+        var g = ctx.createRadialGradient(x, y, 0, x, y, 3 + rng() * 7);
+        var hot = rng() < 0.5;
+        g.addColorStop(0, hot ? 'rgba(255,170,40,0.9)' : 'rgba(255,90,30,0.8)');
+        g.addColorStop(1, 'rgba(255,120,20,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(x, y, 10, 0, Math.PI * 2); ctx.fill();
+      }
+      for (var s = 0; s < 26; s++) {
+        ctx.strokeStyle = 'rgba(12,60,55,0.5)';
+        ctx.lineWidth = 2 + rng() * 3;
+        var y2 = Math.floor(rng() * h);
+        ctx.beginPath(); ctx.moveTo(0, y2); ctx.lineTo(w, y2 + (rng() - 0.5) * 20); ctx.stroke();
+      }
+    }, seed);
+  }
+
+  // Foundry stone floor: warm sandstone tiles + cracks + speckle.
+  function stoneTexture(seed) {
+    return makeTexture(512, 512, function (ctx, w, h, rng) {
+      ctx.fillStyle = '#c9a06a'; ctx.fillRect(0, 0, w, h);
+      var tile = 128;
+      for (var ty = 0; ty < h / tile; ty++) {
+        for (var tx = 0; tx < w / tile; tx++) {
+          var shade = 0.85 + rng() * 0.3;
+          ctx.fillStyle = 'rgb(' + Math.floor(201 * shade) + ',' + Math.floor(160 * shade) + ',' + Math.floor(106 * shade) + ')';
+          ctx.fillRect(tx * tile + 2, ty * tile + 2, tile - 4, tile - 4);
+        }
+      }
+      ctx.strokeStyle = 'rgba(90,55,25,0.55)'; ctx.lineWidth = 3;
+      for (var i = 0; i < w / tile + 1; i++) {
+        ctx.beginPath(); ctx.moveTo(i * tile, 0); ctx.lineTo(i * tile, h); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, i * tile); ctx.lineTo(w, i * tile); ctx.stroke();
+      }
+      // cracks
+      for (var c = 0; c < 22; c++) {
+        ctx.strokeStyle = 'rgba(70,40,18,0.6)'; ctx.lineWidth = 1.5;
+        var x = rng() * w, y = rng() * h;
+        ctx.beginPath(); ctx.moveTo(x, y);
+        for (var s = 0; s < 5; s++) { x += (rng() - 0.5) * 40; y += (rng() - 0.5) * 40; ctx.lineTo(x, y); }
+        ctx.stroke();
+      }
+      // speckle
+      for (var p = 0; p < 900; p++) {
+        ctx.fillStyle = rng() < 0.5 ? 'rgba(80,50,20,0.25)' : 'rgba(255,230,180,0.22)';
+        ctx.fillRect(rng() * w, rng() * h, 2, 2);
+      }
+    }, seed);
+  }
+
+  // Warm brick wall for the foundry back wall (light enough to stay bright).
+  function brickTexture(seed) {
+    return makeTexture(512, 256, function (ctx, w, h, rng) {
+      ctx.fillStyle = '#a87a4e'; ctx.fillRect(0, 0, w, h);
+      var bh = 32, bw = 64;
+      for (var row = 0; row < h / bh; row++) {
+        var off = (row % 2) * bw / 2;
+        for (var col = -1; col < w / bw + 1; col++) {
+          var shade = 0.9 + rng() * 0.2;
+          ctx.fillStyle = 'rgb(' + Math.floor(196 * shade) + ',' + Math.floor(138 * shade) + ',' + Math.floor(88 * shade) + ')';
+          ctx.fillRect(col * bw + off + 2, row * bh + 2, bw - 4, bh - 4);
+        }
+      }
+      ctx.fillStyle = 'rgba(60,32,12,0.3)';
+      for (var d = 0; d < 300; d++) ctx.fillRect(rng() * w, rng() * h, 3, 2);
+    }, seed);
+  }
+
+  // Furnace mouth: radial glow (hot white-yellow core -> orange -> dark red
+  // edge), so the furnace reads as a recessed fire, not a flat poster.
+  function furnaceTexture() {
+    return makeTexture(256, 192, function (ctx, w, h) {
+      var g = ctx.createRadialGradient(w / 2, h * 0.62, 8, w / 2, h * 0.62, w * 0.62);
+      g.addColorStop(0, '#fff3c0');
+      g.addColorStop(0.35, '#ffc23e');
+      g.addColorStop(0.65, '#ff7a10');
+      g.addColorStop(1, '#7a2408');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+      // dark soot at the top edge
+      ctx.fillStyle = 'rgba(40,14,4,0.55)';
+      ctx.fillRect(0, 0, w, 14);
+    }, 3);
+  }
+
+  // Vertical warm sky gradient for the sky dome.
+  function skyTexture() {
+    var c = document.createElement('canvas');
+    c.width = 4; c.height = 256;
+    var ctx = c.getContext('2d');
+    var g = ctx.createLinearGradient(0, 0, 0, 256);
+    g.addColorStop(0, '#7ec8f0');
+    g.addColorStop(0.45, '#ffd98a');
+    g.addColorStop(0.75, '#ffb35c');
+    g.addColorStop(1, '#ff9a3d');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, 4, 256);
+    var tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }
+
+  // Starburst spark sprite (white core, amber rays).
+  function sparkTexture() {
+    return makeTexture(128, 128, function (ctx, w, h) {
+      ctx.clearRect(0, 0, w, h);
+      var cx = 64, cy = 64;
+      ctx.strokeStyle = 'rgba(255,240,180,0.95)'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+      for (var i = 0; i < 8; i++) {
+        var a = (i / 8) * Math.PI * 2 + 0.2;
+        ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * 12, cy + Math.sin(a) * 12);
+        ctx.lineTo(cx + Math.cos(a) * 58, cy + Math.sin(a) * 58); ctx.stroke();
+      }
+      var g = ctx.createRadialGradient(cx, cy, 0, cx, cy, 30);
+      g.addColorStop(0, 'rgba(255,255,240,1)');
+      g.addColorStop(0.4, 'rgba(255,200,80,0.9)');
+      g.addColorStop(1, 'rgba(255,140,20,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(cx, cy, 30, 0, Math.PI * 2); ctx.fill();
+    }, 5);
+  }
+
+  window.EMBER = window.EMBER || {};
+  window.EMBER.util = { mulberry32, clamp, lerp, makeTexture, brassTexture, cinderTexture, stoneTexture, brickTexture, furnaceTexture, skyTexture, sparkTexture };
+})();
