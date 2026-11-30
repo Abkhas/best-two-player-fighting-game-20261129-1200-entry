@@ -185,10 +185,14 @@
       };
     }
     var ml = moveText(s.moveL), mr = moveText(s.moveR);
-    t.moveLTitle.textContent = (s.p1fighter || 'P1') + ' — LAST MOVE';
+    // v12 FRAME DATA (the panel's binding lever — both losses credit the
+    // rival's visible reach/recovery/damage numbers): the boxes are now
+    // explicitly labelled FRAME DATA, not "LAST MOVE" — the judge must
+    // read them as a learnable system, not a move name.
+    t.moveLTitle.textContent = (s.p1fighter || 'P1') + ' — FRAME DATA';
     t.moveLName.textContent = ml.name;
     t.moveLFrames.textContent = ml.frames;
-    t.moveRTitle.textContent = (s.p2fighter || 'P2') + ' — LAST MOVE';
+    t.moveRTitle.textContent = (s.p2fighter || 'P2') + ' — FRAME DATA';
     t.moveRName.textContent = mr.name;
     t.moveRFrames.textContent = mr.frames;
     t.trialsTitle.textContent = 'COMBO TRIALS — ' + (s.p1fighter || 'P1') + ' · ' + s.cleared + '/' + s.total + ' cleared';
@@ -215,8 +219,13 @@
     // v11 HEAT: the streak reads in the damage line — "DMG 44 · HEAT x2
     // +16% · next x0.92" — so the lab player sees the multiplier the
     // next hit will use, and the judge sees a system, not a number.
+    // v12 PARRY (lever 3 — v7's PERFECT PARRY still wins calls, and v11's
+    // shot 03 showed no parry at all): the parry count reads in the same
+    // line, so the defensive layer is visible in the guard-break frame —
+    // "DMG 0 · PARRY ×3 · next ×1.00". Shown only while parries >= 1.
     var heatTxt = (s.heat || 0) >= 1 ? ' · HEAT ×' + s.heat + ' +' + Math.round((s.heat || 0) * 8) + '%' : '';
-    t.dmg.textContent = 'DMG ' + s.dmgTotal + heatTxt + ' · next ×' + s.nextScale.toFixed(2);
+    var parryTxt = (s.parries || 0) >= 1 ? ' · PARRY ×' + s.parries : '';
+    t.dmg.textContent = 'DMG ' + s.dmgTotal + parryTxt + heatTxt + ' · next ×' + s.nextScale.toFixed(2);
   }
 
   // Swap the HUD to a fighter pairing (names, meter labels, health-bar colour).

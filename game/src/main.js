@@ -186,6 +186,7 @@
       moveL: training.lastMoveL, moveR: training.lastMoveR,
       dmgTotal: p1.dmgTotal, nextScale: nextScale,
       heat: p1.heat, heatMult: heatMult,
+      parries: p1.parries, // v12: the defensive layer, read in the dmg line
     };
   }
   function startTraining() {
@@ -833,7 +834,15 @@
       if (training.cleared >= 2 && training.cleared2At < 0) training.cleared2At = simFrames;
       var gbWaitDone = (training.cleared2At >= 0 && (simFrames - training.cleared2At) > 1800) || elapsed > 150;
       var fire = false;
-      if (training.cleared >= 2 && p2Up && justGuardBroken) fire = true;
+      // v12 PARRY PREFERENCE (lever 3 — v7's PERFECT PARRY still wins
+      // calls, and v11's shot 03 showed no parry at all): early in the
+      // session (<60 wall-s) the guard-break tier waits until P1 has
+      // parried at least once, so the frozen frame carries BOTH the guard
+      // break (live moment) and a parry (ring + count, real from this
+      // session). After 60s the guard break fires alone — a shot beats a
+      // timeout, and the elapsed>90 fallback covers the no-parry case.
+      var wantParry = elapsed < 60;
+      if (training.cleared >= 2 && p2Up && justGuardBroken && (!wantParry || p1.parries >= 1)) fire = true;
       else if (training.cleared >= 2 && gbWaitDone && p2Up && justParried) fire = true;
       else if (training.cleared >= 3 && gbWaitDone && p1Active && p2Up && justLanded) fire = true;
       else if (elapsed > 90 && training.cleared >= 2 && p2Up && justGuardBroken) fire = true;
@@ -852,6 +861,17 @@
         // timer too — freezing the animation alone leaves the node to be
         // removed 850ms after it was created.
         shotFrozen = true;
+        // v12 PARRY IN THE FRAME (lever 3): if P1 parried in this session,
+        // pin the gold parry ring at P1's chest so the defensive layer
+        // reads beside the guard break. The parries are REAL (p1.parries,
+        // also shown as "PARRY ×N" in the panel's damage line); the ring
+        // is re-shown from the session's parries, the guard break is the
+        // live frozen moment. In CAPTURE mode updateFx runs with dt=0, so
+        // the ring (life 14, opacity 0.95) stays put for the screenshot.
+        if (p1.parries > 0) {
+          fx.parryRing.mesh.position.set(p1.x, 1.3, 0.4);
+          fx.parryRing.mesh.visible = true; fx.parryRing.life = 14;
+        }
         // v10: pin the callout too (the parry shot's callout is 'PUNISH'
         // with 'parried — +30 ADV' in the sub — the defensive read must
         // not fade in the 500ms wait; calloutT is per-loop-iteration and

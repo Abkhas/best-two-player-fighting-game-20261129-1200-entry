@@ -7,13 +7,40 @@
   var U = window.EMBER.util;
   var OUTLINE = 0x2a1a12;
 
+  // v12 ART DIRECTION — the binding ding is "blocky fighters read a bit
+  // alike" + "Minecraft comparisons" + "stacked cubes". The voxel read
+  // comes from MeshStandardMaterial flatShading on box geometry: smooth
+  // standard lighting on cubes reads as a voxel game. The fix is CEL
+  // (toon) shading: a 4-step gradient map gives flat illustrated colour
+  // bands — the fighters read as outlined comic characters in EMBERFALL's
+  // own ember/foundry voice, not as textured cubes. The inverted-hull
+  // outlines stay (they are what make the toon read), the stage keeps its
+  // standard materials (so the illustrated fighters pop against a rendered
+  // arena), and the canvas textures still supply the surface detail
+  // (hammered plates, ember flecks) under the bands. MeshToonMaterial
+  // supports map + emissive, so the visor/furnace/eyes/glow and the hit
+  // flash (render.js sets torso.material.emissive) all still work.
+  // The gradient map is a 4-pixel RGBA DataTexture, NearestFilter so the
+  // bands are hard steps, not a smooth ramp.
+  var TOON_GRAD = (function () {
+    var steps = [110, 165, 215, 255];
+    var data = new Uint8Array(16);
+    for (var i = 0; i < 4; i++) {
+      data[i * 4] = steps[i]; data[i * 4 + 1] = steps[i];
+      data[i * 4 + 2] = steps[i]; data[i * 4 + 3] = 255;
+    }
+    var tex = new THREE.DataTexture(data, 4, 1, THREE.RGBAFormat);
+    tex.minFilter = THREE.NearestFilter;
+    tex.magFilter = THREE.NearestFilter;
+    tex.needsUpdate = true;
+    return tex;
+  })();
+
   function mat(tex, opts) {
     var o = opts || {};
-    return new THREE.MeshStandardMaterial({
-      map: tex, roughness: o.roughness != null ? o.roughness : 0.75,
-      metalness: o.metalness != null ? o.metalness : 0.25,
+    return new THREE.MeshToonMaterial({
+      map: tex, gradientMap: TOON_GRAD,
       emissive: o.emissive || 0x000000, emissiveIntensity: o.ei || 1,
-      flatShading: true,
     });
   }
 
@@ -99,10 +126,12 @@
     var jaw = outline(box(0.4, 0.12, 0.42, bronzeDark), 1.08); jaw.position.set(0.04, -0.2, 0); headG.add(jaw);
 
     // arms (pivot at shoulders) — the shoulder line is the widest part of the
-    // body: big shoulder plates hung wide, thick arms, heavy fists
+    // body: big shoulder plates hung wide, thick arms, heavy fists.
+    // v12 SILHOUETTE: shoulders wider (0.5→0.56) so BRASS reads broader
+    // than VEXA at a glance — the two big fighters must not share a width.
     function arm(side) {
       var g = new THREE.Group(); g.position.set(0, 0.92, side * 0.7); hips.add(g);
-      var shoulder = outline(box(0.5, 0.42, 0.6, bronzeDark), 1.07); g.add(shoulder);
+      var shoulder = outline(box(0.56, 0.42, 0.6, bronzeDark), 1.07); g.add(shoulder);
       var upper = outline(box(0.34, 0.5, 0.34, bronze), 1.07); upper.position.y = -0.4; g.add(upper);
       var fore = outline(box(0.32, 0.46, 0.32, bronze), 1.07); fore.position.y = -0.82; g.add(fore);
       var fist = outline(box(0.4, 0.32, 0.4, bronzeDark), 1.08); fist.position.y = -1.12; g.add(fist);
@@ -116,9 +145,9 @@
     var hammer = new THREE.Group(); hammer.position.set(0, -1.12, 0); armR.add(hammer);
     var handle = outline(new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 1.2, 8), iron), 1.15);
     handle.rotation.z = Math.PI / 2; handle.position.x = 0.42; hammer.add(handle);
-    var hHead = outline(box(0.6, 0.5, 0.5, bronzeDark), 1.06); hHead.position.set(0.98, 0, 0); hammer.add(hHead);
-    var hFace = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.52, 0.52), glow);
-    hFace.position.set(1.3, 0, 0); hammer.add(hFace);
+    var hHead = outline(box(0.66, 0.54, 0.54, bronzeDark), 1.06); hHead.position.set(0.98, 0, 0); hammer.add(hHead);
+    var hFace = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.56, 0.56), glow);
+    hFace.position.set(1.32, 0, 0); hammer.add(hFace);
     var hPommel = outline(new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6), bronze), 1.2);
     hPommel.position.set(-0.22, 0, 0); hammer.add(hPommel);
 
@@ -167,7 +196,7 @@
     t1.rotation.z = Math.PI / 2 + 0.5; t1.position.set(-0.25, 0.1, 0); tail.add(t1);
     var t2 = outline(new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.45, 8), fur), 1.1);
     t2.rotation.z = Math.PI / 2 + 0.9; t2.position.set(-0.5, 0.32, 0); tail.add(t2);
-    var tip = outline(new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.42, 8), ember), 1.12);
+    var tip = outline(new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.46, 8), ember), 1.12);
     tip.rotation.z = Math.PI / 2 + 1.2; tip.position.set(-0.62, 0.58, 0); tail.add(tip);
 
     // head
@@ -180,9 +209,10 @@
     nose.position.set(0.5, -0.03, 0); headG.add(nose);
     // v9 SILHOUETTE: ears are the spike — bigger and taller so the fox
     // silhouette reads at 256 (was 0.38, lost against the body at judge
-    // scale). Inner ears scaled to match.
+    // scale). Inner ears scaled to match. v12: taller still (0.48→0.52)
+    // so CINDER's ears clear VEXA's horns in the roster line-up.
     function ear(side) {
-      var e = outline(new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.48, 6), fur), 1.12);
+      var e = outline(new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.52, 6), fur), 1.12);
       e.position.set(-0.05, 0.44, side * 0.16); e.rotation.z = 0.25; headG.add(e);
       var inner = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.28, 6), ember);
       inner.position.set(-0.03, 0.42, side * 0.16); inner.rotation.z = 0.25; headG.add(inner);
@@ -251,8 +281,10 @@
 
     // mortar on the back: a fat tube angled up-back, the firework launcher.
     // It is the silhouette spike — nothing else in the game has a tube.
+    // v12 SILHOUETTE: tube fatter + longer (0.17→0.2 radius, 0.62→0.7 long)
+    // so the mortar reads as SPARK's spike at 256, not a stub.
     var mortar = new THREE.Group(); mortar.position.set(-0.28, 0.62, 0); hips.add(mortar);
-    var tube = outline(new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.2, 0.62, 10), iron), 1.08);
+    var tube = outline(new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.23, 0.7, 10), iron), 1.08);
     tube.rotation.z = -0.7; tube.position.set(-0.12, 0.2, 0); mortar.add(tube);
     var rim = outline(new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.045, 6, 14), goldDark), 1.1);
     rim.rotation.y = Math.PI / 2; rim.rotation.x = 0.7;
@@ -356,8 +388,10 @@
     hook.rotation.z = Math.PI * 0.85;
     chain.add(hook);
     // coiled chain over the left shoulder: a fat ring, the silhouette spike
-    // (v9: 0.28/0.08, was 0.24/0.07 — the coil must read as a ring at 256)
-    var coil = outline(new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.08, 8, 16), iron), 1.08);
+    // (v9: 0.28/0.08, was 0.24/0.07 — the coil must read as a ring at 256).
+    // v12: bigger still (0.32/0.09) so the coil reads against BRASS's
+    // shoulder plates in the roster line-up.
+    var coil = outline(new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.09, 8, 16), iron), 1.08);
     coil.position.set(0.1, 0.95, -0.62);
     coil.rotation.x = 0.5; coil.rotation.y = 0.4;
     hips.add(coil);

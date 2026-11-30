@@ -30,22 +30,30 @@
     return tex;
   }
 
-  // Brushed brass: warm gold bands + darker streaks + rivet dots + dents +
+  // Brushed brass: warm copper bands + darker streaks + rivet dots + dents +
   // heat stains. A golem's plates are hammered and heat-stained, never flat.
+  // v12 COLOUR: base deepened '#c8933a'→'#a86e22' (copper, not lemon-gold)
+  // so BRASS reads as bronze/copper against SPARK's bright lemon-gold —
+  // the two gold fighters were the colour collision. v12 TEXTURE: the hard
+  // horizontal band rects are GONE (they were literal stacked rectangles,
+  // reinforcing the "stacked cubes" read); a soft vertical gradient
+  // (lighter top, darker bottom) replaces them — an illustrated shading
+  // cue baked into the plate, not a voxel seam.
   function brassTexture(seed) {
     return makeTexture(256, 256, function (ctx, w, h, rng) {
-      ctx.fillStyle = '#c8933a'; ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = '#a86e22'; ctx.fillRect(0, 0, w, h);
+      var vg = ctx.createLinearGradient(0, 0, 0, h);
+      vg.addColorStop(0, 'rgba(255,220,140,0.20)');
+      vg.addColorStop(0.6, 'rgba(255,220,140,0)');
+      vg.addColorStop(1, 'rgba(60,30,5,0.28)');
+      ctx.fillStyle = vg; ctx.fillRect(0, 0, w, h);
       for (var i = 0; i < 90; i++) {
         var y = Math.floor(rng() * h);
         ctx.strokeStyle = rng() < 0.5 ? 'rgba(255,214,120,0.25)' : 'rgba(120,72,10,0.28)';
         ctx.lineWidth = 1 + rng() * 3;
         ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y + (rng() - 0.5) * 8); ctx.stroke();
       }
-      // horizontal bands
-      for (var b = 0; b < 4; b++) {
-        ctx.fillStyle = 'rgba(90,55,8,0.35)';
-        ctx.fillRect(0, b * 64 + 28, w, 5);
-      }
+      // (v12: the hard horizontal band rects are gone — see the header.)
       // heat stains: dark blue-purple + brown blotches, mostly low on the plate
       for (var s = 0; s < 8; s++) {
         var hx = rng() * w, hy = h * (0.45 + rng() * 0.55), hr = 18 + rng() * 34;
@@ -100,12 +108,19 @@
     }, seed);
   }
 
-  // SPARK gold: bright yellow-gold base + white spark flecks + warm streaks.
+  // SPARK gold: bright lemon-gold base + white spark flecks + warm streaks.
   // A firework sprite must glow against the forge, never wash out to white.
+  // v12 COLOUR: base brightened '#f2b705'→'#ffd94d' (pale lemon, almost
+  // white-hot) + more white flecks, so SPARK reads as a glowing wisp, not
+  // a gold box — and separates from BRASS's deepened copper.
   function goldTexture(seed) {
     return makeTexture(256, 256, function (ctx, w, h, rng) {
-      ctx.fillStyle = '#f2b705'; ctx.fillRect(0, 0, w, h);
-      for (var i = 0; i < 70; i++) {
+      ctx.fillStyle = '#ffd94d'; ctx.fillRect(0, 0, w, h);
+      var vg = ctx.createLinearGradient(0, 0, 0, h);
+      vg.addColorStop(0, 'rgba(255,255,240,0.25)');
+      vg.addColorStop(1, 'rgba(180,110,0,0.22)');
+      ctx.fillStyle = vg; ctx.fillRect(0, 0, w, h);
+      for (var i = 0; i < 90; i++) {
         var x = Math.floor(rng() * w), y = Math.floor(rng() * h);
         var g = ctx.createRadialGradient(x, y, 0, x, y, 3 + rng() * 8);
         var hot = rng() < 0.6;
@@ -231,19 +246,23 @@
 
   // VEXA violet: deep violet base + darker streaks + lavender flecks +
   // rivets. A grappler's plates are heavy and worn, never flat.
+  // v12 TEXTURE: the hard horizontal band rects are GONE (same "stacked
+  // plates" read as brass); a soft vertical gradient replaces them.
   function vexaTexture(seed) {
     return makeTexture(256, 256, function (ctx, w, h, rng) {
       ctx.fillStyle = '#5e2a8a'; ctx.fillRect(0, 0, w, h);
+      var vg = ctx.createLinearGradient(0, 0, 0, h);
+      vg.addColorStop(0, 'rgba(216,170,255,0.18)');
+      vg.addColorStop(0.6, 'rgba(216,170,255,0)');
+      vg.addColorStop(1, 'rgba(20,5,40,0.30)');
+      ctx.fillStyle = vg; ctx.fillRect(0, 0, w, h);
       for (var i = 0; i < 70; i++) {
         var y = Math.floor(rng() * h);
         ctx.strokeStyle = rng() < 0.5 ? 'rgba(200,150,255,0.22)' : 'rgba(40,10,70,0.3)';
         ctx.lineWidth = 1 + rng() * 3;
         ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y + (rng() - 0.5) * 8); ctx.stroke();
       }
-      for (var b = 0; b < 4; b++) {
-        ctx.fillStyle = 'rgba(30,8,55,0.35)';
-        ctx.fillRect(0, b * 64 + 28, w, 5);
-      }
+      // (v12: the hard horizontal band rects are gone — see the header.)
       // lavender flecks: worn metal catching light
       for (var f = 0; f < 26; f++) {
         var fx = rng() * w, fy = rng() * h, fr = 3 + rng() * 6;
