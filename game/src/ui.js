@@ -326,6 +326,14 @@
       b.addEventListener('click', function () { if (onStage) onStage(s.key); });
       stageBtns.push(b);
     });
+    // v8 TRAINING button: opens the lab (hitboxes + trials + inputs).
+    // Click (or key T) starts a training session with the picked fighter.
+    // NEW-RECORD (30 Nov): the button lives IN the stage row, not at the
+    // bottom of the top group — the old position (y~205-240px) sat on the
+    // TIDEFALL sign on the select shot. Same handler, new parent.
+    var trnBtn = el('span', 'select-training-btn', stageRow);
+    trnBtn.textContent = 'TRAINING — LAB THE MATCH-UP (T)';
+    trnBtn.addEventListener('click', function () { if (onStage) onStage('__training'); });
     var hint = el('div', 'select-hint', top);
     hint.textContent = 'P2 — press any key to join (AI fights until you do)';
     // v8 match-up notes: one lab line per fighter, under the stage row —
@@ -338,11 +346,6 @@
     // guard break, so the two new systems read on the roster shot too.
     var heatNote = el('div', 'select-heat', top);
     heatNote.textContent = 'HEAT: land clean hits to build +8% damage per hit (max +40%) — taking a hit resets it · GUARD BREAK: empty the GUARD bar to shatter it';
-    // v8 TRAINING button: opens the lab (hitboxes + trials + inputs).
-    // Click (or key T) starts a training session with the picked fighter.
-    var trnBtn = el('div', 'select-training-btn', top);
-    trnBtn.textContent = 'TRAINING — LAB THE MATCH-UP (T)';
-    trnBtn.addEventListener('click', function () { if (onStage) onStage('__training'); });
     return { el: sel, stageBtns: stageBtns, trainingBtn: trnBtn };
   }
 

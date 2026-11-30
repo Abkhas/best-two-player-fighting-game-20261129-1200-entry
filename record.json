@@ -1,313 +1,258 @@
 {
   "game": "TIDEFALL",
-  "seed": 7,
-  "winner": "STORM",
-  "score": "2-1",
-  "rounds": 3,
-  "duration_s": 39.3,
+  "seed": 13,
+  "winner": "UNDINE",
+  "score": "2-0",
+  "rounds": 2,
+  "duration_s": 23.8,
   "p1": {
-    "fighter": "STORM",
-    "health": 26,
-    "meter": 66,
-    "parries": 3,
-    "counterHits": 5,
-    "supers": 2,
-    "blocks": 0,
-    "damageDealt": 312,
-    "guardBreaks": 0,
-    "movesUsed": {
-      "jab": 13,
-      "heavy": 38,
-      "fwdJab": 8,
-      "backHeavy": 4,
-      "backJab": 13,
-      "fwdHeavy": 2,
-      "super": 2
-    },
-    "surge": 68,
-    "surgeBursts": 3,
-    "dmgTotal": 107,
-    "trialsCleared": 1,
-    "trialsTotal": 4,
-    "heatMax": 2
-  },
-  "p2": {
     "fighter": "UNDINE",
-    "health": 0,
-    "meter": 26,
+    "health": 32,
+    "meter": 10,
     "parries": 2,
-    "counterHits": 16,
-    "supers": 3,
-    "blocks": 8,
-    "damageDealt": 248,
+    "counterHits": 10,
+    "supers": 2,
+    "blocks": 7,
+    "damageDealt": 206,
     "guardBreaks": 1,
     "movesUsed": {
-      "jab": 36,
-      "backHeavy": 3,
-      "backJab": 10,
-      "fwdJab": 29,
-      "super": 3,
-      "fwdHeavy": 5
+      "fwdHeavy": 2,
+      "fwdJab": 15,
+      "jab": 24,
+      "backJab": 8,
+      "super": 2,
+      "backHeavy": 3
     },
-    "surge": 32,
-    "surgeBursts": 5,
-    "dmgTotal": 74,
+    "surge": 56,
+    "surgeBursts": 2,
+    "dmgTotal": 101,
+    "trialsCleared": 4,
+    "trialsTotal": 4,
+    "heatMax": 5
+  },
+  "p2": {
+    "fighter": "STORM",
+    "health": 0,
+    "meter": 30,
+    "parries": 1,
+    "counterHits": 3,
+    "supers": 1,
+    "blocks": 8,
+    "damageDealt": 140,
+    "guardBreaks": 0,
+    "movesUsed": {
+      "heavy": 30,
+      "jab": 3,
+      "fwdJab": 4,
+      "backJab": 3,
+      "fwdHeavy": 1,
+      "super": 1
+    },
+    "surge": 4,
+    "surgeBursts": 2,
+    "dmgTotal": 61,
     "trialsCleared": 0,
     "trialsTotal": 0,
-    "heatMax": 5
+    "heatMax": 1
   },
   "events": [
     {
-      "t": 0.58,
-      "round": 1,
-      "type": "parry",
-      "detail": "PERFECT PARRY +20"
-    },
-    {
-      "t": 1.08,
-      "round": 1,
-      "type": "counter",
-      "detail": "COUNTER HIT ×3 · PUNISH"
-    },
-    {
-      "t": 2.13,
-      "round": 1,
-      "type": "move",
-      "detail": "UNDINE lands SPIN"
-    },
-    {
-      "t": 3.15,
+      "t": 1.6,
       "round": 1,
       "type": "move",
       "detail": "UNDINE lands RIP"
     },
     {
-      "t": 3.45,
+      "t": 1.87,
       "round": 1,
-      "type": "move",
-      "detail": "STORM lands KNEE"
+      "type": "parry",
+      "detail": "PERFECT PARRY +20"
     },
     {
-      "t": 3.73,
+      "t": 2.68,
       "round": 1,
       "type": "counter",
-      "detail": "COUNTER HIT ×3 · PUNISH"
+      "detail": "COUNTER HIT ×5 · PUNISH"
     },
     {
-      "t": 4.7,
+      "t": 3.42,
+      "round": 1,
+      "type": "counter",
+      "detail": "COUNTER HIT ×2 · PUNISH"
+    },
+    {
+      "t": 3.88,
+      "round": 1,
+      "type": "trial",
+      "detail": "UNDINE clears trial \"First Ripple\" (1/4)"
+    },
+    {
+      "t": 4.22,
       "round": 1,
       "type": "move",
       "detail": "UNDINE lands FLICK"
     },
     {
-      "t": 4.7,
-      "round": 1,
-      "type": "counter",
-      "detail": "COUNTER HIT ×6 · PUNISH"
-    },
-    {
-      "t": 5.18,
-      "round": 1,
-      "type": "counter",
-      "detail": "COUNTER HIT ×2 · PUNISH"
-    },
-    {
-      "t": 5.92,
-      "round": 1,
-      "type": "counter",
-      "detail": "COUNTER HIT ×3 · PUNISH"
-    },
-    {
-      "t": 6.22,
-      "round": 1,
-      "type": "counter",
-      "detail": "COUNTER HIT ×2 · PUNISH"
-    },
-    {
-      "t": 6.53,
-      "round": 1,
-      "type": "counter",
-      "detail": "COUNTER HIT ×3 · PUNISH"
-    },
-    {
-      "t": 8.3,
-      "round": 1,
-      "type": "counter",
-      "detail": "COUNTER HIT ×8 · PUNISH"
-    },
-    {
-      "t": 8.67,
+      "t": 4.52,
       "round": 1,
       "type": "move",
       "detail": "STORM lands TALON"
     },
     {
-      "t": 8.67,
+      "t": 4.52,
       "round": 1,
       "type": "counter",
       "detail": "COUNTER HIT ×2 · PUNISH"
     },
     {
-      "t": 9,
+      "t": 4.87,
       "round": 1,
       "type": "counter",
       "detail": "COUNTER HIT ×2 · PUNISH"
     },
     {
-      "t": 9.63,
+      "t": 5.93,
       "round": 1,
-      "type": "parry",
-      "detail": "PERFECT PARRY +20"
+      "type": "counter",
+      "detail": "COUNTER HIT ×5 · PUNISH"
     },
     {
-      "t": 9.95,
+      "t": 6.67,
       "round": 1,
       "type": "trial",
-      "detail": "STORM clears trial \"First Snatch\" (1/4)"
+      "detail": "UNDINE clears trial \"Low Tide\" (2/4)"
     },
     {
-      "t": 10.62,
+      "t": 6.95,
+      "round": 1,
+      "type": "move",
+      "detail": "STORM lands KNEE"
+    },
+    {
+      "t": 7.23,
+      "round": 1,
+      "type": "counter",
+      "detail": "COUNTER HIT ×8 · PUNISH"
+    },
+    {
+      "t": 7.67,
+      "round": 1,
+      "type": "move",
+      "detail": "UNDINE lands UNDERCUT"
+    },
+    {
+      "t": 8.27,
+      "round": 1,
+      "type": "move",
+      "detail": "STORM lands DIVE"
+    },
+    {
+      "t": 9.33,
+      "round": 1,
+      "type": "counter",
+      "detail": "COUNTER HIT ×4 · PUNISH"
+    },
+    {
+      "t": 9.97,
+      "round": 1,
+      "type": "counter",
+      "detail": "COUNTER HIT ×5 · PUNISH"
+    },
+    {
+      "t": 10.78,
       "round": 1,
       "type": "ko",
       "detail": "round 1"
     },
     {
-      "t": 10.62,
+      "t": 10.78,
       "round": 1,
-      "type": "counter",
-      "detail": "COUNTER HIT ×3 · PUNISH"
+      "type": "trial",
+      "detail": "UNDINE clears trial \"Sea Foam\" (3/4)"
     },
     {
-      "t": 12.02,
+      "t": 10.78,
+      "round": 1,
+      "type": "move",
+      "detail": "UNDINE lands SPIN"
+    },
+    {
+      "t": 12.18,
       "round": 1,
       "type": "round",
       "detail": "UNDINE takes round 1 (KO)"
     },
     {
-      "t": 12.62,
-      "round": 2,
-      "type": "move",
-      "detail": "STORM lands DIVE"
-    },
-    {
-      "t": 15.87,
+      "t": 13.18,
       "round": 2,
       "type": "counter",
-      "detail": "COUNTER HIT ×6 · PUNISH"
+      "detail": "COUNTER HIT ×3 · PUNISH"
     },
     {
-      "t": 16.3,
-      "round": 2,
-      "type": "move",
-      "detail": "UNDINE lands UNDERCUT"
-    },
-    {
-      "t": 16.82,
+      "t": 14.33,
       "round": 2,
       "type": "parry",
       "detail": "PERFECT PARRY +20"
     },
     {
-      "t": 17.53,
+      "t": 15.77,
       "round": 2,
       "type": "counter",
-      "detail": "COUNTER HIT ×9 · PUNISH"
+      "detail": "COUNTER HIT ×4 · PUNISH"
     },
     {
-      "t": 19.25,
+      "t": 16.77,
       "round": 2,
-      "type": "parry",
-      "detail": "PERFECT PARRY +20"
+      "type": "counter",
+      "detail": "COUNTER HIT ×7 · PUNISH"
     },
     {
-      "t": 22.08,
+      "t": 17.28,
       "round": 2,
       "type": "guardbreak",
       "detail": "UNDINE guard broken"
     },
     {
-      "t": 23.72,
+      "t": 18.05,
+      "round": 2,
+      "type": "parry",
+      "detail": "PERFECT PARRY +20"
+    },
+    {
+      "t": 18.7,
+      "round": 2,
+      "type": "counter",
+      "detail": "COUNTER HIT ×3 · PUNISH"
+    },
+    {
+      "t": 19.05,
+      "round": 2,
+      "type": "counter",
+      "detail": "COUNTER HIT ×4 · PUNISH"
+    },
+    {
+      "t": 21.42,
+      "round": 2,
+      "type": "trial",
+      "detail": "UNDINE clears trial \"Tidal Finish\" (4/4)"
+    },
+    {
+      "t": 22.43,
       "round": 2,
       "type": "ko",
       "detail": "round 2"
     },
     {
-      "t": 25.12,
+      "t": 23.83,
       "round": 2,
       "type": "round",
-      "detail": "STORM takes round 2 (KO)"
+      "detail": "UNDINE takes round 2 (KO)"
     },
     {
-      "t": 26.72,
-      "round": 3,
-      "type": "counter",
-      "detail": "COUNTER HIT ×3 · PUNISH"
-    },
-    {
-      "t": 27.37,
-      "round": 3,
-      "type": "parry",
-      "detail": "PERFECT PARRY +20"
-    },
-    {
-      "t": 28.73,
-      "round": 3,
-      "type": "counter",
-      "detail": "COUNTER HIT ×4 · PUNISH"
-    },
-    {
-      "t": 29.77,
-      "round": 3,
-      "type": "counter",
-      "detail": "COUNTER HIT ×2 · PUNISH"
-    },
-    {
-      "t": 31.32,
-      "round": 3,
-      "type": "counter",
-      "detail": "COUNTER HIT ×5 · PUNISH"
-    },
-    {
-      "t": 31.67,
-      "round": 3,
-      "type": "counter",
-      "detail": "COUNTER HIT ×6 · PUNISH"
-    },
-    {
-      "t": 32.3,
-      "round": 3,
-      "type": "counter",
-      "detail": "COUNTER HIT ×8 · PUNISH"
-    },
-    {
-      "t": 37.52,
-      "round": 3,
-      "type": "counter",
-      "detail": "COUNTER HIT ×18 · PUNISH"
-    },
-    {
-      "t": 37.85,
-      "round": 3,
-      "type": "ko",
-      "detail": "round 3"
-    },
-    {
-      "t": 37.85,
-      "round": 3,
-      "type": "counter",
-      "detail": "COUNTER HIT ×2 · PUNISH"
-    },
-    {
-      "t": 39.25,
-      "round": 3,
-      "type": "round",
-      "detail": "STORM takes round 3 (KO)"
-    },
-    {
-      "t": 39.25,
-      "round": 3,
+      "t": 23.83,
+      "round": 2,
       "type": "match",
-      "detail": "STORM wins the match 2-1"
+      "detail": "UNDINE wins the match 2-0"
     }
   ]
 }

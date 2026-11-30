@@ -38,7 +38,13 @@ const SHOTS = [
   { name: '01-cover.jpg', shot: 'cover', p1: 'STORM', p2: 'REEF', stage: 'pier' },
   { name: '02-select.jpg', shot: 'select', stage: 'pier' },
   { name: '03-fight.jpg', shot: 'training', p1: 'STORM', p2: 'UNDINE', stage: 'reef', live: true },
-  { name: '04-winner.jpg', shot: 'winner', p1: 'STORM', p2: 'UNDINE', stage: 'pier', record: true },
+  // NEW-RECORD (30 Nov): the winner shot MUST run the same match as the
+  // record run (same seed, same pairing from --p1/--p2) so the winner
+  // screen reproduces record.json exactly. The old hardcoded STORM vs
+  // UNDINE winner shot ran a DIFFERENT match from the record whenever
+  // --p1/--p2 differed — the winner screen then showed different numbers
+  // from record.json. REC_P1/REC_P2 are read from the args above.
+  { name: '04-winner.jpg', shot: 'winner', p1: REC_P1, p2: REC_P2, stage: 'pier', record: true },
 ];
 
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg' };

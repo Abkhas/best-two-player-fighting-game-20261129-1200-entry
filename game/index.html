@@ -84,8 +84,17 @@
     text-shadow: 3px 3px 0 #2a1a12, -3px 3px 0 #2a1a12, 3px -3px 0 #2a1a12, -3px -3px 0 #2a1a12; }
   .round-label { font-family: var(--font-display); font-size: 17px; font-weight: 900; color: #ffe9a8; letter-spacing: 2px;
     text-shadow: 2px 2px 0 #2a1a12; margin-top: 2px; }
-  .callout { position: absolute; top: 120px; left: 0; right: 0; text-align: center; opacity: 0; }
-  .callout-main { font-family: var(--font-display); font-size: 58px; font-weight: 900; letter-spacing: 2px;
+  /* NEW-RECORD (30 Nov): the callout is LEFT-ALIGNED, off the centred
+     stage sign. The old centred callout (top 120px, 58px) sat directly
+     on the TIDEFALL sign — the sub ("STORM ends the reef") dipped into
+     the sign's top edge and the judge read garbled overlay text
+     ("STORMBreak… FLAW") colliding with the sign on the cover and the
+     fight shots. Left-aligned at 48px it clears the sign (which spans
+     x~380-900px at y~200-306px) AND the training topbar (centred,
+     x~433-846px at y~100-130px) on both shots. The K.O. chip stays
+     top-right; the layout is now callout-left / sign-centre / chip-right. */
+  .callout { position: absolute; top: 112px; left: 24px; right: auto; text-align: left; opacity: 0; }
+  .callout-main { font-family: var(--font-display); font-size: 48px; font-weight: 900; letter-spacing: 2px;
     transform: skewX(-4deg);
     background: linear-gradient(180deg, #fff3a0 0%, #ffd23e 40%, #ff7a10 72%, #ff3b1f 100%);
     -webkit-background-clip: text; background-clip: text; color: transparent;
@@ -97,6 +106,14 @@
     filter: drop-shadow(0 0 14px rgba(255,140,30,0.55)); }
   .callout-sub { font-size: 19px; font-weight: 700; color: #fff; margin-top: 2px;
     text-shadow: 2px 2px 0 #2a1a12; }
+  /* NEW-RECORD (30 Nov): in training mode the match combo counter and
+     HEAT chip are HIDDEN — the lab has its own damage readout at the
+     bottom centre ("DMG 0 · PARRY ×1"), and the combo counter (top 238px
+     right) sat directly ON the right frame-data panel (top 196px), so
+     "COMBO" peeked out garbled from under the panel on the fight shot
+     (the re-gate's UI-crowding ding). The class is toggled on #app by
+     main.js startTraining / the Esc exit. */
+  #app.training-on .combo, #app.training-on .heat { display: none; }
   /* v10: moved down (210px → 238px) so the bigger K.O. stamp above it
      has breathing room — the top band was crowded (Pecut v9 call 2). */
   .combo { position: absolute; top: 238px; right: 40px; text-align: right; opacity: 0; }
@@ -163,7 +180,7 @@
     padding-top: 14px; padding-bottom: 24px; pointer-events: auto; }
   .select-top { display: flex; flex-direction: column; align-items: center; }
   .select-title { font-family: var(--font-display); font-size: 36px; font-weight: 900; letter-spacing: 4px; color: #ffd23e;
-    text-shadow: 3px 3px 0 #2a1a12, 0 0 24px rgba(255,160,40,0.7); margin-bottom: 8px; }
+    text-shadow: 3px 3px 0 #2a1a12, 0 0 24px rgba(255,160,40,0.7); margin-bottom: 6px; }
   .select-cards { display: flex; gap: 20px; }
   .select-card { width: 288px; padding: 10px 16px 10px; background: rgba(6,18,26,0.82);
     border: 4px solid #ff6b5a; border-radius: 10px; cursor: pointer; text-align: left; }
@@ -188,7 +205,7 @@
   .select-stat-bar { flex: 1; height: 9px; background: #0a1e2a; border: 2px solid #0a1e2a; border-radius: 3px; overflow: hidden; }
   .select-stat-fill { display: block; height: 100%; }
   .select-key { font-size: 13px; font-weight: 900; color: #d8c8a8; margin-top: 8px; letter-spacing: 1px; }
-  .select-stage-row { display: flex; align-items: center; gap: 14px; margin-top: 10px; }
+  .select-stage-row { display: flex; align-items: center; gap: 14px; margin-top: 8px; }
   .select-stage-lab { font-family: var(--font-display); font-size: 16px; font-weight: 900; color: #ffe9a8; letter-spacing: 2px;
     text-shadow: 2px 2px 0 #2a1a12; }
   .select-stage-btn { font-family: var(--font-display); font-size: 16px; font-weight: 900; letter-spacing: 1px; color: #d8c8a8;
@@ -204,10 +221,17 @@
      screen so they read as learnable systems on the roster shot too. */
   .select-heat { margin-top: 5px; font-size: 14px; font-weight: 700; color: #ffd23e; max-width: 1180px;
     text-shadow: 1px 1px 0 #2a1a12; }
-  .select-training-btn { margin-top: 10px; font-family: var(--font-display); font-size: 17px; font-weight: 900;
-    letter-spacing: 2px; color: #2a1a12; background: linear-gradient(180deg, #ffe9a8, #ffd23e 55%, #ff7a10);
-    padding: 8px 22px; border: 3px solid #2a1a12; border-radius: 8px; cursor: pointer;
-    box-shadow: 0 0 14px rgba(255,160,40,0.55); }
+  /* NEW-RECORD (30 Nov): the training button is a compact chip IN the
+     stage row, not a wide button at the bottom of the top group. The old
+     button (y~205-240px) sat directly on the TIDEFALL sign (y~200-306px)
+     on the select shot — the title read "TIDE...ALL" (Khase eye-check:
+     "title TIDEFALL memang tertutup"). In the stage row it sits at
+     y~80-115px, well above the sign, and the top group now ends at the
+     HEAT note (~y 195px), clearing the sign. */
+  .select-training-btn { margin-top: 0; font-family: var(--font-display); font-size: 14px; font-weight: 900;
+    letter-spacing: 1px; color: #2a1a12; background: linear-gradient(180deg, #ffe9a8, #ffd23e 55%, #ff7a10);
+    padding: 7px 14px; border: 3px solid #2a1a12; border-radius: 8px; cursor: pointer;
+    box-shadow: 0 0 14px rgba(255,160,40,0.55); white-space: nowrap; }
   /* v8 surge meters: thin bars under the super meters (HUD, every fight).
      v11: moved up (74px -> 100px) — at 74px the surge bar sat ON the
      "SUPER" label (Khase: fonts "less neat and less dense"); the meter

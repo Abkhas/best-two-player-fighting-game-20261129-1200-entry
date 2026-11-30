@@ -202,6 +202,11 @@
     selectEl.style.display = 'none';
     UI.hideWinner(winnerObj);
     hud.hud.style.display = '';
+    // NEW-RECORD (30 Nov): the lab hides the match combo counter + HEAT
+    // chip (CSS #app.training-on) — they sat on the frame-data panels and
+    // crowded the training shot. The lab's own damage readout at the
+    // bottom centre carries that info instead.
+    document.getElementById('app').classList.add('training-on');
     UI.showTraining(trainingObj);
     startRound();
   }
@@ -212,6 +217,7 @@
     else if (e.code === 'KeyR') { trainingReset(p1Def); startRound(); }
     else if (e.code === 'Escape') {
       training.active = false;
+      document.getElementById('app').classList.remove('training-on');
       UI.hideTraining(trainingObj);
       mode = 'select'; modeT = 0;
       hud.menu.style.display = 'none';
