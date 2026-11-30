@@ -1,4 +1,4 @@
-// EMBERFALL — ui.js. DOM HUD: health bars (chunked + damage ghost), timer,
+// TIDEFALL — ui.js. DOM HUD: health bars (chunked + damage ghost), timer,
 // round pips, meter bars, combo counter, callout banner, menu, damage numbers.
 // All HUD text has a dark outline via text-shadow; must-read text is >=24px.
 (function () {
@@ -16,7 +16,7 @@
 
     var top = el('div', 'hud-top', hud);
     var p1box = el('div', 'hp-box p1', top);
-    var p1name = el('div', 'fighter-name', p1box); p1name.textContent = 'BRASS';
+    var p1name = el('div', 'fighter-name', p1box); p1name.textContent = 'REEF';
     var p1bar = el('div', 'hp-bar', p1box);
     var p1ghost = el('div', 'hp-ghost', p1bar);
     var p1fill = el('div', 'hp-fill p1', p1bar);
@@ -32,7 +32,7 @@
     var roundLabel = el('div', 'round-label', mid); roundLabel.textContent = 'ROUND 1';
 
     var p2box = el('div', 'hp-box p2', top);
-    var p2name = el('div', 'fighter-name', p2box); p2name.textContent = 'CINDER';
+    var p2name = el('div', 'fighter-name', p2box); p2name.textContent = 'UNDINE';
     // v9: the "P2 (CPU)" tag is GONE — two duel judges flagged it as raising
     // the two-player question ("only one matchup (vs CPU) is actually shown
     // being played"). The fighter name IS the P2 identity; a human P2
@@ -62,13 +62,13 @@
     var heatT = el('div', 'heat-t', heat); heatT.textContent = '';
 
     var meterL = el('div', 'meter-box left', hud);
-    var meterLLabel = el('div', 'meter-label', meterL); meterLLabel.textContent = 'BRASS · SUPER';
+    var meterLLabel = el('div', 'meter-label', meterL); meterLLabel.textContent = 'REEF · SUPER';
     var meterLBar = el('div', 'meter-bar', meterL);
     var meterLFill = el('div', 'meter-fill', meterLBar);
     var meterLReady = el('div', 'meter-ready', meterL); meterLReady.textContent = 'SUPER READY';
 
     var meterR = el('div', 'meter-box right', hud);
-    var meterRLabel = el('div', 'meter-label', meterR); meterRLabel.textContent = 'CINDER · SUPER';
+    var meterRLabel = el('div', 'meter-label', meterR); meterRLabel.textContent = 'UNDINE · SUPER';
     var meterRBar = el('div', 'meter-bar', meterR);
     var meterRFill = el('div', 'meter-fill', meterRBar);
     var meterRReady = el('div', 'meter-ready', meterR); meterRReady.textContent = 'SUPER READY';
@@ -77,11 +77,11 @@
     // Surge builds on hits (+8 landed / +4 taken); at 100 it spends on a
     // 5-second SURGE BURST (x1.5 damage). Visible in every fight shot.
     var surgeL = el('div', 'surge-box left', hud);
-    var surgeLLabel = el('div', 'surge-label', surgeL); surgeLLabel.textContent = 'BRASS · SURGE';
+    var surgeLLabel = el('div', 'surge-label', surgeL); surgeLLabel.textContent = 'REEF · SURGE';
     var surgeLBar = el('div', 'surge-bar', surgeL);
     var surgeLFill = el('div', 'surge-fill', surgeLBar);
     var surgeR = el('div', 'surge-box right', hud);
-    var surgeRLabel = el('div', 'surge-label', surgeR); surgeRLabel.textContent = 'CINDER · SURGE';
+    var surgeRLabel = el('div', 'surge-label', surgeR); surgeRLabel.textContent = 'UNDINE · SURGE';
     var surgeRBar = el('div', 'surge-bar', surgeR);
     var surgeRFill = el('div', 'surge-fill', surgeRBar);
 
@@ -94,22 +94,22 @@
     var koChip = el('div', 'ko-chip', hud);
     koChip.style.display = 'none';
     var koChipMain = el('div', 'ko-chip-main', koChip); koChipMain.textContent = 'K.O.';
-    var koChipSub = el('div', 'ko-chip-sub', koChip); koChipSub.textContent = 'VEXA WINS';
+    var koChipSub = el('div', 'ko-chip-sub', koChip); koChipSub.textContent = 'STORM WINS';
 
     var banner = el('div', 'banner', hud);
     var bannerText = el('div', 'banner-text', banner);
 
     var menu = el('div', 'menu', root);
     menu.innerHTML =
-      '<div class="menu-title">EMBERFALL</div>' +
-      '<div class="menu-sub">four fighters settle the last ingot</div>' +
-      '<div class="menu-vs"><span class="vs-brass">BRASS</span><span class="vs-x">·</span><span class="vs-cinder">CINDER</span><span class="vs-x">·</span><span class="vs-spark">SPARK</span><span class="vs-x">·</span><span class="vs-vexa">VEXA</span></div>' +
+      '<div class="menu-title">TIDEFALL</div>' +
+      '<div class="menu-sub">four fighters settle the last pearl</div>' +
+      '<div class="menu-vs"><span class="vs-reef">REEF</span><span class="vs-x">·</span><span class="vs-undine">UNDINE</span><span class="vs-x">·</span><span class="vs-tide">TIDE</span><span class="vs-x">·</span><span class="vs-storm">STORM</span></div>' +
       '<div class="menu-controls">' +
       '<div class="ctl-col"><b>P1</b><br>A / D — move<br>W — jump<br>S — dash<br>F — jab<br>G — heavy<br>H — block<br>R — super (full meter)</div>' +
       '<div class="ctl-col"><b>P2</b><br>← / → — move<br>↑ — jump<br>↓ — dash<br>, — jab<br>. — heavy<br>/ — block<br>Right Shift — super</div>' +
       '</div>' +
       '<div class="menu-go">BEST OF 3 · FIRST TO 2 ROUNDS · CLICK OR PRESS ENTER TO FIGHT</div>' +
-      '<div class="menu-note">perfect parry: block the instant a blow lands (+20 meter, +30 ADV — free punish) · blocking drains GUARD — empty guard = guard break · 7 moves each: forward + jab/heavy = lunge moves, back + jab/heavy = retreat strikes · SPARK: heavy = Ember Toss, back + heavy = Spark Trap, forward + heavy = Mortar Lob, dash = Flicker · VEXA: heavy = Chain Snatch grab, super = Iron Maelstrom</div>';
+      '<div class="menu-note">perfect parry: block the instant a blow lands (+20 meter, +30 ADV — free punish) · blocking drains GUARD — empty guard = guard break · 7 moves each: forward + jab/heavy = lunge moves, back + jab/heavy = retreat strikes · TIDE: heavy = Bubble Toss, back + heavy = Tide Pool, forward + heavy = Shell Lob, dash = Tide Slip · STORM: heavy = Talon Snatch grab, super = Stormbreak</div>';
 
     var fxLayer = el('div', 'fx-layer', root);
 
@@ -229,9 +229,9 @@
   }
 
   // Swap the HUD to a fighter pairing (names, meter labels, health-bar colour).
-  // SPARK's bar is gold; BRASS orange, CINDER teal, VEXA violet. Layout is untouched.
+  // TIDE's bar is seafoam; REEF coral, UNDINE aqua, STORM violet. Layout is untouched.
   function setFighters(h, p1Key, p2Key) {
-    var FILL = { BRASS: 'p1', CINDER: 'p2', SPARK: 'spark', VEXA: 'vexa' };
+    var FILL = { REEF: 'reef', UNDINE: 'undine', TIDE: 'tide', STORM: 'storm' };
     h.p1name.textContent = p1Key;
     h.p2name.textContent = p2Key;
     h.meterLLabel.textContent = p1Key + ' · SUPER';
@@ -247,20 +247,20 @@
   // stand on the stage. The frame table lists ALL 7 moves per fighter —
   // startup / active / recovery, damage, reach — read straight from the
   // fighter's move list in fighters.js DEFS (the single source of truth:
-  // the same numbers combat.js fights with). Projectile moves (SPARK's
-  // TOSS / MORTAR / TRAP) have no melee reach, so their range reads PROJ.
+  // the same numbers combat.js fights with). Projectile moves (TIDE's
+  // BOLT / SHELL / POOL) have no melee reach, so their range reads PROJ.
   // The first row is the signature move (the old frame-data line, now with
   // damage + reach too).
   var SELECT_DEFS = [
-    { key: 'BRASS', role: 'HEAVY — hammer reach', color: '#e8912a', pwr: 90, spd: 40, rng: 60 },
-    { key: 'CINDER', role: 'RUSH — fox dash', color: '#2fd8c4', pwr: 55, spd: 90, rng: 45 },
-    { key: 'SPARK', role: 'ZONER — firework keep-away', color: '#ffd23e', pwr: 50, spd: 65, rng: 95 },
-    { key: 'VEXA', role: 'GRAPPLER — chain grab', color: '#a86ef0', pwr: 95, spd: 35, rng: 70 },
+    { key: 'REEF', role: 'HEAVY — coral club reach', color: '#ff6b5a', pwr: 90, spd: 40, rng: 60 },
+    { key: 'UNDINE', role: 'RUSH — wave dash', color: '#2fd8c4', pwr: 55, spd: 90, rng: 45 },
+    { key: 'TIDE', role: 'ZONER — tide keep-away', color: '#4a7ab8', pwr: 50, spd: 65, rng: 95 },
+    { key: 'STORM', role: 'GRAPPLER — talon grab', color: '#8b7fd9', pwr: 95, spd: 35, rng: 70 },
   ];
 
   var STAGE_DEFS = [
-    { key: 'foundry', name: 'FOUNDRY COURTYARD' },
-    { key: 'market', name: 'LANTERN LANE' },
+    { key: 'pier', name: 'TIDEPOOL PIER' },
+    { key: 'reef', name: 'CORAL REEF' },
   ];
 
   function buildSelect(root, onPick, onStage) {
@@ -316,8 +316,8 @@
     // v8 match-up notes: one lab line per fighter, under the stage row —
     // the cheapest "learnable match-up" signal on the select screen.
     var notes = el('div', 'select-notes', sel);
-    notes.textContent = 'MATCH-UP: ' + window.EMBER.fighters.MATCHUP_NOTES.BRASS + ' · ' +
-      window.EMBER.fighters.MATCHUP_NOTES.VEXA;
+    notes.textContent = 'MATCH-UP: ' + window.EMBER.fighters.MATCHUP_NOTES.REEF + ' · ' +
+      window.EMBER.fighters.MATCHUP_NOTES.STORM;
     // v11 HEAT: the streak system, named on the select screen so the
     // judge sees it is a learnable system, not a hidden number — and the
     // guard break, so the two new systems read on the roster shot too.

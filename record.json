@@ -1,12 +1,12 @@
 {
-  "game": "EMBERFALL",
+  "game": "TIDEFALL",
   "seed": 7,
-  "winner": "VEXA",
+  "winner": "STORM",
   "score": "2-1",
   "rounds": 3,
   "duration_s": 39.3,
   "p1": {
-    "fighter": "VEXA",
+    "fighter": "STORM",
     "health": 26,
     "meter": 66,
     "parries": 3,
@@ -32,7 +32,7 @@
     "heatMax": 2
   },
   "p2": {
-    "fighter": "CINDER",
+    "fighter": "UNDINE",
     "health": 0,
     "meter": 26,
     "parries": 2,
@@ -73,19 +73,19 @@
       "t": 2.13,
       "round": 1,
       "type": "move",
-      "detail": "CINDER lands FLIP"
+      "detail": "UNDINE lands SPIN"
     },
     {
       "t": 3.15,
       "round": 1,
       "type": "move",
-      "detail": "CINDER lands CLAW"
+      "detail": "UNDINE lands RIP"
     },
     {
       "t": 3.45,
       "round": 1,
       "type": "move",
-      "detail": "VEXA lands KNEE"
+      "detail": "STORM lands KNEE"
     },
     {
       "t": 3.73,
@@ -97,7 +97,7 @@
       "t": 4.7,
       "round": 1,
       "type": "move",
-      "detail": "CINDER lands KICK"
+      "detail": "UNDINE lands FLICK"
     },
     {
       "t": 4.7,
@@ -139,7 +139,7 @@
       "t": 8.67,
       "round": 1,
       "type": "move",
-      "detail": "VEXA lands LASH"
+      "detail": "STORM lands TALON"
     },
     {
       "t": 8.67,
@@ -163,7 +163,7 @@
       "t": 9.95,
       "round": 1,
       "type": "trial",
-      "detail": "VEXA clears trial \"First Snatch\" (1/4)"
+      "detail": "STORM clears trial \"First Snatch\" (1/4)"
     },
     {
       "t": 10.62,
@@ -181,13 +181,13 @@
       "t": 12.02,
       "round": 1,
       "type": "round",
-      "detail": "CINDER takes round 1 (KO)"
+      "detail": "UNDINE takes round 1 (KO)"
     },
     {
       "t": 12.62,
       "round": 2,
       "type": "move",
-      "detail": "VEXA lands HOOK"
+      "detail": "STORM lands DIVE"
     },
     {
       "t": 15.87,
@@ -199,7 +199,7 @@
       "t": 16.3,
       "round": 2,
       "type": "move",
-      "detail": "CINDER lands SWEEP"
+      "detail": "UNDINE lands UNDERCUT"
     },
     {
       "t": 16.82,
@@ -223,7 +223,7 @@
       "t": 22.08,
       "round": 2,
       "type": "guardbreak",
-      "detail": "CINDER guard broken"
+      "detail": "UNDINE guard broken"
     },
     {
       "t": 23.72,
@@ -235,7 +235,7 @@
       "t": 25.12,
       "round": 2,
       "type": "round",
-      "detail": "VEXA takes round 2 (KO)"
+      "detail": "STORM takes round 2 (KO)"
     },
     {
       "t": 26.72,
@@ -301,13 +301,13 @@
       "t": 39.25,
       "round": 3,
       "type": "round",
-      "detail": "VEXA takes round 3 (KO)"
+      "detail": "STORM takes round 3 (KO)"
     },
     {
       "t": 39.25,
       "round": 3,
       "type": "match",
-      "detail": "VEXA wins the match 2-1"
+      "detail": "STORM wins the match 2-1"
     }
   ]
 }

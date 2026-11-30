@@ -1,10 +1,10 @@
-// EMBERFALL — main.js. Game loop, match flow (menu/select/intro/fight/
+// TIDEFALL — main.js. Game loop, match flow (menu/select/intro/fight/
 // roundEnd/matchEnd + winner screen), capture staging (?shot=cover|select|
-// fight|super|winner&seed=N&p1=X&p2=Y&stage=foundry|market — the winner shot
+// fight|super|winner&seed=N&p1=X&p2=Y&stage=pier|reef — the winner shot
 // runs a real seeded match and screenshots the live winner screen at match
 // end), and record mode (?record=1: seeded AI vs AI, writes window.__record).
-// Four fighters: BRASS / CINDER / SPARK / VEXA. Two stages: FOUNDRY
-// COURTYARD / LANTERN LANE (?stage=market).
+// Four fighters: REEF / UNDINE / TIDE / STORM. Two stages: TIDEPOOL
+// PIER / CORAL REEF (?stage=reef).
 (function () {
   'use strict';
   var U = window.EMBER.util;
@@ -19,34 +19,34 @@
   var RECORD = params.get('record') === '1';
   var CAPTURE = !!SHOT;
   var rng = U.mulberry32(SEED);
-  // stage from the URL (?stage=market) or the select screen pick; default
-  // is the Foundry Courtyard
-  var STAGE_KEY = (params.get('stage') || '').toLowerCase() === 'market' ? 'market' : 'foundry';
+  // stage from the URL (?stage=reef) or the select screen pick; default
+  // is the Tidepool Pier
+  var STAGE_KEY = (params.get('stage') || '').toLowerCase() === 'reef' ? 'reef' : 'pier';
 
-  // Fighter picks from the URL; the record defaults to VEXA vs CINDER (the
+  // Fighter picks from the URL; the record defaults to STORM vs UNDINE (the
   // new fighter must prove itself in the recorded match).
   function pickParam(name, fallback) {
     var v = (params.get(name) || '').toUpperCase();
-    return (v === 'BRASS' || v === 'CINDER' || v === 'SPARK' || v === 'VEXA') ? v : fallback;
+    return (v === 'REEF' || v === 'UNDINE' || v === 'TIDE' || v === 'STORM') ? v : fallback;
   }
-  var P1_KEY = pickParam('p1', RECORD ? 'VEXA' : 'BRASS');
-  var P2_KEY = pickParam('p2', RECORD ? 'CINDER' : 'CINDER');
-  if (P1_KEY === P2_KEY) P2_KEY = P1_KEY === 'BRASS' ? 'CINDER' : 'BRASS';
+  var P1_KEY = pickParam('p1', RECORD ? 'STORM' : 'REEF');
+  var P2_KEY = pickParam('p2', RECORD ? 'UNDINE' : 'UNDINE');
+  if (P1_KEY === P2_KEY) P2_KEY = P1_KEY === 'REEF' ? 'UNDINE' : 'REEF';
 
   var canvas = document.getElementById('game');
   var view = R.init(canvas, STAGE_KEY);
   var fx = R.makeFx(view.scene);
 
   var views = {
-    BRASS: window.EMBER.fighters.buildBrass(),
-    CINDER: window.EMBER.fighters.buildCinder(),
-    SPARK: window.EMBER.fighters.buildSpark(),
-    VEXA: window.EMBER.fighters.buildVexa(),
+    REEF: window.EMBER.fighters.buildReef(),
+    UNDINE: window.EMBER.fighters.buildUndine(),
+    TIDE: window.EMBER.fighters.buildTide(),
+    STORM: window.EMBER.fighters.buildStorm(),
   };
-  view.scene.add(views.BRASS.root);
-  view.scene.add(views.CINDER.root);
-  view.scene.add(views.SPARK.root);
-  view.scene.add(views.VEXA.root);
+  view.scene.add(views.REEF.root);
+  view.scene.add(views.UNDINE.root);
+  view.scene.add(views.TIDE.root);
+  view.scene.add(views.STORM.root);
 
   var hud = UI.buildHUD(document.getElementById('app'));
   var selectObj = UI.buildSelect(document.getElementById('app'),
@@ -221,22 +221,22 @@
   });
 
   // Poses for the select screen: the 4 fighters standing in a row, in the
-  // same left-to-right order as their cards (BRASS / CINDER / SPARK / VEXA).
+  // same left-to-right order as their cards (REEF / UNDINE / TIDE / STORM).
   var DEFS = window.EMBER.fighters.DEFS;
   var selectStates = {
-    BRASS: { defKey: 'BRASS', def: DEFS.BRASS, x: -2.7, y: 0, state: 'idle', stateT: 0, facing: 1, walkPhase: 0, flashT: 0 },
-    CINDER: { defKey: 'CINDER', def: DEFS.CINDER, x: -0.9, y: 0, state: 'idle', stateT: 0, facing: 1, walkPhase: 0, flashT: 0 },
-    SPARK: { defKey: 'SPARK', def: DEFS.SPARK, x: 0.9, y: 0, state: 'idle', stateT: 0, facing: 1, walkPhase: 0, flashT: 0 },
-    VEXA: { defKey: 'VEXA', def: DEFS.VEXA, x: 2.7, y: 0, state: 'idle', stateT: 0, facing: 1, walkPhase: 0, flashT: 0 },
+    REEF: { defKey: 'REEF', def: DEFS.REEF, x: -2.7, y: 0, state: 'idle', stateT: 0, facing: 1, walkPhase: 0, flashT: 0 },
+    UNDINE: { defKey: 'UNDINE', def: DEFS.UNDINE, x: -0.9, y: 0, state: 'idle', stateT: 0, facing: 1, walkPhase: 0, flashT: 0 },
+    TIDE: { defKey: 'TIDE', def: DEFS.TIDE, x: 0.9, y: 0, state: 'idle', stateT: 0, facing: 1, walkPhase: 0, flashT: 0 },
+    STORM: { defKey: 'STORM', def: DEFS.STORM, x: 2.7, y: 0, state: 'idle', stateT: 0, facing: 1, walkPhase: 0, flashT: 0 },
   };
 
   // the stage the next match starts on (select screen pick, or the URL param)
   var stagePick = STAGE_KEY;
   function applyStage(key) {
     stagePick = view.setStage(key);
-    // the health-bar frame glows ember orange on the foundry and warm
-    // lantern gold on Lantern Lane (see .stage-market in index.html)
-    document.getElementById('app').classList.toggle('stage-market', stagePick === 'market');
+    // the health-bar frame glows aqua on the pier and coral on the reef
+    // (see .stage-reef in index.html)
+    document.getElementById('app').classList.toggle('stage-reef', stagePick === 'reef');
     selectObj.stageBtns.forEach(function (b, i) {
       b.classList.toggle('on', UI.STAGE_DEFS[i].key === stagePick);
     });
@@ -253,10 +253,10 @@
     p1 = C.createFighter(k1, -1.4, 1);
     p2 = C.createFighter(k2, 1.4, -1);
     UI.setFighters(hud, k1, k2);
-    views.BRASS.root.visible = (k1 === 'BRASS' || k2 === 'BRASS');
-    views.CINDER.root.visible = (k1 === 'CINDER' || k2 === 'CINDER');
-    views.SPARK.root.visible = (k1 === 'SPARK' || k2 === 'SPARK');
-    views.VEXA.root.visible = (k1 === 'VEXA' || k2 === 'VEXA');
+    views.REEF.root.visible = (k1 === 'REEF' || k2 === 'REEF');
+    views.UNDINE.root.visible = (k1 === 'UNDINE' || k2 === 'UNDINE');
+    views.TIDE.root.visible = (k1 === 'TIDE' || k2 === 'TIDE');
+    views.STORM.root.visible = (k1 === 'STORM' || k2 === 'STORM');
   }
 
   function startMatch() {
@@ -314,7 +314,7 @@
   // Match stats for the winner screen + record.json: per-player parries,
   // blocks, counters, damage dealt (the damage the opponent took), supers.
   // All real, from the live fighters' cumulative match counters.
-  var FIGHTER_COLORS = { BRASS: '#e8912a', CINDER: '#2fd8c4', SPARK: '#ffd23e', VEXA: '#a86ef0' };
+  var FIGHTER_COLORS = { REEF: '#ff6b5a', UNDINE: '#2fd8c4', TIDE: '#4a7ab8', STORM: '#8b7fd9' };
   function matchStats(winner) {
     function s(f, opp) {
       return { fighter: f.defKey, color: FIGHTER_COLORS[f.defKey], parries: f.parries, blocks: f.blocks, counters: f.counterHits, damage: opp.damageTaken, supers: f.supersUsed };
@@ -330,7 +330,7 @@
     if (recordDone) return;
     recordDone = true;
     window.__record = {
-      game: 'EMBERFALL', seed: SEED,
+      game: 'TIDEFALL', seed: SEED,
       winner: winner.defKey, score: p1.roundsWon + '-' + p2.roundsWon,
       rounds: round, duration_s: +(simFrames / 60).toFixed(1),
       p1: { fighter: p1.defKey, health: Math.round(p1.health), meter: Math.round(p1.meter), parries: p1.parries, counterHits: p1.counterHits, supers: p1.supersUsed, blocks: p1.blocks, damageDealt: p2.damageTaken, guardBreaks: p1.guardBreaks, movesUsed: p1.movesUsed, surge: Math.round(p1.surge), surgeBursts: p1.surgeBursts || 0, dmgTotal: p1.dmgTotal, trialsCleared: training.cleared, trialsTotal: training.trials.length, heatMax: p1.heatMax },
@@ -461,12 +461,12 @@
     // v8 training: record P1's edge inputs (the lab player's input display)
     if (training.active) trainingRecordInput(in1);
     C.updateHazards(ctx, p1, p2);
-    // dash trail for CINDER (whichever slot holds it)
-    var cinderF = p1.defKey === 'CINDER' ? p1 : (p2.defKey === 'CINDER' ? p2 : null);
-    if (cinderF) {
-      trailHist.unshift({ x: cinderF.x, y: 0.9 + cinderF.y });
+    // dash trail for UNDINE (whichever slot holds it)
+    var undineF = p1.defKey === 'UNDINE' ? p1 : (p2.defKey === 'UNDINE' ? p2 : null);
+    if (undineF) {
+      trailHist.unshift({ x: undineF.x, y: 0.9 + undineF.y });
       if (trailHist.length > 6) trailHist.pop();
-      if (cinderF.state === 'dash') {
+      if (undineF.state === 'dash') {
         for (var i = 0; i < Math.min(3, trailHist.length); i++) {
           var g = fx.ghosts[i];
           if (g) {
@@ -512,10 +512,10 @@
   function renderFrame() {
     frame++;
     if (mode === 'select') {
-      R.pose(views.BRASS, selectStates.BRASS, frame);
-      R.pose(views.CINDER, selectStates.CINDER, frame);
-      R.pose(views.SPARK, selectStates.SPARK, frame);
-      R.pose(views.VEXA, selectStates.VEXA, frame);
+      R.pose(views.REEF, selectStates.REEF, frame);
+      R.pose(views.UNDINE, selectStates.UNDINE, frame);
+      R.pose(views.TIDE, selectStates.TIDE, frame);
+      R.pose(views.STORM, selectStates.STORM, frame);
     } else {
       R.pose(views[p1.defKey], p1, frame);
       R.pose(views[p2.defKey], p2, frame);
@@ -539,7 +539,7 @@
 
   function hudState() {
     return {
-      // health is normalised to a percentage of maxHealth (VEXA is tanky at
+      // health is normalised to a percentage of maxHealth (STORM is tanky at
       // 130, so her bar must not read 130% wide)
       p1: { health: Math.round(p1.health / p1.maxHealth * 100), meter: p1.meter, roundsWon: p1.roundsWon, guard: Math.round(p1.guard), surge: Math.round(p1.surge), surgeBuff: p1.surgeBuff, heat: p1.heat },
       p2: { health: Math.round(p2.health / p2.maxHealth * 100), meter: p2.meter, roundsWon: p2.roundsWon, guard: Math.round(p2.guard), surge: Math.round(p2.surge), surgeBuff: p2.surgeBuff, heat: p2.heat },
@@ -550,19 +550,19 @@
   // ---- capture staging ----
   var SHOTS = {
     cover: function () {
-      // v5 "BREADTH": VEXA lands IRON MAELSTROM as the KO blow in the
-      // deciding round 3 at 1-1 — BRASS is downed, the chain arc + shockwave
+      // v5 "BREADTH": STORM lands STORMBREAK as the KO blow in the
+      // deciding round 3 at 1-1 — REEF is downed, the wing arc + shockwave
       // carry the finish. v8 DECLUTTER (r1 neighbour scan): the big centred
-      // "K.O." banner covered VEXA's torso and the title stacked over the
+      // "K.O." banner covered STORM's torso and the title stacked over the
       // fighters — r60/r62 show the FIGHT, not a title card. So no K.O.
-      // banner here: the downed BRASS + the sparks + the "3 HITS" combo
+      // banner here: the downed REEF + the splashes + the "3 HITS" combo
       // + the damage number ARE the finish. v9 (the v8 gate HOLD — all 4
       // D3 calls said the cover "doesn't show the round ending on its
       // own"): the finish now ALSO gets a compact "K.O." chip in the
       // top-right corner + the winner's name — the round end is NAMED,
       // off the fighters (above the combo counter), never over the action.
-      // The EMBERFALL stage sign stays (it is on the stage wall, not over
-      // the fighters) and the IRON MAELSTROM callout stays as the move
+      // The TIDEFALL stage sign stays (it is on the stage wall, not over
+      // the fighters) and the STORMBREAK callout stays as the move
       // label (top, off the fighters).
       round = 3; p1.roundsWon = 1; p2.roundsWon = 1; timerFrames = 12 * 60;
       hud.koChipSub.textContent = p1Def + ' WINS';
@@ -570,16 +570,16 @@
       C.applyStage(p1, { health: 55, meter: 0, x: -0.9, state: 'super', stateT: 12, facing: 1 });
       p1.y = 0;
       C.applyStage(p2, { health: 0, meter: 40, x: 1.3, state: 'ko', stateT: 5, facing: -1 });
-      // chain sparks spread around the downed BRASS — five bursts, not
+      // splash bursts spread around the downed REEF — five bursts, not
       // three: Khase's eye-check (v10) said the cover hit needs more
-      // drama, so the finish gets a wider spark field around the KO.
+      // drama, so the finish gets a wider splash field around the KO.
       [[1.3, 1.6, true], [1.0, 2.1, false], [1.7, 1.1, false], [0.7, 1.5, false], [1.9, 1.9, true]].forEach(function (pt) {
         R.spawnSpark(fx, pt[0], pt[1], 0.3, pt[2]);
       });
       fx.shock.position.x = 1.3;
       fx.shock.visible = true; fx.shockLife = 11;
-      UI.callout(hud, 'IRON MAELSTROM', 'VEXA ends the hammer');
-      // the super's damage number, pinned by BRASS's head — persistent
+      UI.callout(hud, 'STORMBREAK', 'STORM ends the reef');
+      // the super's damage number, pinned by REEF's head — persistent
       // (the in-game damageNumber fades after 850ms, before the 1200ms
       // cover screenshot, so this one is built by hand and lives 3s)
       var dsp = R.toScreen(view.camera, 1.3, 2.0, 0);
@@ -604,27 +604,27 @@
     },
     select: function () {
       // the roster proof: all 4 fighters on the stage + the stat cards +
-      // the stage pick (FOUNDRY vs LANTERN LANE)
+      // the stage pick (TIDEPOOL PIER vs CORAL REEF)
       mode = 'select';
       hud.hud.style.display = 'none';
       selectEl.style.display = 'flex';
-      views.BRASS.root.visible = true;
-      views.CINDER.root.visible = true;
-      views.SPARK.root.visible = true;
-      views.VEXA.root.visible = true;
+      views.REEF.root.visible = true;
+      views.UNDINE.root.visible = true;
+      views.TIDE.root.visible = true;
+      views.STORM.root.visible = true;
     },
     fight: function () {
-      // v7 "DEFENSE": VEXA vs CINDER on LANTERN LANE (the stage param
-      // switches the arena) — the defensive layer, frozen mid-read: CINDER
-      // swings a HEAVY at VEXA, VEXA perfect-parries it (gold parry ring
+      // v7 "DEFENSE": STORM vs UNDINE on CORAL REEF (the stage param
+      // switches the arena) — the defensive layer, frozen mid-read: UNDINE
+      // swings a HEAVY at STORM, STORM perfect-parries it (gold parry ring
       // + "PERFECT PARRY +20 · +30 ADV" damage number + callout), and both
-      // GUARD bars show under the health bars (VEXA's guard is down to 65
-      // from blocking, CINDER's at 80). The judge sees the guard meter and
+      // GUARD bars show under the health bars (STORM's guard is down to 65
+      // from blocking, UNDINE's at 80). The judge sees the guard meter and
       // the parry feedback in one frame.
       round = 1; timerFrames = 78 * 60;
       C.applyStage(p1, { health: 85, meter: 55, guard: 65, x: -1.6, state: 'block', stateT: 2, facing: 1 });
       C.applyStage(p2, { health: 92, meter: 50, guard: 80, x: 1.8, state: 'heavy', stateT: 12, facing: -1 });
-      // parry flash, frozen: the gold ring at VEXA's chest + the advantage
+      // parry flash, frozen: the gold ring at STORM's chest + the advantage
       // damage number above her + the callout (the parry is the moment)
       fx.parryRing.mesh.position.set(p1.x, 1.3, 0.4);
       fx.parryRing.mesh.visible = true; fx.parryRing.life = 14;
@@ -634,12 +634,12 @@
       hud.ghost1 = 85; hud.ghost2 = 92;
     },
     super: function () {
-      // SPARK's FIREWORK FINALE: multi-hit burst, CINDER staggered
+      // TIDE's HIGH TIDE: multi-hit burst, UNDINE staggered
       round = 3; p1.roundsWon = 1; p2.roundsWon = 1; timerFrames = 23 * 60;
       C.applyStage(p1, { health: 80, meter: 0, x: -0.6, state: 'super', stateT: 12, facing: 1 });
       p1.y = 0.4;
       C.applyStage(p2, { health: 22, meter: 30, x: 1.2, state: 'stagger', stateT: 4, facing: -1 });
-      // firework burst around CINDER — three bursts spread out, not five
+      // tide burst around UNDINE — three bursts spread out, not five
       // clustered on top of it (a cluster hides the opponent and washes out
       // the frame)
       [[1.2, 1.6, true], [0.9, 2.1, false], [0.7, 1.1, false]].forEach(function (pt) {
@@ -647,7 +647,7 @@
       });
       fx.shock.position.x = 1.2;
       fx.shock.visible = true; fx.shockLife = 11;
-      UI.callout(hud, 'FIREWORK FINALE', 'SPARK spends the meter');
+      UI.callout(hud, 'HIGH TIDE', 'TIDE spends the meter');
       hud.ghost1 = 80; hud.ghost2 = 22;
     },
   };
@@ -687,10 +687,10 @@
         hud.menu.style.display = 'none';
         selectEl.style.display = 'flex';
         hud.hud.style.display = 'none';
-        views.BRASS.root.visible = true;
-        views.CINDER.root.visible = true;
-        views.SPARK.root.visible = true;
-        views.VEXA.root.visible = true;
+        views.REEF.root.visible = true;
+        views.UNDINE.root.visible = true;
+        views.TIDE.root.visible = true;
+        views.STORM.root.visible = true;
       }
       renderFrame();
       UI.update(hud, hudState());
@@ -710,7 +710,7 @@
       var pick = window.EMBER.input.pick || window.__selectPick || 0;
       if (pick >= 1 && pick <= 4) {
         window.__selectPick = 0;
-        var keys = ['BRASS', 'CINDER', 'SPARK', 'VEXA'];
+        var keys = ['REEF', 'UNDINE', 'TIDE', 'STORM'];
         p1Def = keys[pick - 1];
         var others = keys.filter(function (k) { return k !== p1Def; });
         p2Def = others[Math.floor(rng() * 3)];
@@ -736,10 +736,10 @@
         hud.menu.style.display = 'none';
         selectEl.style.display = 'flex';
         hud.hud.style.display = 'none';
-        views.BRASS.root.visible = true;
-        views.CINDER.root.visible = true;
-        views.SPARK.root.visible = true;
-        views.VEXA.root.visible = true;
+        views.REEF.root.visible = true;
+        views.UNDINE.root.visible = true;
+        views.TIDE.root.visible = true;
+        views.STORM.root.visible = true;
       } else if (modeT > 240 && !RECORD) {
         UI.hideWinner(winnerObj);
         hud.menu.style.display = 'block';
@@ -772,9 +772,9 @@
       // v10 (Khase eye-check): the stats panel sits in the middle and
       // covers the characters — spread the fighters to the sides (winner
       // left, loser right) so both read BESIDE the panel, not under it.
-      // v11 (Khase eye-check on v10: VEXA is STILL slightly covered):
+      // v11 (Khase eye-check on v10: STORM is STILL slightly covered):
       // winner further left (-3.2, not -2.6) + the panel narrowed in CSS
-      // (680px -> 600px) so her chain arm clears the panel edge entirely.
+      // (680px -> 600px) so her wing arm clears the panel edge entirely.
       // Capture only; real play is untouched (no sim runs in matchEnd,
       // so the frozen poses stay exactly as set here).
       var w = p1.roundsWon >= 2 ? p1 : p2;
@@ -804,7 +804,7 @@
     // 3-frame active window. The ROUND/FIGHT/K.O. banners are suppressed
     // in training mode (above), so the shot is clean in any mode.
     // P2 must be UP and healthy (health > 20, not just not-KO): a shot
-    // fired the instant CINDER drops reads as "VEXA beats a dummy" — the
+    // fired the instant UNDINE drops reads as "STORM beats a dummy" — the
     // lab needs both fighters standing. The 210s last-resort fallback
     // drops the health guard (a shot is better than a timeout).
     // Fallbacks use WALL time (a simFrames 90s fallback needed 337

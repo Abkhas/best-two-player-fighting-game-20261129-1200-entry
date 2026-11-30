@@ -1,6 +1,6 @@
-// EMBERFALL — sound.js. WebAudio sounds generated in code (no audio files):
+// TIDEFALL — sound.js. WebAudio sounds generated in code (no audio files):
 // swing whoosh, connect thud, block clang, parry chime, KO boom, super roar,
-// furnace hum. Silent until the first user gesture (capture runs silent).
+// tide hum. Silent until the first user gesture (capture runs silent).
 (function () {
   'use strict';
 

@@ -2,16 +2,16 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>EMBERFALL — two forge-spirits settle the last ingot</title>
+<title>TIDEFALL — two tide-spirits settle the last pearl</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body { background: #1a0e06; overflow: hidden; }
+  html, body { background: #0a1e2a; overflow: hidden; }
   #app { position: relative; width: 1280px; height: 800px; margin: 0 auto; overflow: hidden;
-         font-family: Arial, Helvetica, sans-serif; background: #f7b95c;
-         /* display face for the dramatic text — bold, condensed, fiery.
+         font-family: Arial, Helvetica, sans-serif; background: #7fc8d8;
+         /* display face for the dramatic text — bold, condensed, alive.
             Arial Black / Impact where they exist, Noto Sans Display Black
-            on Linux, DejaVu Bold as the last resort. Our own ember voice,
+            on Linux, DejaVu Bold as the last resort. Our own tide voice,
             never el-net's ink brush. */
          --font-display: 'Arial Black', 'Impact', 'Noto Sans Display', 'Noto Sans', 'DejaVu Sans', 'Liberation Sans', sans-serif; }
   #game { position: absolute; left: 0; top: 0; width: 1280px; height: 800px; display: block; }
@@ -27,7 +27,7 @@
      v10 (Khase eye-check: "tidak ada K.O sama sekali" — the chip did not
      read at all): the chip is now a STAMP — much bigger, on a dark backing
      plate with a gold border, so the gold K.O. pops against ANY background
-     instead of washing out on the orange brick; the sub is gold, not white,
+     instead of washing out on the coral sand; the sub is gold, not white,
      and the main is skewed like the callout for a livelier display face. */
   .ko-chip { position: absolute; top: 112px; right: 24px; text-align: right;
     background: rgba(20,10,2,0.88); border: 3px solid #ffd23e; border-radius: 12px;
@@ -41,27 +41,27 @@
   .ko-chip-sub { font-family: var(--font-display); font-size: 19px; font-weight: 900; color: #ffd23e; letter-spacing: 2px;
     margin-top: 4px; text-shadow: 2px 2px 0 #2a1a12; }
   /* health bar: smooth and themed, not blocky segments. The fill is a
-     continuous molten gradient per fighter (dark base -> bright tip) with
-     a top highlight and a bottom shade, so the bar reads as glowing ember
-     metal, not a plain UI strip. The frame glows ember orange on the
-     foundry and warm lantern gold on Lantern Lane (see .stage-market). */
-  .hp-bar { position: relative; height: 26px; background: #241608; border: 3px solid #2a1a12;
+     continuous tide gradient per fighter (dark base -> bright tip) with
+     a top highlight and a bottom shade, so the bar reads as glowing tide
+     water, not a plain UI strip. The frame glows aqua on the pier and
+     coral on the reef (see .stage-reef). */
+  .hp-bar { position: relative; height: 26px; background: #0a1e2a; border: 3px solid #0a1e2a;
     border-radius: 13px; overflow: hidden; margin-top: 4px;
-    box-shadow: 0 0 12px rgba(255,122,16,0.35), inset 0 0 6px rgba(0,0,0,0.6); }
-  #app.stage-market .hp-bar { border-color: #7a4a22;
-    box-shadow: 0 0 14px rgba(255,176,32,0.5), inset 0 0 6px rgba(0,0,0,0.6); }
+    box-shadow: 0 0 12px rgba(47,216,196,0.35), inset 0 0 6px rgba(0,0,0,0.6); }
+  #app.stage-reef .hp-bar { border-color: #2a5a6a;
+    box-shadow: 0 0 14px rgba(255,107,90,0.5), inset 0 0 6px rgba(0,0,0,0.6); }
   .hp-box.p2 .hp-bar { transform: scaleX(-1); }
   .hp-ghost { position: absolute; inset: 0; width: 100%; background: rgba(255,255,255,0.55); }
   .hp-fill { position: absolute; inset: 0; width: 100%; border-radius: 10px;
     box-shadow: inset 0 3px 0 rgba(255,255,255,0.35), inset 0 -4px 0 rgba(0,0,0,0.28); }
-  .hp-fill.p1 { background: linear-gradient(90deg, #a34d0c, #e8912a 55%, #ffc23e);
-    box-shadow: inset 0 3px 0 rgba(255,255,255,0.35), inset 0 -4px 0 rgba(0,0,0,0.28), 0 0 10px rgba(255,160,40,0.55); }
-  .hp-fill.p2 { background: linear-gradient(90deg, #0b6e63, #2fb8a8 55%, #7fe8d8);
-    box-shadow: inset 0 3px 0 rgba(255,255,255,0.35), inset 0 -4px 0 rgba(0,0,0,0.28), 0 0 10px rgba(47,184,168,0.55); }
-  .hp-fill.spark { background: linear-gradient(90deg, #b87e00, #ffd23e 55%, #fff3a0);
-    box-shadow: inset 0 3px 0 rgba(255,255,255,0.35), inset 0 -4px 0 rgba(0,0,0,0.28), 0 0 10px rgba(255,210,62,0.55); }
-  .hp-fill.vexa { background: linear-gradient(90deg, #4a2278, #a86ef0 55%, #d8a0ff);
-    box-shadow: inset 0 3px 0 rgba(255,255,255,0.35), inset 0 -4px 0 rgba(0,0,0,0.28), 0 0 10px rgba(168,110,240,0.55); }
+  .hp-fill.p1, .hp-fill.reef { background: linear-gradient(90deg, #a83a2a, #ff6b5a 55%, #ffb0a0);
+    box-shadow: inset 0 3px 0 rgba(255,255,255,0.35), inset 0 -4px 0 rgba(0,0,0,0.28), 0 0 10px rgba(255,107,90,0.55); }
+  .hp-fill.p2, .hp-fill.undine { background: linear-gradient(90deg, #0b6e63, #2fd8c4 55%, #7fe8d8);
+    box-shadow: inset 0 3px 0 rgba(255,255,255,0.35), inset 0 -4px 0 rgba(0,0,0,0.28), 0 0 10px rgba(47,216,196,0.55); }
+  .hp-fill.tide { background: linear-gradient(90deg, #1a3a5a, #4a7ab8 55%, #a8d8f2);
+    box-shadow: inset 0 3px 0 rgba(255,255,255,0.35), inset 0 -4px 0 rgba(0,0,0,0.28), 0 0 10px rgba(74,122,184,0.55); }
+  .hp-fill.storm { background: linear-gradient(90deg, #4a2a78, #8b7fd9 55%, #d0c8ff);
+    box-shadow: inset 0 3px 0 rgba(255,255,255,0.35), inset 0 -4px 0 rgba(0,0,0,0.28), 0 0 10px rgba(139,127,217,0.55); }
   .hp-fill.low { animation: lowpulse 0.7s infinite alternate; }
   @keyframes lowpulse { from { filter: brightness(1); } to { filter: brightness(1.7); } }
   /* guard meter: a thin cyan bar under each health bar — drains when a blow
@@ -70,14 +70,14 @@
   .hp-box.p2 .guard-row { flex-direction: row-reverse; }
   .guard-label { font-size: 10px; font-weight: 900; color: #9fd8ff; letter-spacing: 1px;
     text-shadow: 1px 1px 0 #2a1a12; }
-  .guard-bar { flex: 1; height: 8px; background: #241608; border: 2px solid #2a1a12;
+  .guard-bar { flex: 1; height: 8px; background: #0a1e2a; border: 2px solid #0a1e2a;
     border-radius: 3px; overflow: hidden; }
   .hp-box.p2 .guard-bar { transform: scaleX(-1); }
   .guard-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #2f9fd8, #7fd4ff); }
   .guard-fill.low { background: #ff3b1f; animation: lowpulse 0.5s infinite alternate; }
   .pips { margin-top: 6px; display: flex; gap: 8px; }
   .hp-box.p2 .pips { justify-content: flex-end; }
-  .pip { width: 16px; height: 16px; border-radius: 50%; border: 3px solid #2a1a12; background: #5a3a1a; display: inline-block; }
+  .pip { width: 16px; height: 16px; border-radius: 50%; border: 3px solid #0a1e2a; background: #2a4a5a; display: inline-block; }
   .pip.won { background: #ffd23e; box-shadow: 0 0 8px #ffd23e; }
   .hud-mid { text-align: center; width: 150px; flex: none; }
   .timer { font-family: var(--font-display); font-size: 48px; font-weight: 900; color: #fff; line-height: 1;
@@ -118,7 +118,7 @@
   .meter-box.right { right: 24px; text-align: right; }
   .meter-label { font-size: 15px; font-weight: 900; color: #ffe9a8; letter-spacing: 1px;
     text-shadow: 2px 2px 0 #2a1a12; }
-  .meter-bar { height: 16px; background: #241608; border: 3px solid #2a1a12; border-radius: 4px; overflow: hidden; margin-top: 3px; }
+  .meter-bar { height: 16px; background: #0a1e2a; border: 3px solid #0a1e2a; border-radius: 4px; overflow: hidden; margin-top: 3px; }
   .meter-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #ff7a10, #ffd23e); }
   .meter-ready { font-family: var(--font-display); font-size: 18px; font-weight: 900; color: #ffd23e; margin-top: 3px; opacity: 0;
     text-shadow: 2px 2px 0 #2a1a12; }
@@ -132,7 +132,7 @@
     filter: drop-shadow(0 0 16px rgba(255,80,20,0.5)); }
   .menu { position: absolute; inset: 0; z-index: 10; display: flex; flex-direction: column; align-items: center;
     justify-content: center; text-align: center; color: #fff;
-    background: linear-gradient(180deg, rgba(40,18,4,0.88), rgba(20,10,2,0.94)); }
+    background: linear-gradient(180deg, rgba(10,30,42,0.88), rgba(6,18,26,0.94)); }
   .menu-title { font-family: var(--font-display); font-size: 100px; font-weight: 900; letter-spacing: 6px;
     background: linear-gradient(180deg, #fff3a0 0%, #ffd23e 45%, #ff7a10 75%, #ff5a1f 100%);
     -webkit-background-clip: text; background-clip: text; color: transparent;
@@ -141,10 +141,10 @@
     filter: drop-shadow(0 0 18px rgba(255,140,30,0.55)); }
   .menu-sub { font-size: 22px; font-weight: 700; color: #ffe9a8; margin-top: 6px; }
   .menu-vs { font-size: 40px; font-weight: 900; margin-top: 26px; }
-  .vs-brass { color: #e8912a; text-shadow: 2px 2px 0 #2a1a12; }
-  .vs-cinder { color: #2fd8c4; text-shadow: 2px 2px 0 #2a1a12; }
-  .vs-spark { color: #ffd23e; text-shadow: 2px 2px 0 #2a1a12; }
-  .vs-vexa { color: #a86ef0; text-shadow: 2px 2px 0 #2a1a12; }
+  .vs-reef { color: #ff6b5a; text-shadow: 2px 2px 0 #0a1e2a; }
+  .vs-undine { color: #2fd8c4; text-shadow: 2px 2px 0 #0a1e2a; }
+  .vs-tide { color: #7fb8e8; text-shadow: 2px 2px 0 #0a1e2a; }
+  .vs-storm { color: #8b7fd9; text-shadow: 2px 2px 0 #0a1e2a; }
   .vs-x { color: #fff; margin: 0 18px; font-size: 28px; }
   .menu-controls { display: flex; gap: 60px; margin-top: 30px; font-size: 18px; line-height: 1.75; text-align: left; }
   .menu-controls b { color: #ffd23e; font-size: 20px; }
@@ -154,13 +154,13 @@
      the stage read behind the cards; the cards sit in a row at the bottom. */
   .select { position: absolute; inset: 0; z-index: 10; display: flex; flex-direction: column;
     align-items: center; justify-content: flex-end; text-align: center; color: #fff;
-    background: linear-gradient(180deg, rgba(40,18,4,0.0) 0%, rgba(40,18,4,0.25) 42%, rgba(20,10,2,0.94) 58%);
+    background: linear-gradient(180deg, rgba(10,30,42,0.0) 0%, rgba(10,30,42,0.25) 42%, rgba(6,18,26,0.94) 58%);
     padding-bottom: 30px; pointer-events: auto; }
   .select-title { font-family: var(--font-display); font-size: 44px; font-weight: 900; letter-spacing: 4px; color: #ffd23e;
     text-shadow: 3px 3px 0 #2a1a12, 0 0 24px rgba(255,160,40,0.7); margin-bottom: 18px; }
   .select-cards { display: flex; gap: 20px; }
-  .select-card { width: 288px; padding: 14px 16px 12px; background: rgba(20,10,2,0.82);
-    border: 4px solid #e8912a; border-radius: 10px; cursor: pointer; text-align: left; }
+  .select-card { width: 288px; padding: 14px 16px 12px; background: rgba(6,18,26,0.82);
+    border: 4px solid #ff6b5a; border-radius: 10px; cursor: pointer; text-align: left; }
   .select-name { font-family: var(--font-display); font-size: 32px; font-weight: 900; letter-spacing: 2px;
     text-shadow: 2px 2px 0 #2a1a12; }
   .select-role { font-size: 15px; font-weight: 700; color: #ffe9a8; margin-top: 2px;
@@ -176,15 +176,15 @@
   .select-tnum { font-family: "Courier New", monospace; font-size: 11px; letter-spacing: 0.5px; white-space: nowrap; }
   .select-stat { display: flex; align-items: center; gap: 8px; margin-top: 7px; }
   .select-stat-lab { font-size: 13px; font-weight: 900; color: #fff; width: 36px; letter-spacing: 1px; }
-  .select-stat-bar { flex: 1; height: 11px; background: #241608; border: 2px solid #2a1a12; border-radius: 3px; overflow: hidden; }
+  .select-stat-bar { flex: 1; height: 11px; background: #0a1e2a; border: 2px solid #0a1e2a; border-radius: 3px; overflow: hidden; }
   .select-stat-fill { display: block; height: 100%; }
   .select-key { font-size: 13px; font-weight: 900; color: #d8c8a8; margin-top: 10px; letter-spacing: 1px; }
   .select-stage-row { display: flex; align-items: center; gap: 14px; margin-top: 16px; }
   .select-stage-lab { font-family: var(--font-display); font-size: 16px; font-weight: 900; color: #ffe9a8; letter-spacing: 2px;
     text-shadow: 2px 2px 0 #2a1a12; }
   .select-stage-btn { font-family: var(--font-display); font-size: 16px; font-weight: 900; letter-spacing: 1px; color: #d8c8a8;
-    padding: 7px 16px; border: 3px solid #5a3a1a; border-radius: 8px; background: rgba(20,10,2,0.7);
-    cursor: pointer; text-shadow: 2px 2px 0 #2a1a12; }
+    padding: 7px 16px; border: 3px solid #2a5a6a; border-radius: 8px; background: rgba(6,18,26,0.7);
+    cursor: pointer; text-shadow: 2px 2px 0 #0a1e2a; }
   .select-stage-btn.on { color: #ffd23e; border-color: #ffd23e; box-shadow: 0 0 12px rgba(255,210,62,0.5); }
   .select-hint { margin-top: 14px; font-size: 16px; color: #d8c8a8; }
   /* v8 match-up notes + training button on the select screen */
@@ -207,7 +207,7 @@
   .surge-box.right { right: 24px; text-align: right; }
   .surge-label { font-size: 12px; font-weight: 900; color: #c9a0ff; letter-spacing: 1px;
     text-shadow: 2px 2px 0 #2a1a12; }
-  .surge-bar { height: 10px; background: #241608; border: 2px solid #2a1a12; border-radius: 3px; overflow: hidden; margin-top: 2px; }
+  .surge-bar { height: 10px; background: #0a1e2a; border: 2px solid #0a1e2a; border-radius: 3px; overflow: hidden; margin-top: 2px; }
   .surge-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #6a3ab0, #c98aff); }
   .surge-fill.buff { background: linear-gradient(90deg, #ffd23e, #fff3a0); animation: lowpulse 0.5s infinite alternate; }
   /* v8 TRAINING panel: frames the fight (panels at the edges, centre open).
@@ -215,10 +215,10 @@
   .training { position: absolute; inset: 0; pointer-events: none; z-index: 7; }
   .trn-topbar { position: absolute; top: 100px; left: 50%; transform: translateX(-50%);
     font-size: 15px; font-weight: 900; letter-spacing: 2px; color: #ffd23e;
-    background: rgba(20,10,2,0.75); padding: 3px 14px; border-radius: 6px;
-    text-shadow: 2px 2px 0 #2a1a12; white-space: nowrap; }
+    background: rgba(6,18,26,0.75); padding: 3px 14px; border-radius: 6px;
+    text-shadow: 2px 2px 0 #0a1e2a; white-space: nowrap; }
   .trn-move { position: absolute; top: 196px; width: 308px; padding: 8px 12px;
-    background: rgba(20,10,2,0.82); border: 3px solid #ffd23e; border-radius: 8px; text-align: left; }
+    background: rgba(6,18,26,0.82); border: 3px solid #ffd23e; border-radius: 8px; text-align: left; }
   .trn-move-l { left: 24px; }
   .trn-move-r { right: 24px; text-align: right; }
   .trn-move-title { font-size: 12px; font-weight: 900; letter-spacing: 1px; color: #d8c8a8; }
@@ -227,7 +227,7 @@
   .trn-move-frames { font-family: "Courier New", monospace; font-size: 15px; font-weight: 700; color: #fff;
     text-shadow: 1px 1px 0 #2a1a12; margin-top: 2px; line-height: 1.4; }
   .trn-trials { position: absolute; top: 330px; left: 24px; width: 308px; padding: 8px 12px;
-    background: rgba(20,10,2,0.82); border: 3px solid #a86ef0; border-radius: 8px; text-align: left; }
+    background: rgba(6,18,26,0.82); border: 3px solid #8b7fd9; border-radius: 8px; text-align: left; }
   .trn-trials-title { font-family: var(--font-display); font-size: 16px; font-weight: 900; color: #c98aff;
     letter-spacing: 1px; text-shadow: 2px 2px 0 #2a1a12; margin-bottom: 6px; }
   /* v11: denser — line-height 1.6 -> 1.45 so the checklist reads as a
@@ -241,7 +241,7 @@
      (top 316px) clears it — the first capture overlapped the chip onto
      the INPUTS header. */
   .trn-inputs { position: absolute; top: 356px; right: 24px; width: 168px; padding: 10px 12px;
-    background: rgba(20,10,2,0.82); border: 3px solid #2fd8c4; border-radius: 8px; text-align: left; }
+    background: rgba(6,18,26,0.82); border: 3px solid #2fd8c4; border-radius: 8px; text-align: left; }
   .trn-inputs-title { font-family: var(--font-display); font-size: 16px; font-weight: 900; color: #7fe8d8;
     letter-spacing: 1px; text-shadow: 2px 2px 0 #2a1a12; margin-bottom: 6px; }
   .trn-input { font-family: "Courier New", monospace; font-size: 14px; font-weight: 700; color: #fff;
@@ -259,7 +259,7 @@
      keeps its own dark backing, so the stats stay legible. */
   .winner { position: absolute; inset: 0; z-index: 10; display: flex; flex-direction: column;
     align-items: center; justify-content: flex-start; text-align: center; color: #fff;
-    background: linear-gradient(180deg, rgba(40,18,4,0.28) 0%, rgba(20,10,2,0.50) 42%, rgba(20,10,2,0.68) 100%);
+    background: linear-gradient(180deg, rgba(10,30,42,0.28) 0%, rgba(6,18,26,0.50) 42%, rgba(6,18,26,0.68) 100%);
     padding-top: 46px; pointer-events: auto; }
   /* winner title keeps a solid colour (JS sets it to the winner's colour),
      so no gradient text here — the display face + size carry the drama */
@@ -267,11 +267,11 @@
     text-shadow: 4px 4px 0 #2a1a12, 0 0 30px rgba(255,160,40,0.7); }
   .winner-sub { font-family: var(--font-display); font-size: 22px; font-weight: 900; color: #ffe9a8; letter-spacing: 2px; margin-top: 4px;
     text-shadow: 2px 2px 0 #2a1a12; }
-  /* v11 (Khase eye-check on v10: VEXA still slightly covered): the table
+  /* v11 (Khase eye-check on v10: STORM still slightly covered): the table
      narrows 680px -> 600px, and the winner stands further left in main.js
-     (x -3.2, not -2.6), so her chain arm clears the panel edge entirely.
-     CINDER on the right is unchanged (Khase says it is good). */
-  .winner-table { margin-top: 30px; width: 600px; padding: 14px 20px 12px; background: rgba(20,10,2,0.78);
+     (x -3.2, not -2.6), so her wing arm clears the panel edge entirely.
+     UNDINE on the right is unchanged (Khase says it is good). */
+  .winner-table { margin-top: 30px; width: 600px; padding: 14px 20px 12px; background: rgba(6,18,26,0.78);
     border: 4px solid #ffd23e; border-radius: 10px; }
   .winner-row { display: flex; align-items: center; }
   .winner-row:not(.winner-head) { border-top: 2px solid rgba(255,233,168,0.25); padding: 7px 0; }

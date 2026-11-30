@@ -1,4 +1,4 @@
-// EMBERFALL — combat.js. Pure scalar simulation (no THREE dependency):
+// TIDEFALL — combat.js. Pure scalar simulation (no THREE dependency):
 // fighter state machines, hitboxes, hit-stop, block/parry, meter, supers,
 // round/match flow. Emits fx events (sparks, damage numbers, callouts) into
 // ctx.fx for the renderer/UI to draw.
@@ -11,7 +11,7 @@
 
   var ARENA_MIN = -5.2, ARENA_MAX = 5.2;
   var PUSH = 0.32; // body push distance
-  var SUPER_NAMES = { BRASS: 'MOLTEN SLAM', CINDER: 'EMBER DASH', SPARK: 'FIREWORK FINALE', VEXA: 'IRON MAELSTROM' };
+  var SUPER_NAMES = { REEF: 'CORAL QUAKE', UNDINE: 'TIDAL DASH', TIDE: 'HIGH TIDE', STORM: 'STORMBREAK' };
   // Perfect parry: the attacker is staggered 30 frames — that is the real
   // punish window, so the advantage shown is +30 ADV (not invented).
   var PARRY_ADV = 30;
@@ -187,34 +187,34 @@
       // the super reads its own row (10/14/20, heavyRange + 0.4, superDmg)
       var atk = moveFor(f.defKey, f.state);
       var total = atk.startup + atk.active + atk.recovery;
-      // super: BRASS leaps, CINDER dashes through, SPARK hovers and fires,
-      // VEXA plants her feet and whirls the chain (the arc is the hit)
+      // super: REEF leaps, UNDINE dashes through, TIDE hovers and fires,
+      // STORM plants her feet and whirls the wings (the arc is the hit)
       if (f.state === 'super') {
-        if (f.defKey === 'BRASS') {
+        if (f.defKey === 'REEF') {
           if (f.stateT <= 10) { f.y = Math.sin((f.stateT / 10) * Math.PI) * 1.4; }
           else { f.y = Math.max(0, f.y - 0.35); if (f.y === 0 && f.stateT === 11) ctx.fx.push({ type: 'shockwave', x: f.x, y: 0.1 }); }
           f.x += f.facing * 0.06;
-        } else if (f.defKey === 'VEXA') {
+        } else if (f.defKey === 'STORM') {
           if (f.stateT === 11) ctx.fx.push({ type: 'shockwave', x: f.x, y: 0.1 });
           ctx.shake = Math.max(ctx.shake, 2);
-        } else if (f.defKey === 'CINDER') {
+        } else if (f.defKey === 'UNDINE') {
           f.x += f.facing * 0.22;
           f.x = clamp(f.x, ARENA_MIN, ARENA_MAX);
         } else {
-          // SPARK: rises on a firework lift, mortar up — the burst is the hit
+          // TIDE: rises on a tide lift, staff up — the burst is the hit
           if (f.stateT <= 8) { f.y = Math.sin((f.stateT / 8) * Math.PI) * 0.5; }
           else { f.y = Math.max(0, f.y - 0.15); }
         }
       }
-      // SPARK's projectile moves: the special fires once, on the first
-      // active frame. TOSS = Ember fireball, TRAP = Spark Trap mine,
-      // MORTAR = a slower arcing shell that hits harder (10 dmg).
+      // TIDE's projectile moves: the special fires once, on the first
+      // active frame. BOLT = bubble toss, POOL = tide-pool trap,
+      // SHELL = a slower arcing shell that hits harder (10 dmg).
       if (atk.kind && f.stateT === atk.startup + 1 && !f.specialDone) {
         f.specialDone = true;
         if (atk.kind === 'trap') {
-          // one live trap per SPARK; planting a new one replaces the old.
-          // The trap goes BETWEEN SPARK and the chaser (in front, toward the
-          // opponent) — that is where the opponent steps, not behind SPARK.
+          // one live trap per TIDE; planting a new one replaces the old.
+          // The trap goes BETWEEN TIDE and the chaser (in front, toward the
+          // opponent) — that is where the opponent steps, not behind TIDE.
           var tx = clamp(f.x + f.facing * 0.7, ARENA_MIN, ARENA_MAX);
           ctx.traps = ctx.traps.filter(function (t) { return t.owner !== f.defKey; });
           ctx.traps.push({ x: tx, owner: f.defKey, life: 600, move: f.state });
@@ -227,8 +227,8 @@
           ctx.fx.push({ type: 'toss', x: f.x + f.facing * 0.6, y: 1.25 });
         }
       }
-      // SPARK super: FIREWORK FINALE — up to 5 bursts across the active window
-      if (f.state === 'super' && f.defKey === 'SPARK') {
+      // TIDE super: HIGH TIDE — up to 5 bursts across the active window
+      if (f.state === 'super' && f.defKey === 'TIDE') {
         if (f.stateT === atk.startup + 1) {
           for (var bi = 0; bi < 5; bi++) ctx.fx.push({ type: 'burst', x: f.x + (bi - 2) * 0.5, y: 1.2 + (bi % 2) * 0.4 });
           ctx.shake = Math.max(ctx.shake, 3);
@@ -283,12 +283,12 @@
               f.surge = 0; f.surgeBuff = SURGE_BUFF_FRAMES; f.surgeBursts++;
               ctx.fx.push({ type: 'callout', text: 'SURGE BURST!', sub: f.defKey + ' damage x1.5 for 5s' });
             }
-            // VEXA's GRAB is a command grab (CHAIN SNATCH): on a clean hit
+            // STORM's SNATCH is a command grab (TALON SNATCH): on a clean hit
             // the opponent is yanked to point-blank range — the grab fantasy,
             // and the reason the grappler wants to be close.
             if (atk.grab) {
               opp.x = clamp(f.x + f.facing * 0.8, ARENA_MIN, ARENA_MAX);
-              ctx.fx.push({ type: 'callout', text: 'CHAIN SNATCH', sub: 'VEXA drags ' + opp.defKey + ' in' });
+              ctx.fx.push({ type: 'callout', text: 'TALON SNATCH', sub: 'STORM drags ' + opp.defKey + ' in' });
               ctx.shake = Math.max(ctx.shake, 4);
             }
             // first time this fighter lands one of the four NEW moves, the
@@ -338,8 +338,8 @@
       f.x += f.facing * (input.left ? -1 : 1) * f.def.dashSpeed * 0.016 * 2.2;
       if (f.stateT >= 12) { f.state = 'idle'; f.stateT = 0; }
     } else if (input.dash && f.y === 0) {
-      if (f.defKey === 'SPARK') {
-        // Flicker Dash: a short teleport AWAY from the opponent (escape, not
+      if (f.defKey === 'TIDE') {
+        // Tide Slip: a short teleport AWAY from the opponent (escape, not
         // a rushdown dash). 90-frame cooldown; on cooldown the dash does nothing.
         if (f.flickerCd <= 0) {
           var oldX = f.x;
@@ -378,7 +378,7 @@
     }
   }
 
-  // Hazards: SPARK's arcing Ember Toss fireballs and Spark Traps. Runs once
+  // Hazards: TIDE's arcing bubble BOLTs and tide-pool traps. Runs once
   // per sim frame after both fighters update. Projectiles arc (gravity),
   // fizzle on the floor, and can be blocked or parried like any hit.
   function updateHazards(ctx, p1, p2) {
@@ -444,7 +444,7 @@
 
   // Apply a staged snapshot (used by capture): set health/meters/round/pips
   // and fighter states directly. health is a PERCENTAGE of maxHealth (so a
-  // staged 55 means 55% on the bar for any fighter, including tanky VEXA).
+  // staged 55 means 55% on the bar for any fighter, including tanky STORM).
   function applyStage(f, snap) {
     if (snap.health != null) f.health = Math.round(snap.health / 100 * f.maxHealth);
     if (snap.meter != null) f.meter = snap.meter;

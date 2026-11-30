@@ -1,4 +1,4 @@
-// EMBERFALL — render.js. Three.js scene, camera, fighter posing, sparks,
+// TIDEFALL — render.js. Three.js scene, camera, fighter posing, sparks,
 // shockwave, reach arc, dash trail, screen shake, 3D->screen projection.
 (function () {
   'use strict';
@@ -20,26 +20,26 @@
     camera.lookAt(0, 1.35, 0);
     // both arenas are built once; only one is visible at a time (switching
     // is a visibility toggle + fog swap, never a rebuild)
-    var foundry = window.EMBER.stage.buildStage();
-    var market = window.EMBER.stage.buildStageMarket();
-    scene.add(foundry.group);
-    scene.add(market.group);
-    var stages = { foundry: foundry, market: market };
+    var pier = window.EMBER.stage.buildStagePier();
+    var reef = window.EMBER.stage.buildStageReef();
+    scene.add(pier.group);
+    scene.add(reef.group);
+    var stages = { pier: pier, reef: reef };
     function setStage(key) {
-      var k = key === 'market' ? 'market' : 'foundry';
-      stages.foundry.group.visible = (k === 'foundry');
-      stages.market.group.visible = (k === 'market');
+      var k = key === 'reef' ? 'reef' : 'pier';
+      stages.pier.group.visible = (k === 'pier');
+      stages.reef.group.visible = (k === 'reef');
       var s = stages[k];
       scene.fog = new THREE.Fog(s.fogColor, s.fogNear, s.fogFar);
       return k;
     }
-    var active = setStage(stageKey || 'foundry');
+    var active = setStage(stageKey || 'pier');
     return { renderer: renderer, scene: scene, camera: camera, stages: stages, setStage: setStage, stage: active };
   }
 
   // ---- fx pools ----
   function makeFx(scene) {
-    var sparkTex = U.sparkTexture();
+    var sparkTex = U.splashTexture();
     var sparks = [];
     for (var i = 0; i < 28; i++) {
       var s = new THREE.Sprite(new THREE.SpriteMaterial({
@@ -51,26 +51,26 @@
       scene.add(s);
       sparks.push({ sprite: s, life: 0, max: 14, big: false, vx: 0, vy: 0 });
     }
-    // shockwave ring
+    // shockwave ring (aqua)
     var shock = new THREE.Mesh(
       new THREE.TorusGeometry(1, 0.14, 8, 40),
-      new THREE.MeshBasicMaterial({ color: 0xffa028, transparent: true, opacity: 0 })
+      new THREE.MeshBasicMaterial({ color: 0x2fd8c4, transparent: true, opacity: 0 })
     );
     shock.rotation.x = -Math.PI / 2;
     shock.position.y = 0.06;
     shock.visible = false;
     scene.add(shock);
-    // reach arc (footsies): faint amber arc + floor range ring
+    // reach arc (footsies): faint aqua arc + floor range ring
     var arc = new THREE.Group();
     var arcLine = new THREE.Mesh(
       new THREE.TorusGeometry(1.9, 0.06, 6, 40, Math.PI * 0.62),
-      new THREE.MeshBasicMaterial({ color: 0xffd23e, transparent: true, opacity: 0.75 })
+      new THREE.MeshBasicMaterial({ color: 0x2fd8c4, transparent: true, opacity: 0.75 })
     );
     arcLine.rotation.z = -Math.PI * 0.31;
     arc.add(arcLine);
     var floorRing = new THREE.Mesh(
       new THREE.RingGeometry(1.85, 2.0, 40, 1, -Math.PI * 0.31, Math.PI * 0.62),
-      new THREE.MeshBasicMaterial({ color: 0xffd23e, transparent: true, opacity: 0.5, side: THREE.DoubleSide })
+      new THREE.MeshBasicMaterial({ color: 0x2fd8c4, transparent: true, opacity: 0.5, side: THREE.DoubleSide })
     );
     floorRing.rotation.x = -Math.PI / 2;
     floorRing.position.y = -1.24;
@@ -101,11 +101,11 @@
       scene.add(gh);
       ghosts.push({ mesh: gh, life: 0 });
     }
-    // Ember Toss fireballs (gold, additive) — one sprite per live projectile
+    // TIDE bubble BOLTs (aqua, additive) — one sprite per live projectile
     var fireballs = [];
     for (var fb = 0; fb < 4; fb++) {
       var fbs = new THREE.Sprite(new THREE.SpriteMaterial({
-        map: sparkTex, color: 0xffb020, transparent: true, opacity: 0, depthWrite: false,
+        map: sparkTex, color: 0x2fd8c4, transparent: true, opacity: 0, depthWrite: false,
         blending: THREE.AdditiveBlending,
       }));
       fbs.scale.setScalar(0.9);
@@ -113,19 +113,19 @@
       scene.add(fbs);
       fireballs.push(fbs);
     }
-    // Spark Traps (gold mines on the floor) — one group per live trap
+    // Tide POOL traps (aqua pools on the floor) — one group per live trap
     var traps = [];
     for (var tp = 0; tp < 2; tp++) {
       var tg = new THREE.Group();
       var mine = new THREE.Mesh(
         new THREE.ConeGeometry(0.22, 0.3, 8),
-        new THREE.MeshBasicMaterial({ color: 0xffd23e })
+        new THREE.MeshBasicMaterial({ color: 0x2fd8c4 })
       );
       mine.position.y = 0.15;
       tg.add(mine);
       var tring = new THREE.Mesh(
         new THREE.RingGeometry(0.3, 0.42, 24),
-        new THREE.MeshBasicMaterial({ color: 0xffd23e, transparent: true, opacity: 0.7, side: THREE.DoubleSide })
+        new THREE.MeshBasicMaterial({ color: 0x2fd8c4, transparent: true, opacity: 0.7, side: THREE.DoubleSide })
       );
       tring.rotation.x = -Math.PI / 2;
       tring.position.y = 0.03;
@@ -259,8 +259,8 @@
     g.rotation.y = f.facing === 1 ? -0.35 : Math.PI + 0.35;
     var bob = Math.sin(t * 0.06) * 0.02;
     var swing = Math.sin(f.walkPhase || 0);
-    // SPARK hovers: a bigger hover bob on top of the idle bob, no legs
-    var hover = view.def === 'SPARK' ? Math.sin(t * 0.09) * 0.07 : 0;
+    // TIDE hovers: a bigger hover bob on top of the idle bob, no legs
+    var hover = view.def === 'TIDE' ? Math.sin(t * 0.09) * 0.07 : 0;
 
     // reset
     view.armL.rotation.set(0, 0, 0);
@@ -270,8 +270,8 @@
     view.head.rotation.set(0, 0, 0);
     view.hips.rotation.set(0, 0, 0);
     g.rotation.z = 0;
-    if (view.chain) view.chain.rotation.z = 0;
-    view.hips.position.y = (view.def === 'BRASS' ? 0.82 : view.def === 'SPARK' ? 0.78 : view.def === 'VEXA' ? 0.8 : 0.58) + bob + hover;
+    if (view.wings) view.wings.rotation.z = 0;
+    view.hips.position.y = (view.def === 'REEF' ? 0.82 : view.def === 'TIDE' ? 0.78 : view.def === 'STORM' ? 0.8 : 0.58) + bob + hover;
 
     if (f.state === 'ko') {
       g.rotation.z = f.facing === 1 ? -1.35 : 1.35;
@@ -279,8 +279,8 @@
       return;
     }
     if (f.state === 'walk') {
-      if (view.def === 'SPARK') {
-        // hover-glide: no legs to swing, the wisp tilts and drifts
+      if (view.def === 'TIDE') {
+        // hover-glide: no legs to swing, the robe tilts and drifts
         view.hips.rotation.z = swing * 0.06;
         view.armL.rotation.z = -0.5; view.armR.rotation.z = 0.5;
       } else {
@@ -321,21 +321,21 @@
       view.head.rotation.z = ht <= st ? 0.1 : -0.08;
       if (view.hammer) view.hammer.rotation.z = ht <= st ? 0.3 : -0.15;
     } else if (f.state === 'super') {
-      if (view.def === 'BRASS') {
-        view.armR.rotation.z = 2.4; // hammer overhead
+      if (view.def === 'REEF') {
+        view.armR.rotation.z = 2.4; // club overhead
         view.hips.rotation.z = -0.15;
         if (view.hammer) view.hammer.rotation.z = 0.2;
-      } else if (view.def === 'VEXA') {
-        // IRON MAELSTROM: both arms up, chain spinning overhead — the
-        // grappler whirls the chain in a wide arc, feet planted
+      } else if (view.def === 'STORM') {
+        // STORMBREAK: both arms up, wings spread overhead — the
+        // grappler whirls the wings in a wide arc, feet planted
         view.armL.rotation.z = -2.4; view.armR.rotation.z = 2.4;
         view.hips.rotation.z = 0;
-        if (view.chain) view.chain.rotation.z = 0.6;
-      } else if (view.def === 'SPARK') {
-        // FIREWORK FINALE: both arms up, mortar skyward, wisp rises
+        if (view.wings) view.wings.rotation.z = 0.6;
+      } else if (view.def === 'TIDE') {
+        // HIGH TIDE: both arms up, staff skyward, robe rises
         view.armL.rotation.z = -2.4; view.armR.rotation.z = 2.4;
         view.hips.rotation.z = 0;
-        if (view.mortar) view.mortar.rotation.z = 0.3;
+        if (view.staff) view.staff.rotation.z = 0.3;
       } else {
         view.hips.rotation.z = 0.5; // low dash
         view.legL.rotation.z = 0.9; view.legR.rotation.z = -0.7;
@@ -354,8 +354,8 @@
       // idle guard
       view.armL.rotation.z = -0.25;
       view.armR.rotation.z = 0.25;
-      if (view.def === 'BRASS') { view.armR.rotation.z = -0.4; if (view.hammer) view.hammer.rotation.z = 1.4; } // hammer rests on the shoulder
-      else if (view.def === 'SPARK') { view.armL.rotation.z = -0.6; view.armR.rotation.z = 0.6; } // arms float out, wisp bobs
+      if (view.def === 'REEF') { view.armR.rotation.z = -0.4; if (view.hammer) view.hammer.rotation.z = 1.4; } // club rests on the shoulder
+      else if (view.def === 'TIDE') { view.armL.rotation.z = -0.6; view.armR.rotation.z = 0.6; } // arms float out, robe bobs
     }
     // Staged shots may pin an exact pose (cover swing, etc.) — override wins.
     if (f.poseOverride) {
@@ -367,7 +367,7 @@
       if (po.head != null) view.head.rotation.z = po.head;
       if (po.hips != null) view.hips.rotation.z = po.hips;
       if (po.hammer != null && view.hammer) view.hammer.rotation.z = po.hammer;
-      if (po.chain != null && view.chain) view.chain.rotation.z = po.chain;
+      if (po.wings != null && view.wings) view.wings.rotation.z = po.wings;
     }
     // hit flash: tint the torso material briefly
     if (f.flashT > 0 && view.torso) {

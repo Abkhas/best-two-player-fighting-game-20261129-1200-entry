@@ -1,4 +1,4 @@
-// EMBERFALL — input.js. Two players, one keyboard + mouse for menus.
+// TIDEFALL — input.js. Two players, one keyboard + mouse for menus.
 // P1: A/D move, W jump, S dash, F jab, G heavy, H block, R super.
 // P2: arrows move/jump, Down dash, Comma jab, Period heavy, Slash block,
 // Right Shift super. Edge-triggered actions are consumed once per frame.
@@ -31,8 +31,8 @@
     if (e.code === 'Digit2') window.EMBER.input.pick = 2;
     if (e.code === 'Digit3') window.EMBER.input.pick = 3;
     if (e.code === 'Digit4') window.EMBER.input.pick = 4;
-    if (e.code === 'Digit5') window.EMBER.input.stagePick = 'foundry';
-    if (e.code === 'Digit6') window.EMBER.input.stagePick = 'market';
+    if (e.code === 'Digit5') window.EMBER.input.stagePick = 'pier';
+    if (e.code === 'Digit6') window.EMBER.input.stagePick = 'reef';
   });
   window.addEventListener('keyup', function (e) {
     var a = MAP[e.code];

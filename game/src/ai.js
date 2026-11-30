@@ -1,4 +1,4 @@
-// EMBERFALL — ai.js. Spacing-aware AI opponent: approaches to its preferred
+// TIDEFALL — ai.js. Spacing-aware AI opponent: approaches to its preferred
 // range, blocks sometimes, punishes whiffed heavies, dashes out of corners.
 // Decisions run on a seeded RNG so a seeded playthrough is deterministic.
 (function () {
@@ -47,9 +47,9 @@
       // training mode (main.js sets ai.trainingDummy); the record match
       // uses the normal AI, so the record is unaffected.
       if (ai.trainingDummy && oppAttacking && dist < 2.6 && rng() < 0.75) ai.plan = 'block';
-      else if (self.defKey === 'SPARK') {
-        // Zoner: keep the gap, toss fireballs, mine the approach, flicker out
-        // when cornered. SPARK never walks into range on purpose.
+      else if (self.defKey === 'TIDE') {
+        // Zoner: keep the gap, toss bubbles, pool the approach, slip out
+        // when cornered. TIDE never walks into range on purpose.
         var cornered = (self.facing === 1 && self.x < -4.2) || (self.facing === -1 && self.x > 4.2);
         if ((cornered || dist < 1.5) && self.flickerCd <= 0 && dist < 2.0) ai.plan = 'flicker';
         else if (oppAttacking && dist < 2.2 && rng() < 0.5) ai.plan = 'block';
@@ -60,18 +60,18 @@
         else if (dist >= 2.0 && dist <= 4.6) ai.plan = 'zone';
         else if (dist > 4.6) ai.plan = 'zone';
         else ai.plan = 'space';
-      } else if (self.defKey === 'VEXA') {
+      } else if (self.defKey === 'STORM') {
         // Grappler: close the distance at all costs, but NEVER spam the
-        // 16f grab at point-blank — a 4f jab counters it every time (the
-        // record proved it: 33 counter hits). The grab's real advantage is
+        // 16f snatch at point-blank — a 4f jab counters it every time (the
+        // record proved it: 33 counter hits). The snatch's real advantage is
         // its 2.2 m reach: at 1.1–2.2 m the opponent's jab cannot reach but
-        // the grab can. So: jab up close, grab from the safe band or on a
+        // the snatch can. So: jab up close, snatch from the safe band or on a
         // whiff punish, block when the opponent swings, super in range.
         if (oppAttacking && dist < 2.2 && rng() < 0.5) ai.plan = 'block';
         else if (self.meter >= 100 && dist < 2.4 && rng() < 0.6) ai.plan = 'super';
         else if (oppWhiffed && dist <= self.def.heavyRange) ai.plan = 'grab';
-        else if (opp.state === 'stagger' && dist <= self.def.heavyRange) ai.plan = 'grab'; // parry punish: the grappler's free grab
-        else if (dist > 1.2 && dist <= 2.4 && rng() < 0.25) ai.plan = 'hook'; // HOOK: the big chain swing at grab range
+        else if (opp.state === 'stagger' && dist <= self.def.heavyRange) ai.plan = 'grab'; // parry punish: the grappler's free snatch
+        else if (dist > 1.2 && dist <= 2.4 && rng() < 0.25) ai.plan = 'hook'; // DIVE: the big wing dive at snatch range
         else if (dist <= self.def.jabRange) ai.plan = 'attack';
         else if (dist > self.def.jabRange && dist <= self.def.heavyRange * 0.95 && rng() < 0.45) ai.plan = 'grab';
         else if (dist > 3.4 && rng() < 0.25) ai.plan = 'chase';
@@ -91,27 +91,27 @@
     if (self.state === 'block' && ai.plan !== 'block') { out.block = false; return out; }
 
     switch (ai.plan) {
-      case 'grab': // VEXA: the command grab — heavy at 2.2 range
+      case 'grab': // STORM: the command snatch — heavy at 2.2 range
         out.heavy = true;
         break;
-      case 'hook': // VEXA: HOOK — forward + heavy, the big chain swing
+      case 'hook': // STORM: DIVE — forward + heavy, the big wing dive
         out[toward] = true; out.heavy = true;
         break;
-      case 'mortar': // SPARK: MORTAR — forward + heavy, a lobbed shell
+      case 'mortar': // TIDE: SHELL — forward + heavy, a lobbed shell
         out[toward] = true; out.heavy = true;
         break;
-      case 'chase': // VEXA: dash in to close the gap
+      case 'chase': // STORM: dash in to close the gap
         if (dirTo === 1) out.right = true; else out.left = true;
         out.dash = true;
         break;
-      case 'zone': // SPARK: stand off and toss an Ember fireball
+      case 'zone': // TIDE: stand off and toss a bubble BOLT
         out.heavy = true;
         break;
-      case 'trap': // SPARK: heavy while moving away plants a Spark Trap
+      case 'trap': // TIDE: heavy while moving away plants a tide POOL
         if (dirTo === 1) out.left = true; else out.right = true;
         out.heavy = true;
         break;
-      case 'flicker': // SPARK: blink away from the corner
+      case 'flicker': // TIDE: slip away from the corner
         out.dash = true;
         break;
       case 'block':

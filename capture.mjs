@@ -1,4 +1,4 @@
-// EMBERFALL — capture.mjs. Serves game/ over HTTP, drives headless Chromium
+// TIDEFALL — capture.mjs. Serves game/ over HTTP, drives headless Chromium
 // via playwright-core (same library the Turkey/physics entries used), takes
 // the 4 staged screenshots (1280x800 JPEG, each <= 256 KiB) and runs the
 // seeded AI-vs-AI record match into record.json.
@@ -20,25 +20,25 @@ const seedArg = process.argv.find((a) => a.startsWith('--seed'));
 const SEED = seedArg ? seedArg.split('=')[1] : '7';
 const p1Arg = process.argv.find((a) => a.startsWith('--p1'));
 const p2Arg = process.argv.find((a) => a.startsWith('--p2'));
-const REC_P1 = p1Arg ? p1Arg.split('=')[1] : 'VEXA';
-const REC_P2 = p2Arg ? p2Arg.split('=')[1] : 'CINDER';
+const REC_P1 = p1Arg ? p1Arg.split('=')[1] : 'STORM';
+const REC_P2 = p2Arg ? p2Arg.split('=')[1] : 'UNDINE';
 
-// v8 "TRAINING": the cover is VEXA's IRON MAELSTROM KO (the new fighter IS
+// v8 "TRAINING": the cover is STORM's STORMBREAK KO (the new fighter IS
 // the cover); shot 2 is the select screen (4 cards with the FULL 7-move lists
 // + stage pick + on-block + match-up notes); shot 3 is a LIVE training
-// session — VEXA vs CINDER on LANTERN LANE (the second stage, via
-// &stage=market) — the lab, run live until 2 trials are cleared with P1
+// session — STORM vs UNDINE on CORAL REEF (the second stage, via
+// &stage=reef) — the lab, run live until 2 trials are cleared with P1
 // mid-attack: hitbox overlay (red attack box + blue hurtboxes), input
 // display, combo-trials checklist, move info with on-block, surge meters,
 // damage scaling. The trial checklist + inputs + surge are REAL, from this
 // run (see main.js training-shot logic); shot 4 is the WINNER screen — a
-// real seeded match (VEXA vs CINDER, &record=1) run live in the page,
+// real seeded match (STORM vs UNDINE, &record=1) run live in the page,
 // screenshotted at match end with the real match stats on it.
 const SHOTS = [
-  { name: '01-cover.jpg', shot: 'cover', p1: 'VEXA', p2: 'BRASS', stage: 'foundry' },
-  { name: '02-select.jpg', shot: 'select', stage: 'foundry' },
-  { name: '03-fight.jpg', shot: 'training', p1: 'VEXA', p2: 'CINDER', stage: 'market', live: true },
-  { name: '04-winner.jpg', shot: 'winner', p1: 'VEXA', p2: 'CINDER', stage: 'foundry', record: true },
+  { name: '01-cover.jpg', shot: 'cover', p1: 'STORM', p2: 'REEF', stage: 'pier' },
+  { name: '02-select.jpg', shot: 'select', stage: 'pier' },
+  { name: '03-fight.jpg', shot: 'training', p1: 'STORM', p2: 'UNDINE', stage: 'reef', live: true },
+  { name: '04-winner.jpg', shot: 'winner', p1: 'STORM', p2: 'UNDINE', stage: 'pier', record: true },
 ];
 
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg' };

@@ -1,4 +1,4 @@
-// EMBERFALL — main.ts. Node 22, standard library only: copies game/ and
+// TIDEFALL — main.ts. Node 22, standard library only: copies game/ and
 // screenshots/ from beside this file to /output and writes /output/dossier.json
 // with the vendored make.fun library.
 //
