@@ -1,6 +1,6 @@
-// TIDEFALL — sound.js. WebAudio sounds generated in code (no audio files):
+// RUINBLOOM — sound.js. WebAudio sounds generated in code (no audio files):
 // swing whoosh, connect thud, block clang, parry chime, KO boom, super roar,
-// tide hum. Silent until the first user gesture (capture runs silent).
+// jungle hum. Silent until the first user gesture (capture runs silent).
 (function () {
   'use strict';
 

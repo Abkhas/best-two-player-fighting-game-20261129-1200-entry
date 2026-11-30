@@ -1,5 +1,7 @@
-// TIDEFALL — util.js. Seeded RNG + canvas texture helpers. No Math.random in
-// simulation code: every factory draws from the seeded RNG (mulberry32).
+// RUINBLOOM — util.js. Seeded RNG + canvas texture helpers. No
+// Math.random in simulation code: every factory draws from the seeded RNG
+// (mulberry32). All textures are RUINBLOOM's own: jungle green, sun-gold,
+// bone white, terracotta — an overgrown temple, not a forge or a tide.
 (function () {
   'use strict';
 
@@ -16,8 +18,8 @@
   function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
   function lerp(a, b, t) { return a + (b - a) * t; }
 
-  // Make a canvas texture from a painter function. The painter draws with the
-  // seeded rng so textures are deterministic per seed.
+  // Make a canvas texture from a painter function. The painter draws with
+  // the seeded rng so textures are deterministic per seed.
   function makeTexture(w, h, painter, seed) {
     var c = document.createElement('canvas');
     c.width = w; c.height = h;
@@ -30,284 +32,324 @@
     return tex;
   }
 
-  // REEF coral: coral-pink base + darker branch streaks + pale polyp dots.
-  // A golem's hide is rough coral, never flat.
-  function reefTexture(seed) {
+  // THORN vine: deep jungle green + darker vine streaks + pale leaf dots.
+  // A hunter's hide is living vine, never flat.
+  function thornTexture(seed) {
     return makeTexture(256, 256, function (ctx, w, h, rng) {
-      ctx.fillStyle = '#ff6b5a'; ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = '#2a5a22'; ctx.fillRect(0, 0, w, h);
       var vg = ctx.createLinearGradient(0, 0, 0, h);
-      vg.addColorStop(0, 'rgba(255,200,180,0.22)');
-      vg.addColorStop(0.6, 'rgba(255,200,180,0)');
-      vg.addColorStop(1, 'rgba(90,20,10,0.28)');
+      vg.addColorStop(0, 'rgba(180,230,140,0.2)');
+      vg.addColorStop(0.6, 'rgba(180,230,140,0)');
+      vg.addColorStop(1, 'rgba(10,40,10,0.3)');
       ctx.fillStyle = vg; ctx.fillRect(0, 0, w, h);
-      // branch streaks: darker coral lines running down the plate
-      for (var i = 0; i < 40; i++) {
+      // vine streaks: darker green lines running down the plate
+      for (var i = 0; i < 42; i++) {
         var x = Math.floor(rng() * w);
-        ctx.strokeStyle = rng() < 0.5 ? 'rgba(200,60,40,0.3)' : 'rgba(255,150,130,0.25)';
+        ctx.strokeStyle = rng() < 0.5 ? 'rgba(20,70,20,0.35)' : 'rgba(120,200,80,0.25)';
         ctx.lineWidth = 2 + rng() * 4;
         ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + (rng() - 0.5) * 30, h); ctx.stroke();
       }
-      // pale polyps: small bright dots, the coral's living tips
-      for (var p = 0; p < 34; p++) {
+      // leaf dots: small pale-green dots, the vine's new growth
+      for (var p = 0; p < 36; p++) {
         var px = rng() * w, py = rng() * h, pr = 3 + rng() * 6;
         var pg = ctx.createRadialGradient(px, py, 0, px, py, pr);
-        pg.addColorStop(0, 'rgba(255,230,210,0.9)');
-        pg.addColorStop(1, 'rgba(255,230,210,0)');
+        pg.addColorStop(0, 'rgba(200,240,170,0.9)');
+        pg.addColorStop(1, 'rgba(200,240,170,0)');
         ctx.fillStyle = pg;
         ctx.beginPath(); ctx.arc(px, py, pr, 0, Math.PI * 2); ctx.fill();
       }
-      // pits: dark cups with a light rim, the coral's texture
-      for (var d = 0; d < 16; d++) {
-        var dx = rng() * w, dy = rng() * h, dr = 4 + rng() * 8;
-        ctx.fillStyle = 'rgba(120,30,20,0.5)';
-        ctx.beginPath(); ctx.arc(dx, dy, dr, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = 'rgba(255,200,180,0.35)';
-        ctx.beginPath(); ctx.arc(dx - dr * 0.3, dy - dr * 0.3, dr * 0.45, 0, Math.PI * 2); ctx.fill();
+      // gold thorn flecks: tiny sun-gold dots
+      for (var g = 0; g < 22; g++) {
+        var gx = rng() * w, gy = rng() * h, gr = 2 + rng() * 4;
+        var gg = ctx.createRadialGradient(gx, gy, 0, gx, gy, gr);
+        gg.addColorStop(0, 'rgba(255,210,62,0.95)');
+        gg.addColorStop(1, 'rgba(255,210,62,0)');
+        ctx.fillStyle = gg;
+        ctx.beginPath(); ctx.arc(gx, gy, gr, 0, Math.PI * 2); ctx.fill();
       }
-      ctx.strokeStyle = 'rgba(90,20,10,0.5)'; ctx.lineWidth = 10;
+      ctx.strokeStyle = 'rgba(10,40,10,0.5)'; ctx.lineWidth = 10;
       ctx.strokeRect(0, 0, w, h);
     }, seed);
   }
 
-  // UNDINE aqua: teal base + overlapping scale arcs + foam flecks.
-  // A wave-serpent's hide is scaled water, never flat.
-  function undineTexture(seed) {
+  // IDOL stone: warm terracotta + darker cracks + moss flecks.
+  // A guardian's hide is old temple stone, never flat.
+  function idolTexture(seed) {
     return makeTexture(256, 256, function (ctx, w, h, rng) {
-      ctx.fillStyle = '#2fd8c4'; ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = '#b06038'; ctx.fillRect(0, 0, w, h);
       var vg = ctx.createLinearGradient(0, 0, 0, h);
-      vg.addColorStop(0, 'rgba(220,255,245,0.2)');
-      vg.addColorStop(1, 'rgba(10,60,55,0.3)');
+      vg.addColorStop(0, 'rgba(255,200,150,0.22)');
+      vg.addColorStop(0.6, 'rgba(255,200,150,0)');
+      vg.addColorStop(1, 'rgba(60,25,10,0.3)');
       ctx.fillStyle = vg; ctx.fillRect(0, 0, w, h);
-      // scales: overlapping arcs in rows, darker teal outlines
-      var sr = 14;
-      for (var row = 0; row < h / sr + 1; row++) {
-        for (var col = -1; col < w / sr + 1; col++) {
-          var sx = col * sr + (row % 2) * sr / 2, sy = row * sr;
-          ctx.strokeStyle = 'rgba(10,90,80,0.4)';
-          ctx.lineWidth = 2;
-          ctx.beginPath(); ctx.arc(sx, sy, sr * 0.7, 0, Math.PI); ctx.stroke();
-          ctx.fillStyle = 'rgba(255,255,255,0.08)';
-          ctx.beginPath(); ctx.arc(sx, sy - 2, sr * 0.5, 0, Math.PI); ctx.fill();
-        }
+      // cracks: dark jagged lines across the stone
+      for (var i = 0; i < 18; i++) {
+        var cx = rng() * w, cy = rng() * h;
+        ctx.strokeStyle = 'rgba(60,25,10,0.45)';
+        ctx.lineWidth = 1 + rng() * 2;
+        ctx.beginPath(); ctx.moveTo(cx, cy);
+        ctx.lineTo(cx + (rng() - 0.5) * 80, cy + (rng() - 0.5) * 80);
+        ctx.lineTo(cx + (rng() - 0.5) * 120, cy + (rng() - 0.5) * 120);
+        ctx.stroke();
       }
-      // foam flecks: tiny bright dots on the scales
-      for (var f = 0; f < 50; f++) {
+      // moss flecks: small green patches in the cracks
+      for (var m = 0; m < 40; m++) {
+        var mx = rng() * w, my = rng() * h, mr = 3 + rng() * 7;
+        var mg = ctx.createRadialGradient(mx, my, 0, mx, my, mr);
+        mg.addColorStop(0, 'rgba(90,140,60,0.85)');
+        mg.addColorStop(1, 'rgba(90,140,60,0)');
+        ctx.fillStyle = mg;
+        ctx.beginPath(); ctx.arc(mx, my, mr, 0, Math.PI * 2); ctx.fill();
+      }
+      // gold dust: tiny sun-gold dots in the stone
+      for (var d = 0; d < 24; d++) {
+        var dx = rng() * w, dy = rng() * h, dr = 2 + rng() * 4;
+        var dg = ctx.createRadialGradient(dx, dy, 0, dx, dy, dr);
+        dg.addColorStop(0, 'rgba(255,210,62,0.9)');
+        dg.addColorStop(1, 'rgba(255,210,62,0)');
+        ctx.fillStyle = dg;
+        ctx.beginPath(); ctx.arc(dx, dy, dr, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.strokeStyle = 'rgba(60,25,10,0.5)'; ctx.lineWidth = 10;
+      ctx.strokeRect(0, 0, w, h);
+    }, seed);
+  }
+
+  // BLOOM bone: bone-white base + leaf veins + terracotta flecks.
+  // A shaman's robe is bleached bone with jungle, never flat.
+  function bloomTexture(seed) {
+    return makeTexture(256, 256, function (ctx, w, h, rng) {
+      ctx.fillStyle = '#e8dcc0'; ctx.fillRect(0, 0, w, h);
+      var vg = ctx.createLinearGradient(0, 0, 0, h);
+      vg.addColorStop(0, 'rgba(255,255,240,0.3)');
+      vg.addColorStop(1, 'rgba(90,60,30,0.3)');
+      ctx.fillStyle = vg; ctx.fillRect(0, 0, w, h);
+      // leaf veins: pale green curves across the bone
+      for (var i = 0; i < 20; i++) {
+        var y = Math.floor(rng() * h);
+        ctx.strokeStyle = rng() < 0.5 ? 'rgba(80,140,50,0.3)' : 'rgba(120,80,40,0.25)';
+        ctx.lineWidth = 1 + rng() * 3;
+        ctx.beginPath(); ctx.moveTo(0, y);
+        ctx.bezierCurveTo(w * 0.3, y + (rng() - 0.5) * 24, w * 0.7, y + (rng() - 0.5) * 24, w, y);
+        ctx.stroke();
+      }
+      // terracotta flecks: small warm dots, the flower's pollen
+      for (var f = 0; f < 48; f++) {
         var fx = rng() * w, fy = rng() * h, fr = 2 + rng() * 5;
         var fg = ctx.createRadialGradient(fx, fy, 0, fx, fy, fr);
-        fg.addColorStop(0, 'rgba(230,255,250,0.9)');
-        fg.addColorStop(1, 'rgba(230,255,250,0)');
+        fg.addColorStop(0, 'rgba(255,122,74,0.85)');
+        fg.addColorStop(1, 'rgba(255,122,74,0)');
         ctx.fillStyle = fg;
         ctx.beginPath(); ctx.arc(fx, fy, fr, 0, Math.PI * 2); ctx.fill();
       }
-    }, seed);
-  }
-
-  // TIDE navy: deep navy base + foam flecks + wave lines.
-  // A tide-mage's robe is deep water with foam, never flat.
-  function tideTexture(seed) {
-    return makeTexture(256, 256, function (ctx, w, h, rng) {
-      ctx.fillStyle = '#4a7ab8'; ctx.fillRect(0, 0, w, h);
-      var vg = ctx.createLinearGradient(0, 0, 0, h);
-      vg.addColorStop(0, 'rgba(180,220,255,0.18)');
-      vg.addColorStop(1, 'rgba(10,25,50,0.35)');
-      ctx.fillStyle = vg; ctx.fillRect(0, 0, w, h);
-      // wave lines: pale horizontal curves, the tide's motion
-      for (var i = 0; i < 22; i++) {
-        var y = Math.floor(rng() * h);
-        ctx.strokeStyle = rng() < 0.5 ? 'rgba(200,230,255,0.28)' : 'rgba(20,50,90,0.3)';
-        ctx.lineWidth = 1 + rng() * 3;
-        ctx.beginPath(); ctx.moveTo(0, y);
-        ctx.bezierCurveTo(w * 0.3, y + (rng() - 0.5) * 20, w * 0.7, y + (rng() - 0.5) * 20, w, y);
-        ctx.stroke();
-      }
-      // foam flecks
-      for (var f2 = 0; f2 < 60; f2++) {
-        var fx2 = rng() * w, fy2 = rng() * h, fr2 = 2 + rng() * 6;
-        var fg2 = ctx.createRadialGradient(fx2, fy2, 0, fx2, fy2, fr2);
-        fg2.addColorStop(0, 'rgba(230,245,255,0.85)');
-        fg2.addColorStop(1, 'rgba(230,245,255,0)');
-        ctx.fillStyle = fg2;
-        ctx.beginPath(); ctx.arc(fx2, fy2, fr2, 0, Math.PI * 2); ctx.fill();
-      }
-      ctx.strokeStyle = 'rgba(10,25,50,0.5)'; ctx.lineWidth = 10;
+      ctx.strokeStyle = 'rgba(90,60,30,0.5)'; ctx.lineWidth = 10;
       ctx.strokeRect(0, 0, w, h);
     }, seed);
   }
 
-  // STORM slate: blue-grey base + lightning-yellow flecks + feather streaks.
-  // A storm-bird's feathers are slate with lightning, never flat.
-  function stormTexture(seed) {
+  // CLAW jaguar: sun-gold base + dark rosettes + pale belly gradient.
+  // A jaguar's hide is spotted gold, never flat.
+  function clawTexture(seed) {
     return makeTexture(256, 256, function (ctx, w, h, rng) {
-      ctx.fillStyle = '#8b7fd9'; ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = '#d8a018'; ctx.fillRect(0, 0, w, h);
       var vg = ctx.createLinearGradient(0, 0, 0, h);
-      vg.addColorStop(0, 'rgba(220,210,255,0.2)');
-      vg.addColorStop(1, 'rgba(30,20,70,0.32)');
+      vg.addColorStop(0, 'rgba(255,230,140,0.25)');
+      vg.addColorStop(1, 'rgba(60,35,10,0.32)');
       ctx.fillStyle = vg; ctx.fillRect(0, 0, w, h);
-      // feather streaks: darker slate lines running down
-      for (var i = 0; i < 46; i++) {
-        var x = Math.floor(rng() * w);
-        ctx.strokeStyle = rng() < 0.5 ? 'rgba(60,45,140,0.3)' : 'rgba(200,190,255,0.22)';
-        ctx.lineWidth = 1 + rng() * 3;
-        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + (rng() - 0.5) * 16, h); ctx.stroke();
+      // rosettes: dark rings with a gold centre, the jaguar's spots
+      for (var i = 0; i < 26; i++) {
+        var rx = rng() * w, ry = rng() * h, rr = 6 + rng() * 10;
+        ctx.strokeStyle = 'rgba(58,36,16,0.7)';
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(rx, ry, rr, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = 'rgba(255,210,62,0.5)';
+        ctx.beginPath(); ctx.arc(rx, ry, rr * 0.45, 0, Math.PI * 2); ctx.fill();
       }
-      // lightning flecks: small bright yellow dots
-      for (var f3 = 0; f3 < 30; f3++) {
-        var fx3 = rng() * w, fy3 = rng() * h, fr3 = 2 + rng() * 5;
-        var fg3 = ctx.createRadialGradient(fx3, fy3, 0, fx3, fy3, fr3);
-        fg3.addColorStop(0, 'rgba(255,230,100,0.95)');
-        fg3.addColorStop(1, 'rgba(255,230,100,0)');
-        ctx.fillStyle = fg3;
-        ctx.beginPath(); ctx.arc(fx3, fy3, fr3, 0, Math.PI * 2); ctx.fill();
+      // small solid spots between the rosettes
+      for (var s = 0; s < 30; s++) {
+        var sx = rng() * w, sy = rng() * h, sr = 2 + rng() * 4;
+        ctx.fillStyle = 'rgba(58,36,16,0.6)';
+        ctx.beginPath(); ctx.arc(sx, sy, sr, 0, Math.PI * 2); ctx.fill();
       }
-      ctx.strokeStyle = 'rgba(30,20,70,0.5)'; ctx.lineWidth = 10;
+      ctx.strokeStyle = 'rgba(58,36,16,0.5)'; ctx.lineWidth = 10;
       ctx.strokeRect(0, 0, w, h);
     }, seed);
   }
 
-  // Tidepool pier floor: weathered wood planks, DARK warm brown + grain.
-  // A wave-battered pier, not a foundry floor. The planks are dark and
-  // warm on purpose: STORM (blue-violet) must pop against the floor, not
-  // sink into it — the old mid grey-brown planks were too close in value
-  // to her slate, and the cool light made the floor read teal ("the cooler
-  // palette gives the fighters less separation" — the TIDEFALL gate).
-  function pierTexture(seed) {
+  // Temple courtyard floor: clear warm stone slabs — the fighters stand on
+  // a clean, light floor so every fighter pops against it (the
+  // TIDEFALL lesson: a dark busy floor sinks the fighters). Warm sandstone + darker
+  // grout lines + moss in the cracks only.
+  function templeFloorTexture(seed) {
     return makeTexture(512, 512, function (ctx, w, h, rng) {
-      ctx.fillStyle = '#3a2a1c'; ctx.fillRect(0, 0, w, h);
-      var plank = 64;
-      for (var row = 0; row < h / plank; row++) {
-        var off = (row % 2) * plank;
-        for (var col = -1; col < w / plank + 1; col++) {
-          var shade = 0.85 + rng() * 0.3;
-          ctx.fillStyle = 'rgb(' + Math.floor(84 * shade) + ',' + Math.floor(62 * shade) + ',' + Math.floor(40 * shade) + ')';
-          ctx.fillRect(col * plank + off + 2, row * plank + 2, plank - 4, plank - 4);
-          // grain lines
-          for (var g = 0; g < 5; g++) {
-            ctx.strokeStyle = 'rgba(20,12,6,0.5)';
-            ctx.lineWidth = 1 + rng() * 1.5;
-            var gy = row * plank + 6 + rng() * (plank - 12);
-            ctx.beginPath(); ctx.moveTo(col * plank + off + 4, gy);
-            ctx.lineTo(col * plank + off + plank - 4, gy + (rng() - 0.5) * 6); ctx.stroke();
+      ctx.fillStyle = '#c8a878'; ctx.fillRect(0, 0, w, h);
+      var slab = 128;
+      for (var row = 0; row < h / slab; row++) {
+        var off = (row % 2) * slab / 2;
+        for (var col = -1; col < w / slab + 1; col++) {
+          var shade = 0.9 + rng() * 0.2;
+          ctx.fillStyle = 'rgb(' + Math.floor(200 * shade) + ',' + Math.floor(168 * shade) + ',' + Math.floor(120 * shade) + ')';
+          ctx.fillRect(col * slab + off + 3, row * slab + 3, slab - 6, slab - 6);
+          // wear speckle on each slab
+          for (var p = 0; p < 24; p++) {
+            ctx.fillStyle = rng() < 0.5 ? 'rgba(90,60,30,0.18)' : 'rgba(255,245,220,0.18)';
+            ctx.fillRect(col * slab + off + 6 + rng() * (slab - 12), row * slab + 6 + rng() * (slab - 12), 3, 3);
           }
-          // salt stains: pale patches where the tide dried
-          if (rng() < 0.3) {
-            ctx.fillStyle = 'rgba(220,235,240,0.10)';
-            ctx.fillRect(col * plank + off + 6, row * plank + 6, plank - 12, plank - 12);
+          // moss in one corner of some slabs
+          if (rng() < 0.35) {
+            ctx.fillStyle = 'rgba(80,140,50,0.25)';
+            ctx.beginPath(); ctx.arc(col * slab + off + 18, row * slab + slab - 18, 14 + rng() * 10, 0, Math.PI * 2); ctx.fill();
           }
         }
       }
-      ctx.strokeStyle = 'rgba(18,12,6,0.7)'; ctx.lineWidth = 3;
-      for (var i = 0; i < h / plank + 1; i++) {
-        ctx.beginPath(); ctx.moveTo(0, i * plank); ctx.lineTo(w, i * plank); ctx.stroke();
-      }
-      // wear + speckle
-      for (var p = 0; p < 500; p++) {
-        ctx.fillStyle = rng() < 0.5 ? 'rgba(30,22,14,0.25)' : 'rgba(220,235,240,0.15)';
-        ctx.fillRect(rng() * w, rng() * h, 2, 2);
+      ctx.strokeStyle = 'rgba(80,55,25,0.7)'; ctx.lineWidth = 4;
+      for (var i = 0; i < h / slab + 1; i++) {
+        ctx.beginPath(); ctx.moveTo(0, i * slab); ctx.lineTo(w, i * slab); ctx.stroke();
       }
     }, seed);
   }
 
-  // Coral reef floor: pale sand + coral rubble + shell flecks.
-  function reefFloorTexture(seed) {
+  // Sunken shrine floor: darker mossy stone, the dusk stage.
+  function shrineFloorTexture(seed) {
     return makeTexture(512, 512, function (ctx, w, h, rng) {
-      ctx.fillStyle = '#c8b898'; ctx.fillRect(0, 0, w, h);
-      // sand speckle
-      for (var p = 0; p < 1200; p++) {
-        ctx.fillStyle = rng() < 0.5 ? 'rgba(120,100,70,0.3)' : 'rgba(255,245,220,0.25)';
-        ctx.fillRect(rng() * w, rng() * h, 2, 2);
+      ctx.fillStyle = '#6a5a42'; ctx.fillRect(0, 0, w, h);
+      var slab = 128;
+      for (var row = 0; row < h / slab; row++) {
+        var off = (row % 2) * slab / 2;
+        for (var col = -1; col < w / slab + 1; col++) {
+          var shade = 0.85 + rng() * 0.25;
+          ctx.fillStyle = 'rgb(' + Math.floor(106 * shade) + ',' + Math.floor(90 * shade) + ',' + Math.floor(66 * shade) + ')';
+          ctx.fillRect(col * slab + off + 3, row * slab + 3, slab - 6, slab - 6);
+          // heavy moss on the dusk floor
+          if (rng() < 0.6) {
+            ctx.fillStyle = 'rgba(60,110,40,0.35)';
+            ctx.beginPath(); ctx.arc(col * slab + off + 20 + rng() * 60, row * slab + 20 + rng() * 60, 16 + rng() * 14, 0, Math.PI * 2); ctx.fill();
+          }
+          for (var p = 0; p < 20; p++) {
+            ctx.fillStyle = rng() < 0.5 ? 'rgba(40,30,15,0.25)' : 'rgba(200,190,160,0.15)';
+            ctx.fillRect(col * slab + off + 6 + rng() * (slab - 12), row * slab + 6 + rng() * (slab - 12), 3, 3);
+          }
+        }
       }
-      // coral rubble: small pink/orange chunks
-      var cols = ['#ff6b5a', '#ff9a7a', '#e8a0b8', '#7fd4c8'];
-      for (var c = 0; c < 60; c++) {
-        var cx = rng() * w, cy = rng() * h, cr = 4 + rng() * 10;
-        ctx.fillStyle = cols[Math.floor(rng() * cols.length)];
-        ctx.beginPath(); ctx.arc(cx, cy, cr, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = 'rgba(255,255,255,0.2)';
-        ctx.beginPath(); ctx.arc(cx - cr * 0.3, cy - cr * 0.3, cr * 0.4, 0, Math.PI * 2); ctx.fill();
-      }
-      // shell flecks: tiny white arcs
-      for (var s = 0; s < 40; s++) {
-        var sx = rng() * w, sy = rng() * h;
-        ctx.strokeStyle = 'rgba(255,255,255,0.5)';
-        ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.arc(sx, sy, 4 + rng() * 5, 0, Math.PI); ctx.stroke();
+      ctx.strokeStyle = 'rgba(40,30,15,0.7)'; ctx.lineWidth = 4;
+      for (var j = 0; j < h / slab + 1; j++) {
+        ctx.beginPath(); ctx.moveTo(0, j * slab); ctx.lineTo(w, j * slab); ctx.stroke();
       }
     }, seed);
   }
 
-  // Cool blue day gradient for the tide-pool sky dome.
-  function tideSkyTexture() {
+  // Jungle day gradient for the temple sky dome: warm gold at the horizon,
+  // deep green above — a sunlit jungle, not a blue sky.
+  function jungleSkyTexture() {
     var c = document.createElement('canvas');
     c.width = 4; c.height = 256;
     var ctx = c.getContext('2d');
     var g = ctx.createLinearGradient(0, 0, 0, 256);
-    g.addColorStop(0, '#3a7ab8');
-    g.addColorStop(0.45, '#7fc8e8');
-    g.addColorStop(0.75, '#c8ecf2');
-    g.addColorStop(1, '#e8f8f2');
+    g.addColorStop(0, '#1a3a1a');
+    g.addColorStop(0.45, '#3a6a2a');
+    g.addColorStop(0.75, '#c8a85a');
+    g.addColorStop(1, '#ffe9a8');
     ctx.fillStyle = g; ctx.fillRect(0, 0, 4, 256);
     var tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
     return tex;
   }
 
-  // Deep teal dusk gradient for the coral reef sky dome.
-  function reefSkyTexture() {
+  // Jungle dusk gradient for the sunken shrine sky dome.
+  function shrineSkyTexture() {
     var c = document.createElement('canvas');
     c.width = 4; c.height = 256;
     var ctx = c.getContext('2d');
     var g = ctx.createLinearGradient(0, 0, 0, 256);
-    g.addColorStop(0, '#0a2a3a');
-    g.addColorStop(0.45, '#14586a');
-    g.addColorStop(0.75, '#2a8a8a');
-    g.addColorStop(1, '#7fd4c8');
+    g.addColorStop(0, '#0a1a0a');
+    g.addColorStop(0.45, '#1a3a1e');
+    g.addColorStop(0.75, '#5a6a2a');
+    g.addColorStop(1, '#c8a85a');
     ctx.fillStyle = g; ctx.fillRect(0, 0, 4, 256);
     var tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
     return tex;
   }
 
-  // Water splash sprite (aqua droplets + foam + ripples) — the water-hit
-  // burst. The old version was 8 white rays + a white core, which rendered
-  // as blown-out white star flashes under additive blending ("white generic
-  // sparks over a water theme" — the TIDEFALL gate). This one is WATER:
-  // no white core, no rays — a soft aqua foam blob, a crown of aqua/teal
-  // droplets arcing upward, and two thin ripple rings. Under additive
-  // blending it glows aqua/teal, never white.
-  function splashTexture() {
+  // Sun-disc face: carved stone with a gold sun — the giant disc on the
+  // temple wall. Concentric carved rings, ray notches around the rim, a
+  // gold centre disc. Painted once per stage (seeded), drawn on a canvas.
+  function sunDiscTexture(seed) {
+    return makeTexture(512, 512, function (ctx, w, h, rng) {
+      ctx.fillStyle = '#a8845a'; ctx.fillRect(0, 0, w, h);
+      var cx = 256, cy = 256;
+      // carved rings: darker stone circles
+      [230, 200, 160, 120].forEach(function (r, i) {
+        ctx.strokeStyle = i % 2 ? 'rgba(60,40,15,0.5)' : 'rgba(255,230,170,0.35)';
+        ctx.lineWidth = 6;
+        ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+      });
+      // ray notches around the rim: short gold ticks
+      for (var t = 0; t < 24; t++) {
+        var a = (t / 24) * Math.PI * 2;
+        ctx.strokeStyle = 'rgba(255,210,62,0.8)';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(a) * 205, cy + Math.sin(a) * 205);
+        ctx.lineTo(cx + Math.cos(a) * 232, cy + Math.sin(a) * 232);
+        ctx.stroke();
+      }
+      // gold centre disc with a carved face: two eyes + a smile arc
+      var g = ctx.createRadialGradient(cx, cy, 0, cx, cy, 110);
+      g.addColorStop(0, '#ffe9a8');
+      g.addColorStop(0.6, '#ffd23e');
+      g.addColorStop(1, '#c8841a');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(cx, cy, 110, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(60,40,15,0.8)';
+      ctx.beginPath(); ctx.arc(cx - 38, cy - 20, 12, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(cx + 38, cy - 20, 12, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(60,40,15,0.8)'; ctx.lineWidth = 8;
+      ctx.beginPath(); ctx.arc(cx, cy + 10, 42, Math.PI * 0.15, Math.PI * 0.85); ctx.stroke();
+      // weathering speckle
+      for (var p = 0; p < 300; p++) {
+        ctx.fillStyle = rng() < 0.5 ? 'rgba(60,40,15,0.2)' : 'rgba(255,240,200,0.15)';
+        ctx.fillRect(rng() * w, rng() * h, 3, 3);
+      }
+    }, seed);
+  }
+
+  // Leaf burst sprite (gold-green leaves + petals + pollen) — the hit
+  // burst. No white core, no rays: a soft gold-green leaf cluster, a
+  // crown of leaf/petal shapes arcing upward, and a thin gold ring. Under
+  // additive blending it glows gold-green, never white.
+  function burstTexture() {
     return makeTexture(128, 128, function (ctx, w, h) {
       ctx.clearRect(0, 0, w, h);
       var cx = 64, cy = 74;
-      // ripple rings: thin aqua circles, the water's surface
-      ctx.strokeStyle = 'rgba(127,216,196,0.85)'; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.arc(cx, cy, 52, 0, Math.PI * 2); ctx.stroke();
-      ctx.strokeStyle = 'rgba(47,184,168,0.6)'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(cx, cy, 40, 0, Math.PI * 2); ctx.stroke();
-      // splash crown: droplets arcing upward, aqua/teal, biggest in the
-      // middle, smaller at the edges — the shape of a water splash
-      var drops = [
-        [0, -46, 9], [-14, -40, 7], [14, -40, 7], [-26, -28, 6], [26, -28, 6],
-        [-36, -12, 5], [36, -12, 5], [-8, -52, 6], [8, -52, 6], [0, -30, 7],
+      // gold ring: the burst's edge
+      ctx.strokeStyle = 'rgba(255,210,62,0.85)'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(cx, cy, 50, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = 'rgba(74,138,42,0.6)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(cx, cy, 38, 0, Math.PI * 2); ctx.stroke();
+      // leaf crown: small leaf shapes arcing upward, gold and green
+      var leaves = [
+        [0, -46, 9, 0], [-14, -40, 7, 1], [14, -40, 7, 0], [-26, -28, 6, 1], [26, -28, 6, 0],
+        [-36, -12, 5, 1], [36, -12, 5, 0], [-8, -52, 6, 0], [8, -52, 6, 1], [0, -30, 7, 1],
       ];
-      drops.forEach(function (d, i) {
+      leaves.forEach(function (d, i) {
         var dx = cx + d[0], dy = cy + d[1], dr = d[2];
-        var col = i % 2 ? '47,184,168' : '127,216,196';
+        var col = d[3] ? '74,138,42' : '255,210,62';
         var dg = ctx.createRadialGradient(dx, dy, 0, dx, dy, dr);
         dg.addColorStop(0, 'rgba(' + col + ',0.95)');
         dg.addColorStop(1, 'rgba(' + col + ',0)');
         ctx.fillStyle = dg;
         ctx.beginPath(); ctx.arc(dx, dy, dr, 0, Math.PI * 2); ctx.fill();
       });
-      // foam blob: soft aqua-white centre, NOT pure white — a pale foam
-      // core that fades to transparent aqua at the edge
+      // leaf cluster: soft gold-green centre, NOT pure white
       var g = ctx.createRadialGradient(cx, cy, 0, cx, cy, 30);
-      g.addColorStop(0, 'rgba(200,242,255,0.95)');
-      g.addColorStop(0.45, 'rgba(127,216,196,0.85)');
-      g.addColorStop(1, 'rgba(47,184,168,0)');
+      g.addColorStop(0, 'rgba(240,230,160,0.95)');
+      g.addColorStop(0.45, 'rgba(180,200,80,0.85)');
+      g.addColorStop(1, 'rgba(74,138,42,0)');
       ctx.fillStyle = g;
       ctx.beginPath(); ctx.arc(cx, cy, 30, 0, Math.PI * 2); ctx.fill();
-      // foam flecks: tiny pale dots inside the blob, the splash's spray
-      ctx.fillStyle = 'rgba(220,250,255,0.9)';
+      // pollen flecks: tiny gold dots inside the cluster
+      ctx.fillStyle = 'rgba(255,230,140,0.9)';
       [[-12, -8, 3], [10, -12, 2.5], [4, 6, 3], [-4, 12, 2], [14, 4, 2]].forEach(function (f) {
         ctx.beginPath(); ctx.arc(cx + f[0], cy + f[1], f[2], 0, Math.PI * 2); ctx.fill();
       });
@@ -315,5 +357,5 @@
   }
 
   window.EMBER = window.EMBER || {};
-  window.EMBER.util = { mulberry32, clamp, lerp, makeTexture, reefTexture, undineTexture, tideTexture, stormTexture, pierTexture, reefFloorTexture, tideSkyTexture, reefSkyTexture, splashTexture };
+  window.EMBER.util = { mulberry32, clamp, lerp, makeTexture, thornTexture, idolTexture, bloomTexture, clawTexture, templeFloorTexture, shrineFloorTexture, jungleSkyTexture, shrineSkyTexture, sunDiscTexture, burstTexture };
 })();

@@ -1,258 +1,1071 @@
 {
-  "game": "TIDEFALL",
-  "seed": 13,
-  "winner": "UNDINE",
-  "score": "2-0",
-  "rounds": 2,
-  "duration_s": 23.8,
-  "p1": {
-    "fighter": "UNDINE",
-    "health": 32,
-    "meter": 10,
-    "parries": 2,
-    "counterHits": 10,
-    "supers": 2,
-    "blocks": 7,
-    "damageDealt": 206,
-    "guardBreaks": 1,
-    "movesUsed": {
-      "fwdHeavy": 2,
-      "fwdJab": 15,
-      "jab": 24,
-      "backJab": 8,
-      "super": 2,
-      "backHeavy": 3
-    },
-    "surge": 56,
-    "surgeBursts": 2,
-    "dmgTotal": 101,
-    "trialsCleared": 4,
-    "trialsTotal": 4,
-    "heatMax": 5
-  },
-  "p2": {
-    "fighter": "STORM",
-    "health": 0,
-    "meter": 30,
-    "parries": 1,
-    "counterHits": 3,
-    "supers": 1,
-    "blocks": 8,
-    "damageDealt": 140,
-    "guardBreaks": 0,
-    "movesUsed": {
-      "heavy": 30,
-      "jab": 3,
-      "fwdJab": 4,
-      "backJab": 3,
-      "fwdHeavy": 1,
-      "super": 1
-    },
-    "surge": 4,
-    "surgeBursts": 2,
-    "dmgTotal": 61,
-    "trialsCleared": 0,
-    "trialsTotal": 0,
-    "heatMax": 1
-  },
-  "events": [
+  "seed": 7,
+  "p1": "THORN",
+  "p2": "IDOL",
+  "stage": "temple",
+  "rounds": [
     {
-      "t": 1.6,
       "round": 1,
-      "type": "move",
-      "detail": "UNDINE lands RIP"
+      "events": [
+        {
+          "t": 1.48,
+          "round": 1,
+          "type": "hit",
+          "actor": "p1",
+          "target": "p2",
+          "move": {
+            "key": "fwdJab",
+            "name": "SNAG REACH",
+            "startup": 9,
+            "active": 3,
+            "recovery": 14,
+            "range": 2.2,
+            "dmg": 9,
+            "big": false,
+            "onBlock": -2
+          },
+          "dmg": 9,
+          "counter": false
+        },
+        {
+          "t": 3.02,
+          "round": 1,
+          "type": "hit",
+          "actor": "p2",
+          "target": "p1",
+          "move": {
+            "key": "heavy",
+            "name": "MAUL",
+            "startup": 15,
+            "active": 4,
+            "recovery": 27,
+            "range": 1.9,
+            "dmg": 13,
+            "big": true,
+            "onBlock": -15
+          },
+          "dmg": 13,
+          "counter": false
+        },
+        {
+          "t": 3.63,
+          "round": 1,
+          "type": "hit",
+          "actor": "p1",
+          "target": "p2",
+          "move": {
+            "key": "fwdJab",
+            "name": "SNAG REACH",
+            "startup": 9,
+            "active": 3,
+            "recovery": 14,
+            "range": 2.2,
+            "dmg": 9,
+            "big": false,
+            "onBlock": -2
+          },
+          "dmg": 9,
+          "counter": false
+        },
+        {
+          "t": 4.03,
+          "round": 1,
+          "type": "hit",
+          "actor": "p2",
+          "target": "p1",
+          "move": {
+            "key": "heavy",
+            "name": "MAUL",
+            "startup": 15,
+            "active": 4,
+            "recovery": 27,
+            "range": 1.9,
+            "dmg": 13,
+            "big": true,
+            "onBlock": -15
+          },
+          "dmg": 13,
+          "counter": false
+        },
+        {
+          "t": 4.53,
+          "round": 1,
+          "type": "hit",
+          "actor": "p1",
+          "target": "p2",
+          "move": {
+            "key": "fwdJab",
+            "name": "SNAG REACH",
+            "startup": 9,
+            "active": 3,
+            "recovery": 14,
+            "range": 2.2,
+            "dmg": 9,
+            "big": false,
+            "onBlock": -2
+          },
+          "dmg": 9,
+          "counter": false
+        },
+        {
+          "t": 5,
+          "round": 1,
+          "type": "hit",
+          "actor": "p2",
+          "target": "p1",
+          "move": {
+            "key": "fwdHeavy",
+            "name": "QUAKE SLAM",
+            "startup": 19,
+            "active": 4,
+            "recovery": 31,
+            "range": 2.1,
+            "dmg": 15,
+            "big": true,
+            "onBlock": -19
+          },
+          "dmg": 15,
+          "counter": false
+        },
+        {
+          "t": 5.63,
+          "round": 1,
+          "type": "counter",
+          "actor": "p1",
+          "target": "p2",
+          "move": {
+            "key": "fwdJab",
+            "name": "SNAG REACH",
+            "startup": 9,
+            "active": 3,
+            "recovery": 14,
+            "range": 2.2,
+            "dmg": 9,
+            "big": false,
+            "onBlock": -2
+          },
+          "dmg": 14,
+          "counter": true
+        },
+        {
+          "t": 6.03,
+          "round": 1,
+          "type": "hit",
+          "actor": "p2",
+          "target": "p1",
+          "move": {
+            "key": "heavy",
+            "name": "MAUL",
+            "startup": 15,
+            "active": 4,
+            "recovery": 27,
+            "range": 1.9,
+            "dmg": 13,
+            "big": true,
+            "onBlock": -15
+          },
+          "dmg": 13,
+          "counter": false
+        },
+        {
+          "t": 6.65,
+          "round": 1,
+          "type": "hit",
+          "actor": "p1",
+          "target": "p2",
+          "move": {
+            "key": "fwdJab",
+            "name": "SNAG REACH",
+            "startup": 9,
+            "active": 3,
+            "recovery": 14,
+            "range": 2.2,
+            "dmg": 9,
+            "big": false,
+            "onBlock": -2
+          },
+          "dmg": 9,
+          "counter": false
+        },
+        {
+          "t": 7.05,
+          "round": 1,
+          "type": "hit",
+          "actor": "p2",
+          "target": "p1",
+          "move": {
+            "key": "heavy",
+            "name": "MAUL",
+            "startup": 15,
+            "active": 4,
+            "recovery": 27,
+            "range": 1.9,
+            "dmg": 13,
+            "big": true,
+            "onBlock": -15
+          },
+          "dmg": 13,
+          "counter": false
+        },
+        {
+          "t": 7.48,
+          "round": 1,
+          "type": "hit",
+          "actor": "p1",
+          "target": "p2",
+          "move": {
+            "key": "fwdJab",
+            "name": "SNAG REACH",
+            "startup": 9,
+            "active": 3,
+            "recovery": 14,
+            "range": 2.2,
+            "dmg": 9,
+            "big": false,
+            "onBlock": -2
+          },
+          "dmg": 9,
+          "counter": false
+        },
+        {
+          "t": 7.88,
+          "round": 1,
+          "type": "hit",
+          "actor": "p2",
+          "target": "p1",
+          "move": {
+            "key": "heavy",
+            "name": "MAUL",
+            "startup": 15,
+            "active": 4,
+            "recovery": 27,
+            "range": 1.9,
+            "dmg": 13,
+            "big": true,
+            "onBlock": -15
+          },
+          "dmg": 13,
+          "counter": false
+        },
+        {
+          "t": 8.33,
+          "round": 1,
+          "type": "hit",
+          "actor": "p1",
+          "target": "p2",
+          "move": {
+            "key": "fwdJab",
+            "name": "SNAG REACH",
+            "startup": 9,
+            "active": 3,
+            "recovery": 14,
+            "range": 2.2,
+            "dmg": 9,
+            "big": false,
+            "onBlock": -2
+          },
+          "dmg": 9,
+          "counter": false
+        },
+        {
+          "t": 8.73,
+          "round": 1,
+          "type": "hit",
+          "actor": "p2",
+          "target": "p1",
+          "move": {
+            "key": "heavy",
+            "name": "MAUL",
+            "startup": 15,
+            "active": 4,
+            "recovery": 27,
+            "range": 1.9,
+            "dmg": 13,
+            "big": true,
+            "onBlock": -15
+          },
+          "dmg": 13,
+          "counter": false
+        },
+        {
+          "t": 9.27,
+          "round": 1,
+          "type": "counter",
+          "actor": "p1",
+          "target": "p2",
+          "move": {
+            "key": "fwdJab",
+            "name": "SNAG REACH",
+            "startup": 9,
+            "active": 3,
+            "recovery": 14,
+            "range": 2.2,
+            "dmg": 9,
+            "big": false,
+            "onBlock": -2
+          },
+          "dmg": 14,
+          "counter": true
+        },
+        {
+          "t": 9.67,
+          "round": 1,
+          "type": "hit",
+          "actor": "p2",
+          "target": "p1",
+          "move": {
+            "key": "heavy",
+            "name": "MAUL",
+            "startup": 15,
+            "active": 4,
+            "recovery": 27,
+            "range": 1.9,
+            "dmg": 13,
+            "big": true,
+            "onBlock": -15
+          },
+          "dmg": 13,
+          "counter": false
+        },
+        {
+          "t": 9.67,
+          "round": 1,
+          "type": "ko",
+          "target": "p1"
+        }
+      ],
+      "winner": "IDOL",
+      "duration_s": 9.7,
+      "frames": 581,
+      "stats": {
+        "p1": {
+          "damage": 82,
+          "parries": 0,
+          "blocks": 0,
+          "counters": 2,
+          "supers": 0,
+          "weaponFull": 0
+        },
+        "p2": {
+          "damage": 106,
+          "parries": 0,
+          "blocks": 0,
+          "counters": 0,
+          "supers": 0,
+          "weaponFull": 1
+        }
+      }
     },
     {
-      "t": 1.87,
-      "round": 1,
-      "type": "parry",
-      "detail": "PERFECT PARRY +20"
-    },
-    {
-      "t": 2.68,
-      "round": 1,
-      "type": "counter",
-      "detail": "COUNTER HIT ×5 · PUNISH"
-    },
-    {
-      "t": 3.42,
-      "round": 1,
-      "type": "counter",
-      "detail": "COUNTER HIT ×2 · PUNISH"
-    },
-    {
-      "t": 3.88,
-      "round": 1,
-      "type": "trial",
-      "detail": "UNDINE clears trial \"First Ripple\" (1/4)"
-    },
-    {
-      "t": 4.22,
-      "round": 1,
-      "type": "move",
-      "detail": "UNDINE lands FLICK"
-    },
-    {
-      "t": 4.52,
-      "round": 1,
-      "type": "move",
-      "detail": "STORM lands TALON"
-    },
-    {
-      "t": 4.52,
-      "round": 1,
-      "type": "counter",
-      "detail": "COUNTER HIT ×2 · PUNISH"
-    },
-    {
-      "t": 4.87,
-      "round": 1,
-      "type": "counter",
-      "detail": "COUNTER HIT ×2 · PUNISH"
-    },
-    {
-      "t": 5.93,
-      "round": 1,
-      "type": "counter",
-      "detail": "COUNTER HIT ×5 · PUNISH"
-    },
-    {
-      "t": 6.67,
-      "round": 1,
-      "type": "trial",
-      "detail": "UNDINE clears trial \"Low Tide\" (2/4)"
-    },
-    {
-      "t": 6.95,
-      "round": 1,
-      "type": "move",
-      "detail": "STORM lands KNEE"
-    },
-    {
-      "t": 7.23,
-      "round": 1,
-      "type": "counter",
-      "detail": "COUNTER HIT ×8 · PUNISH"
-    },
-    {
-      "t": 7.67,
-      "round": 1,
-      "type": "move",
-      "detail": "UNDINE lands UNDERCUT"
-    },
-    {
-      "t": 8.27,
-      "round": 1,
-      "type": "move",
-      "detail": "STORM lands DIVE"
-    },
-    {
-      "t": 9.33,
-      "round": 1,
-      "type": "counter",
-      "detail": "COUNTER HIT ×4 · PUNISH"
-    },
-    {
-      "t": 9.97,
-      "round": 1,
-      "type": "counter",
-      "detail": "COUNTER HIT ×5 · PUNISH"
-    },
-    {
-      "t": 10.78,
-      "round": 1,
-      "type": "ko",
-      "detail": "round 1"
-    },
-    {
-      "t": 10.78,
-      "round": 1,
-      "type": "trial",
-      "detail": "UNDINE clears trial \"Sea Foam\" (3/4)"
-    },
-    {
-      "t": 10.78,
-      "round": 1,
-      "type": "move",
-      "detail": "UNDINE lands SPIN"
-    },
-    {
-      "t": 12.18,
-      "round": 1,
-      "type": "round",
-      "detail": "UNDINE takes round 1 (KO)"
-    },
-    {
-      "t": 13.18,
       "round": 2,
-      "type": "counter",
-      "detail": "COUNTER HIT ×3 · PUNISH"
+      "events": [
+        {
+          "t": 0.4,
+          "round": 2,
+          "type": "super",
+          "actor": "p2"
+        },
+        {
+          "t": 1.4,
+          "round": 2,
+          "type": "counter",
+          "actor": "p1",
+          "target": "p2",
+          "move": {
+            "key": "heavy",
+            "name": "VINE LASH",
+            "startup": 16,
+            "active": 4,
+            "recovery": 28,
+            "range": 2.6,
+            "dmg": 14,
+            "big": true,
+            "onBlock": -16
+          },
+          "dmg": 21,
+          "counter": true
+        },
+        {
+          "t": 1.93,
+          "round": 2,
+          "type": "super",
+          "actor": "p1"
+        },
+        {
+          "t": 2.1,
+          "round": 2,
+          "type": "block",
+          "target": "p2"
+        },
+        {
+          "t": 2.8,
+          "round": 2,
+          "type": "hit",
+          "actor": "p2",
+          "target": "p1",
+          "move": {
+            "key": "heavy",
+            "name": "MAUL",
+            "startup": 15,
+            "active": 4,
+            "recovery": 27,
+            "range": 1.9,
+            "dmg": 13,
+            "big": true,
+            "onBlock": -15
+          },
+          "dmg": 13,
+          "counter": false
+        },
+        {
+          "t": 3.33,
+          "round": 2,
+          "type": "counter",
+          "actor": "p1",
+          "target": "p2",
+          "move": {
+            "key": "fwdJab",
+            "name": "SNAG REACH",
+            "startup": 9,
+            "active": 3,
+            "recovery": 14,
+            "range": 2.2,
+            "dmg": 9,
+            "big": false,
+            "onBlock": -2
+          },
+          "dmg": 14,
+          "counter": true
+        },
+        {
+          "t": 4.8,
+          "round": 2,
+          "type": "counter",
+          "actor": "p2",
+          "target": "p1",
+          "move": {
+            "key": "fwdHeavy",
+            "name": "QUAKE SLAM",
+            "startup": 19,
+            "active": 4,
+            "recovery": 31,
+            "range": 2.1,
+            "dmg": 15,
+            "big": true,
+            "onBlock": -19
+          },
+          "dmg": 23,
+          "counter": true
+        },
+        {
+          "t": 5.55,
+          "round": 2,
+          "type": "hit",
+          "actor": "p1",
+          "target": "p2",
+          "move": {
+            "key": "fwdJab",
+            "name": "SNAG REACH",
+            "startup": 9,
+            "active": 3,
+            "recovery": 14,
+            "range": 2.2,
+            "dmg": 9,
+            "big": false,
+            "onBlock": -2
+          },
+          "dmg": 9,
+          "counter": false
+        },
+        {
+          "t": 6.45,
+          "round": 2,
+          "type": "hit",
+          "actor": "p1",
+          "target": "p2",
+          "move": {
+            "key": "heavy",
+            "name": "VINE LASH",
+            "startup": 16,
+            "active": 4,
+            "recovery": 28,
+            "range": 2.6,
+            "dmg": 14,
+            "big": true,
+            "onBlock": -16
+          },
+          "dmg": 14,
+          "counter": false
+        },
+        {
+          "t": 7.32,
+          "round": 2,
+          "type": "hit",
+          "actor": "p1",
+          "target": "p2",
+          "move": {
+            "key": "fwdHeavy",
+            "name": "COIL SLAM",
+            "startup": 20,
+            "active": 4,
+            "recovery": 32,
+            "range": 2.8,
+            "dmg": 15,
+            "big": true,
+            "onBlock": -20
+          },
+          "dmg": 15,
+          "counter": false
+        },
+        {
+          "t": 8.18,
+          "round": 2,
+          "type": "hit",
+          "actor": "p1",
+          "target": "p2",
+          "move": {
+            "key": "heavy",
+            "name": "VINE LASH",
+            "startup": 16,
+            "active": 4,
+            "recovery": 28,
+            "range": 2.6,
+            "dmg": 14,
+            "big": true,
+            "onBlock": -16
+          },
+          "dmg": 14,
+          "counter": false
+        },
+        {
+          "t": 8.98,
+          "round": 2,
+          "type": "hit",
+          "actor": "p1",
+          "target": "p2",
+          "move": {
+            "key": "heavy",
+            "name": "VINE LASH",
+            "startup": 16,
+            "active": 4,
+            "recovery": 28,
+            "range": 2.6,
+            "dmg": 14,
+            "big": true,
+            "onBlock": -16
+          },
+          "dmg": 12,
+          "counter": false
+        },
+        {
+          "t": 9.5,
+          "round": 2,
+          "type": "hit",
+          "actor": "p2",
+          "target": "p1",
+          "move": {
+            "key": "heavy",
+            "name": "MAUL",
+            "startup": 15,
+            "active": 4,
+            "recovery": 27,
+            "range": 1.9,
+            "dmg": 13,
+            "big": true,
+            "onBlock": -15
+          },
+          "dmg": 13,
+          "counter": false
+        },
+        {
+          "t": 10.03,
+          "round": 2,
+          "type": "counter",
+          "actor": "p1",
+          "target": "p2",
+          "move": {
+            "key": "fwdJab",
+            "name": "SNAG REACH",
+            "startup": 9,
+            "active": 3,
+            "recovery": 14,
+            "range": 2.2,
+            "dmg": 9,
+            "big": false,
+            "onBlock": -2
+          },
+          "dmg": 14,
+          "counter": true
+        },
+        {
+          "t": 10.03,
+          "round": 2,
+          "type": "ko",
+          "target": "p2"
+        }
+      ],
+      "winner": "THORN",
+      "duration_s": 10.1,
+      "frames": 603,
+      "stats": {
+        "p1": {
+          "damage": 113,
+          "parries": 0,
+          "blocks": 0,
+          "counters": 3,
+          "supers": 1,
+          "weaponFull": 1
+        },
+        "p2": {
+          "damage": 49,
+          "parries": 0,
+          "blocks": 1,
+          "counters": 1,
+          "supers": 1,
+          "weaponFull": 0
+        }
+      }
     },
     {
-      "t": 14.33,
-      "round": 2,
-      "type": "parry",
-      "detail": "PERFECT PARRY +20"
-    },
-    {
-      "t": 15.77,
-      "round": 2,
-      "type": "counter",
-      "detail": "COUNTER HIT ×4 · PUNISH"
-    },
-    {
-      "t": 16.77,
-      "round": 2,
-      "type": "counter",
-      "detail": "COUNTER HIT ×7 · PUNISH"
-    },
-    {
-      "t": 17.28,
-      "round": 2,
-      "type": "guardbreak",
-      "detail": "UNDINE guard broken"
-    },
-    {
-      "t": 18.05,
-      "round": 2,
-      "type": "parry",
-      "detail": "PERFECT PARRY +20"
-    },
-    {
-      "t": 18.7,
-      "round": 2,
-      "type": "counter",
-      "detail": "COUNTER HIT ×3 · PUNISH"
-    },
-    {
-      "t": 19.05,
-      "round": 2,
-      "type": "counter",
-      "detail": "COUNTER HIT ×4 · PUNISH"
-    },
-    {
-      "t": 21.42,
-      "round": 2,
-      "type": "trial",
-      "detail": "UNDINE clears trial \"Tidal Finish\" (4/4)"
-    },
-    {
-      "t": 22.43,
-      "round": 2,
-      "type": "ko",
-      "detail": "round 2"
-    },
-    {
-      "t": 23.83,
-      "round": 2,
-      "type": "round",
-      "detail": "UNDINE takes round 2 (KO)"
-    },
-    {
-      "t": 23.83,
-      "round": 2,
-      "type": "match",
-      "detail": "UNDINE wins the match 2-0"
+      "round": 3,
+      "events": [
+        {
+          "t": 0.88,
+          "round": 3,
+          "type": "hit",
+          "actor": "p2",
+          "target": "p1",
+          "move": {
+            "key": "heavy",
+            "name": "MAUL",
+            "startup": 15,
+            "active": 4,
+            "recovery": 27,
+            "range": 1.9,
+            "dmg": 13,
+            "big": true,
+            "onBlock": -15
+          },
+          "dmg": 13,
+          "counter": false
+        },
+        {
+          "t": 1.45,
+          "round": 3,
+          "type": "counter",
+          "actor": "p1",
+          "target": "p2",
+          "move": {
+            "key": "fwdJab",
+            "name": "SNAG REACH",
+            "startup": 9,
+            "active": 3,
+            "recovery": 14,
+            "range": 2.2,
+            "dmg": 9,
+            "big": false,
+            "onBlock": -2
+          },
+          "dmg": 14,
+          "counter": true
+        },
+        {
+          "t": 1.85,
+          "round": 3,
+          "type": "hit",
+          "actor": "p2",
+          "target": "p1",
+          "move": {
+            "key": "heavy",
+            "name": "MAUL",
+            "startup": 15,
+            "active": 4,
+            "recovery": 27,
+            "range": 1.9,
+            "dmg": 13,
+            "big": true,
+            "onBlock": -15
+          },
+          "dmg": 13,
+          "counter": false
+        },
+        {
+          "t": 2.42,
+          "round": 3,
+          "type": "counter",
+          "actor": "p1",
+          "target": "p2",
+          "move": {
+            "key": "fwdJab",
+            "name": "SNAG REACH",
+            "startup": 9,
+            "active": 3,
+            "recovery": 14,
+            "range": 2.2,
+            "dmg": 9,
+            "big": false,
+            "onBlock": -2
+          },
+          "dmg": 14,
+          "counter": true
+        },
+        {
+          "t": 2.82,
+          "round": 3,
+          "type": "hit",
+          "actor": "p2",
+          "target": "p1",
+          "move": {
+            "key": "heavy",
+            "name": "MAUL",
+            "startup": 15,
+            "active": 4,
+            "recovery": 27,
+            "range": 1.9,
+            "dmg": 13,
+            "big": true,
+            "onBlock": -15
+          },
+          "dmg": 13,
+          "counter": false
+        },
+        {
+          "t": 3.1,
+          "round": 3,
+          "type": "super",
+          "actor": "p1"
+        },
+        {
+          "t": 3.85,
+          "round": 3,
+          "type": "hit",
+          "actor": "p2",
+          "target": "p1",
+          "move": {
+            "key": "fwdHeavy",
+            "name": "QUAKE SLAM",
+            "startup": 19,
+            "active": 4,
+            "recovery": 31,
+            "range": 2.1,
+            "dmg": 15,
+            "big": true,
+            "onBlock": -19
+          },
+          "dmg": 15,
+          "counter": false
+        },
+        {
+          "t": 4.28,
+          "round": 3,
+          "type": "hit",
+          "actor": "p1",
+          "target": "p2",
+          "move": {
+            "key": "fwdJab",
+            "name": "SNAG REACH",
+            "startup": 9,
+            "active": 3,
+            "recovery": 14,
+            "range": 2.2,
+            "dmg": 9,
+            "big": false,
+            "onBlock": -2
+          },
+          "dmg": 9,
+          "counter": false
+        },
+        {
+          "t": 4.43,
+          "round": 3,
+          "type": "super",
+          "actor": "p2"
+        },
+        {
+          "t": 4.6,
+          "round": 3,
+          "type": "parry",
+          "actor": "p1"
+        },
+        {
+          "t": 4.62,
+          "round": 3,
+          "type": "parry",
+          "actor": "p1"
+        },
+        {
+          "t": 4.63,
+          "round": 3,
+          "type": "parry",
+          "actor": "p1"
+        },
+        {
+          "t": 4.65,
+          "round": 3,
+          "type": "parry",
+          "actor": "p1"
+        },
+        {
+          "t": 4.67,
+          "round": 3,
+          "type": "block",
+          "target": "p1"
+        },
+        {
+          "t": 4.68,
+          "round": 3,
+          "type": "block",
+          "target": "p1"
+        },
+        {
+          "t": 4.7,
+          "round": 3,
+          "type": "block",
+          "target": "p1"
+        },
+        {
+          "t": 4.7,
+          "round": 3,
+          "type": "guardbreak",
+          "target": "p1"
+        },
+        {
+          "t": 4.72,
+          "round": 3,
+          "type": "block",
+          "target": "p1"
+        },
+        {
+          "t": 4.73,
+          "round": 3,
+          "type": "block",
+          "target": "p1"
+        },
+        {
+          "t": 4.73,
+          "round": 3,
+          "type": "guardbreak",
+          "target": "p1"
+        },
+        {
+          "t": 4.75,
+          "round": 3,
+          "type": "block",
+          "target": "p1"
+        },
+        {
+          "t": 4.77,
+          "round": 3,
+          "type": "block",
+          "target": "p1"
+        },
+        {
+          "t": 4.77,
+          "round": 3,
+          "type": "guardbreak",
+          "target": "p1"
+        },
+        {
+          "t": 4.78,
+          "round": 3,
+          "type": "block",
+          "target": "p1"
+        },
+        {
+          "t": 4.8,
+          "round": 3,
+          "type": "block",
+          "target": "p1"
+        },
+        {
+          "t": 4.8,
+          "round": 3,
+          "type": "guardbreak",
+          "target": "p1"
+        },
+        {
+          "t": 4.82,
+          "round": 3,
+          "type": "block",
+          "target": "p1"
+        },
+        {
+          "t": 5.75,
+          "round": 3,
+          "type": "hit",
+          "actor": "p2",
+          "target": "p1",
+          "move": {
+            "key": "heavy",
+            "name": "MAUL",
+            "startup": 15,
+            "active": 4,
+            "recovery": 27,
+            "range": 1.9,
+            "dmg": 13,
+            "big": true,
+            "onBlock": -15
+          },
+          "dmg": 13,
+          "counter": false
+        },
+        {
+          "t": 6.32,
+          "round": 3,
+          "type": "counter",
+          "actor": "p1",
+          "target": "p2",
+          "move": {
+            "key": "fwdJab",
+            "name": "SNAG REACH",
+            "startup": 9,
+            "active": 3,
+            "recovery": 14,
+            "range": 2.2,
+            "dmg": 9,
+            "big": false,
+            "onBlock": -2
+          },
+          "dmg": 14,
+          "counter": true
+        },
+        {
+          "t": 6.6,
+          "round": 3,
+          "type": "super",
+          "actor": "p1"
+        },
+        {
+          "t": 7.13,
+          "round": 3,
+          "type": "hit",
+          "actor": "p2",
+          "target": "p1",
+          "move": {
+            "key": "jab",
+            "name": "STONE JAB",
+            "startup": 6,
+            "active": 3,
+            "recovery": 12,
+            "range": 1,
+            "dmg": 5,
+            "big": false,
+            "onBlock": 0
+          },
+          "dmg": 5,
+          "counter": false
+        },
+        {
+          "t": 7.45,
+          "round": 3,
+          "type": "counter",
+          "actor": "p1",
+          "target": "p2",
+          "move": {
+            "key": "fwdJab",
+            "name": "SNAG REACH",
+            "startup": 9,
+            "active": 3,
+            "recovery": 14,
+            "range": 2.2,
+            "dmg": 9,
+            "big": false,
+            "onBlock": -2
+          },
+          "dmg": 14,
+          "counter": true
+        },
+        {
+          "t": 7.85,
+          "round": 3,
+          "type": "hit",
+          "actor": "p2",
+          "target": "p1",
+          "move": {
+            "key": "heavy",
+            "name": "MAUL",
+            "startup": 15,
+            "active": 4,
+            "recovery": 27,
+            "range": 1.9,
+            "dmg": 13,
+            "big": true,
+            "onBlock": -15
+          },
+          "dmg": 13,
+          "counter": false
+        },
+        {
+          "t": 8.32,
+          "round": 3,
+          "type": "hit",
+          "actor": "p1",
+          "target": "p2",
+          "move": {
+            "key": "fwdJab",
+            "name": "SNAG REACH",
+            "startup": 9,
+            "active": 3,
+            "recovery": 14,
+            "range": 2.2,
+            "dmg": 9,
+            "big": false,
+            "onBlock": -2
+          },
+          "dmg": 9,
+          "counter": false
+        },
+        {
+          "t": 8.32,
+          "round": 3,
+          "type": "ko",
+          "target": "p2"
+        }
+      ],
+      "winner": "THORN",
+      "duration_s": 8.3,
+      "frames": 500,
+      "stats": {
+        "p1": {
+          "damage": 74,
+          "parries": 4,
+          "blocks": 10,
+          "counters": 4,
+          "supers": 2,
+          "weaponFull": 2
+        },
+        "p2": {
+          "damage": 85,
+          "parries": 0,
+          "blocks": 0,
+          "counters": 0,
+          "supers": 1,
+          "weaponFull": 1
+        }
+      }
     }
-  ]
+  ],
+  "winner": "THORN",
+  "score": "2-1",
+  "duration_s": 28.1,
+  "events": 67,
+  "totalFrames": 1684,
+  "stats": {
+    "p1": {
+      "damage": 269,
+      "parries": 4,
+      "blocks": 10,
+      "counters": 9,
+      "supers": 3,
+      "weaponFull": 3
+    },
+    "p2": {
+      "damage": 240,
+      "parries": 0,
+      "blocks": 1,
+      "counters": 1,
+      "supers": 2,
+      "weaponFull": 2
+    }
+  }
 }

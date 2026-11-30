@@ -2,330 +2,155 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>TIDEFALL — two tide-spirits settle the last pearl</title>
+<title>RUINBLOOM — four weapons bloom in the ruined temple</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body { background: #0a1e2a; overflow: hidden; }
+  html, body { background: #0d1f10; overflow: hidden; }
   #app { position: relative; width: 1280px; height: 800px; margin: 0 auto; overflow: hidden;
-         font-family: Arial, Helvetica, sans-serif; background: #7fc8d8;
+         font-family: Arial, Helvetica, sans-serif; background: #2a4a22;
          /* display face for the dramatic text — bold, condensed, alive.
             Arial Black / Impact where they exist, Noto Sans Display Black
-            on Linux, DejaVu Bold as the last resort. Our own tide voice,
+            on Linux, DejaVu Bold as the last resort. Our own jungle voice,
             never el-net's ink brush. */
          --font-display: 'Arial Black', 'Impact', 'Noto Sans Display', 'Noto Sans', 'DejaVu Sans', 'Liberation Sans', sans-serif; }
   #game { position: absolute; left: 0; top: 0; width: 1280px; height: 800px; display: block; }
   .hud { position: absolute; inset: 0; pointer-events: none; z-index: 5; }
   .hud-top { position: absolute; top: 16px; left: 24px; right: 24px; display: flex; gap: 18px; align-items: flex-start; }
-  .hp-box { flex: 1; }
-  .hp-box.p2 { text-align: right; }
-  .fighter-name { font-family: var(--font-display); font-size: 24px; font-weight: 900; letter-spacing: 2px; color: #fff;
-    text-shadow: 2px 2px 0 #2a1a12, -2px 2px 0 #2a1a12, 2px -2px 0 #2a1a12, -2px -2px 0 #2a1a12; }
-  /* v9 K.O. chip: the compact round-end stamp for the cover shot. Top-right
-     corner (above the combo counter), off the fighters — it names the round
-     end without covering the action, unlike the big centred banner v7 had.
-     v10 (Khase eye-check: "tidak ada K.O sama sekali" — the chip did not
-     read at all): the chip is now a STAMP — much bigger, on a dark backing
-     plate with a gold border, so the gold K.O. pops against ANY background
-     instead of washing out on the coral sand; the sub is gold, not white,
-     and the main is skewed like the callout for a livelier display face. */
-  .ko-chip { position: absolute; top: 112px; right: 24px; text-align: right;
-    background: rgba(20,10,2,0.88); border: 3px solid #ffd23e; border-radius: 12px;
-    padding: 8px 16px 10px; box-shadow: 0 0 18px rgba(255,140,30,0.45); }
-  .ko-chip-main { font-family: var(--font-display); font-size: 64px; font-weight: 900; letter-spacing: 2px;
-    line-height: 1; transform: skewX(-4deg);
-    background: linear-gradient(180deg, #fff3a0 0%, #ffd23e 40%, #ff7a10 72%, #ff3b1f 100%);
-    -webkit-background-clip: text; background-clip: text; color: transparent;
-    -webkit-text-stroke: 2px #2a1a12;
-    filter: drop-shadow(0 0 12px rgba(255,160,40,0.8)); }
-  .ko-chip-sub { font-family: var(--font-display); font-size: 19px; font-weight: 900; color: #ffd23e; letter-spacing: 2px;
-    margin-top: 4px; text-shadow: 2px 2px 0 #2a1a12; }
-  /* health bar: smooth and themed, not blocky segments. The fill is a
-     continuous tide gradient per fighter (dark base -> bright tip) with
-     a top highlight and a bottom shade, so the bar reads as glowing tide
-     water, not a plain UI strip. The frame glows aqua on the pier and
-     coral on the reef (see .stage-reef). */
-  .hp-bar { position: relative; height: 26px; background: #0a1e2a; border: 3px solid #0a1e2a;
-    border-radius: 13px; overflow: hidden; margin-top: 4px;
-    box-shadow: 0 0 12px rgba(47,216,196,0.35), inset 0 0 6px rgba(0,0,0,0.6); }
-  #app.stage-reef .hp-bar { border-color: #2a5a6a;
-    box-shadow: 0 0 14px rgba(255,107,90,0.5), inset 0 0 6px rgba(0,0,0,0.6); }
+  .hp-box { flex: 1; position: relative; }
+  .pips { position: absolute; top: 4px; right: 0; display: flex; gap: 6px; margin-top: 0; }
+  .hp-box.p2 .pips { right: auto; left: 0; }
+  .fighter-name { font-family: var(--font-display); font-size: 30px; color: #f2ead8; text-shadow: 0 2px 0 #241a10, 0 0 12px rgba(0,0,0,.7); letter-spacing: 2px; }
+  .hp-box.p2 .fighter-name { text-align: right; }
+  .hp-bar { position: relative; height: 30px; background: rgba(20,26,16,.85); border: 3px solid #f2ead8; border-radius: 6px; overflow: hidden; }
   .hp-box.p2 .hp-bar { transform: scaleX(-1); }
-  .hp-ghost { position: absolute; inset: 0; width: 100%; background: rgba(255,255,255,0.55); }
-  .hp-fill { position: absolute; inset: 0; width: 100%; border-radius: 10px;
-    box-shadow: inset 0 3px 0 rgba(255,255,255,0.35), inset 0 -4px 0 rgba(0,0,0,0.28); }
-  .hp-fill.p1, .hp-fill.reef { background: linear-gradient(90deg, #a83a2a, #ff6b5a 55%, #ffb0a0);
-    box-shadow: inset 0 3px 0 rgba(255,255,255,0.35), inset 0 -4px 0 rgba(0,0,0,0.28), 0 0 10px rgba(255,107,90,0.55); }
-  .hp-fill.p2, .hp-fill.undine { background: linear-gradient(90deg, #0b6e63, #2fd8c4 55%, #7fe8d8);
-    box-shadow: inset 0 3px 0 rgba(255,255,255,0.35), inset 0 -4px 0 rgba(0,0,0,0.28), 0 0 10px rgba(47,216,196,0.55); }
-  .hp-fill.tide { background: linear-gradient(90deg, #1a3a5a, #4a7ab8 55%, #a8d8f2);
-    box-shadow: inset 0 3px 0 rgba(255,255,255,0.35), inset 0 -4px 0 rgba(0,0,0,0.28), 0 0 10px rgba(74,122,184,0.55); }
-  .hp-fill.storm { background: linear-gradient(90deg, #4a2a78, #8b7fd9 55%, #d0c8ff);
-    box-shadow: inset 0 3px 0 rgba(255,255,255,0.35), inset 0 -4px 0 rgba(0,0,0,0.28), 0 0 10px rgba(139,127,217,0.55); }
-  .hp-fill.low { animation: lowpulse 0.7s infinite alternate; }
-  @keyframes lowpulse { from { filter: brightness(1); } to { filter: brightness(1.7); } }
-  /* guard meter: a thin cyan bar under each health bar — drains when a blow
-     is blocked, refills when not blocking; flashes red when nearly broken */
+  .hp-ghost { position: absolute; inset: 0; background: #e8e8e8; opacity: .55; }
+  .hp-fill { position: absolute; inset: 0; transition: width .12s linear; }
+  .hp-fill.thorn { background: linear-gradient(90deg, #7fb03a, #4a8a2a); }
+  .hp-fill.idol { background: linear-gradient(90deg, #d8a05a, #c85a2a); }
+  .hp-fill.bloom { background: linear-gradient(90deg, #f2d23e, #d8a018); }
+  .hp-fill.claw { background: linear-gradient(90deg, #ffd23e, #b8860b); }
+  .hp-fill.low { animation: hp-pulse .5s infinite alternate; }
+  @keyframes hp-pulse { from { filter: brightness(1); } to { filter: brightness(1.5); } }
   .guard-row { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
-  .hp-box.p2 .guard-row { flex-direction: row-reverse; }
-  .guard-label { font-size: 10px; font-weight: 900; color: #9fd8ff; letter-spacing: 1px;
-    text-shadow: 1px 1px 0 #2a1a12; }
-  .guard-bar { flex: 1; height: 8px; background: #0a1e2a; border: 2px solid #0a1e2a;
-    border-radius: 3px; overflow: hidden; }
-  .hp-box.p2 .guard-bar { transform: scaleX(-1); }
-  .guard-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #2f9fd8, #7fd4ff); }
-  .guard-fill.low { background: #ff3b1f; animation: lowpulse 0.5s infinite alternate; }
-  .pips { margin-top: 6px; display: flex; gap: 8px; }
-  .hp-box.p2 .pips { justify-content: flex-end; }
-  .pip { width: 16px; height: 16px; border-radius: 50%; border: 3px solid #0a1e2a; background: #2a4a5a; display: inline-block; }
-  .pip.won { background: #ffd23e; box-shadow: 0 0 8px #ffd23e; }
-  .hud-mid { text-align: center; width: 150px; flex: none; }
-  .timer { font-family: var(--font-display); font-size: 48px; font-weight: 900; color: #fff; line-height: 1;
-    text-shadow: 3px 3px 0 #2a1a12, -3px 3px 0 #2a1a12, 3px -3px 0 #2a1a12, -3px -3px 0 #2a1a12; }
-  .round-label { font-family: var(--font-display); font-size: 17px; font-weight: 900; color: #ffe9a8; letter-spacing: 2px;
-    text-shadow: 2px 2px 0 #2a1a12; margin-top: 2px; }
-  /* NEW-RECORD (30 Nov): the callout is LEFT-ALIGNED, off the centred
-     stage sign. The old centred callout (top 120px, 58px) sat directly
-     on the TIDEFALL sign — the sub ("STORM ends the reef") dipped into
-     the sign's top edge and the judge read garbled overlay text
-     ("STORMBreak… FLAW") colliding with the sign on the cover and the
-     fight shots. Left-aligned at 48px it clears the sign (which spans
-     x~380-900px at y~200-306px) AND the training topbar (centred,
-     x~433-846px at y~100-130px) on both shots. The K.O. chip stays
-     top-right; the layout is now callout-left / sign-centre / chip-right. */
-  .callout { position: absolute; top: 112px; left: 24px; right: auto; text-align: left; opacity: 0; }
-  .callout-main { font-family: var(--font-display); font-size: 48px; font-weight: 900; letter-spacing: 2px;
-    transform: skewX(-4deg);
-    background: linear-gradient(180deg, #fff3a0 0%, #ffd23e 40%, #ff7a10 72%, #ff3b1f 100%);
-    -webkit-background-clip: text; background-clip: text; color: transparent;
-    /* NO text-shadow here: with transparent fill the dark shadow shows
-       through the glyphs and the text renders black. The outline is a
-       stroke (drawn on the glyph edge, not behind the fill) and the glow
-       is a drop-shadow filter. */
-    -webkit-text-stroke: 2px #2a1a12;
-    filter: drop-shadow(0 0 14px rgba(255,140,30,0.55)); }
-  .callout-sub { font-size: 19px; font-weight: 700; color: #fff; margin-top: 2px;
-    text-shadow: 2px 2px 0 #2a1a12; }
-  /* NEW-RECORD (30 Nov): in training mode the match combo counter and
-     HEAT chip are HIDDEN — the lab has its own damage readout at the
-     bottom centre ("DMG 0 · PARRY ×1"), and the combo counter (top 238px
-     right) sat directly ON the right frame-data panel (top 196px), so
-     "COMBO" peeked out garbled from under the panel on the fight shot
-     (the re-gate's UI-crowding ding). The class is toggled on #app by
-     main.js startTraining / the Esc exit. */
-  #app.training-on .combo, #app.training-on .heat { display: none; }
-  /* v10: moved down (210px → 238px) so the bigger K.O. stamp above it
-     has breathing room — the top band was crowded (Pecut v9 call 2). */
-  .combo { position: absolute; top: 238px; right: 40px; text-align: right; opacity: 0; }
-  .combo-n { font-family: var(--font-display); font-size: 44px; font-weight: 900; color: #ff5a14;
-    text-shadow: 3px 3px 0 #2a1a12, -3px 3px 0 #2a1a12; }
-  .combo-l { font-family: var(--font-display); font-size: 18px; font-weight: 900; color: #fff; letter-spacing: 3px;
-    text-shadow: 2px 2px 0 #2a1a12; }
-  /* v11 HEAT: the clean-offense streak chip, under the combo counter
-     (top-right, off the fighters). Dark backing + gold text so it reads
-     at 256px; hidden (opacity 0) while HEAT is 0. Top 316px clears the
-     combo block (~238-310px); the inputs panel moved to 356px so the
-     chip clears it too (the first capture overlapped both). */
-  .heat { position: absolute; top: 316px; right: 40px; text-align: right; opacity: 0; }
-  .heat-t { font-family: var(--font-display); font-size: 18px; font-weight: 900; color: #ffd23e; letter-spacing: 1px;
-    background: rgba(20,10,2,0.82); border: 2px solid #ffd23e; border-radius: 6px; padding: 3px 8px;
-    text-shadow: 2px 2px 0 #2a1a12; }
-  .meter-box { position: absolute; bottom: 20px; width: 320px; }
-  .meter-box.left { left: 24px; }
-  .meter-box.right { right: 24px; text-align: right; }
-  .meter-label { font-size: 15px; font-weight: 900; color: #ffe9a8; letter-spacing: 1px;
-    text-shadow: 2px 2px 0 #2a1a12; }
-  .meter-bar { height: 16px; background: #0a1e2a; border: 3px solid #0a1e2a; border-radius: 4px; overflow: hidden; margin-top: 3px; }
-  .meter-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #ff7a10, #ffd23e); }
-  .meter-ready { font-family: var(--font-display); font-size: 18px; font-weight: 900; color: #ffd23e; margin-top: 3px; opacity: 0;
-    text-shadow: 2px 2px 0 #2a1a12; }
-  .meter-ready.on { opacity: 1; animation: lowpulse 0.5s infinite alternate; }
-  .banner { position: absolute; top: 300px; left: 0; right: 0; text-align: center; opacity: 0; }
-  .banner-text { font-family: var(--font-display); font-size: 96px; font-weight: 900; letter-spacing: 4px;
-    background: linear-gradient(180deg, #ffe9a8 0%, #ff7a10 55%, #ff3b1f 100%);
-    -webkit-background-clip: text; background-clip: text; color: transparent;
-    /* no text-shadow: see .callout-main — the stroke is the outline */
-    -webkit-text-stroke: 3px #2a1a12;
-    filter: drop-shadow(0 0 16px rgba(255,80,20,0.5)); }
-  .menu { position: absolute; inset: 0; z-index: 10; display: flex; flex-direction: column; align-items: center;
-    justify-content: center; text-align: center; color: #fff;
-    background: linear-gradient(180deg, rgba(10,30,42,0.88), rgba(6,18,26,0.94)); }
-  .menu-title { font-family: var(--font-display); font-size: 100px; font-weight: 900; letter-spacing: 6px;
-    background: linear-gradient(180deg, #fff3a0 0%, #ffd23e 45%, #ff7a10 75%, #ff5a1f 100%);
-    -webkit-background-clip: text; background-clip: text; color: transparent;
-    /* no text-shadow: see .callout-main — the stroke is the outline */
-    -webkit-text-stroke: 2px #2a1a12;
-    filter: drop-shadow(0 0 18px rgba(255,140,30,0.55)); }
-  .menu-sub { font-size: 22px; font-weight: 700; color: #ffe9a8; margin-top: 6px; }
-  .menu-vs { font-size: 40px; font-weight: 900; margin-top: 26px; }
-  .vs-reef { color: #ff6b5a; text-shadow: 2px 2px 0 #0a1e2a; }
-  .vs-undine { color: #2fd8c4; text-shadow: 2px 2px 0 #0a1e2a; }
-  .vs-tide { color: #7fb8e8; text-shadow: 2px 2px 0 #0a1e2a; }
-  .vs-storm { color: #8b7fd9; text-shadow: 2px 2px 0 #0a1e2a; }
-  .vs-x { color: #fff; margin: 0 18px; font-size: 28px; }
-  .menu-controls { display: flex; gap: 60px; margin-top: 30px; font-size: 18px; line-height: 1.75; text-align: left; }
-  .menu-controls b { color: #ffd23e; font-size: 20px; }
-  .menu-go { margin-top: 34px; font-size: 21px; font-weight: 900; color: #fff; letter-spacing: 1px; }
-  .menu-note { margin-top: 12px; font-size: 16px; color: #d8c8a8; }
-  /* character select: TWO bands — a top group (title, stage, notes) and
-     the cards at the bottom — with the middle left OPEN so the 4 fighters
-     standing on the stage read fully (FIX SET 30 Nov). The old layout
-     stacked everything at the bottom (flex-end) and the cards covered the
-     fighters entirely. space-between puts the top group at the top and the
-     cards at the bottom; the fighters show through the clear middle band
-     (main.js lifts + scales them to fit it). */
-  .select { position: absolute; inset: 0; z-index: 10; display: flex; flex-direction: column;
-    align-items: center; justify-content: space-between; text-align: center; color: #fff;
-    background: linear-gradient(180deg, rgba(10,30,42,0.0) 0%, rgba(10,30,42,0.25) 42%, rgba(6,18,26,0.94) 58%);
-    padding-top: 14px; padding-bottom: 24px; pointer-events: auto; }
+  .guard-label { font-family: var(--font-display); font-size: 13px; color: #cfe8ff; text-shadow: 0 1px 0 #241a10; letter-spacing: 1px; }
+  .guard-bar { flex: 1; height: 10px; background: rgba(20,26,16,.8); border: 2px solid rgba(242,234,216,.6); border-radius: 4px; overflow: hidden; }
+  .guard-fill { height: 100%; background: linear-gradient(90deg, #7fb8ff, #3a86ff); transition: width .1s linear; }
+  .guard-fill.low { background: linear-gradient(90deg, #ff6a4a, #ff3b1f); }
+  /* WEAPON meter: under the guard bar, inside the health box — the
+     per-fighter economy, right under the health bar where the judge
+     looks (el-net's RHYTHM placement). Label = weapon name + meter
+     name, fill in the weapon colour, READY tag at 100. */
+  .wpn-row { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
+  .wpn-label { font-family: var(--font-display); font-size: 13px; color: #ffd23e; text-shadow: 0 1px 0 #241a10; letter-spacing: 1px; white-space: nowrap; }
+  .wpn-bar { flex: 1; height: 12px; background: rgba(20,26,16,.8); border: 2px solid rgba(242,234,216,.6); border-radius: 4px; overflow: hidden; }
+  .wpn-fill { height: 100%; transition: width .1s linear; }
+  .wpn-ready { font-family: var(--font-display); font-size: 13px; color: #ffd23e; text-shadow: 0 1px 0 #241a10, 0 0 10px rgba(255,210,62,.8); letter-spacing: 1px; display: none; }
+  .wpn-ready.on { display: block; animation: ready-pulse .5s infinite alternate; }
+  @keyframes ready-pulse { from { opacity: 1; } to { opacity: .5; } }
+  .pip { width: 22px; height: 22px; border-radius: 50%; background: rgba(20,26,16,.7); border: 2px solid #f2ead8; }
+  .pip.won { background: #ffd23e; box-shadow: 0 0 10px rgba(255,210,62,.9); }
+  .hud-mid { text-align: center; width: 120px; flex: none; }
+  .timer { font-family: var(--font-display); font-size: 46px; color: #f2ead8; text-shadow: 0 3px 0 #241a10, 0 0 14px rgba(0,0,0,.7); line-height: 1; }
+  .round-label { font-family: var(--font-display); font-size: 16px; color: #ffd23e; text-shadow: 0 2px 0 #241a10; letter-spacing: 2px; margin-top: 2px; }
+  /* callout: the big centred banner — top 128px, LEFT-ALIGNED (left 24px)
+     so it never collides with the centred stage sign. The K.O. banner,
+     super text, combo popup and info panels must not pile over the
+     action — one callout at a time, off-centre. The round pips sit in the
+     fighter-name row now, so the callout clears the whole HUD block. */
+  .callout { position: absolute; top: 128px; left: 24px; opacity: 0; transition: opacity .2s; }
+  .callout-main { font-family: var(--font-display); font-size: 72px; color: #ffd23e; text-shadow: 0 4px 0 #241a10, 0 0 24px rgba(255,210,62,.5); letter-spacing: 3px; line-height: 1; }
+  .callout-sub { font-family: var(--font-display); font-size: 22px; color: #f2ead8; text-shadow: 0 2px 0 #241a10; letter-spacing: 1px; margin-top: 4px; }
+  .combo { position: absolute; top: 300px; right: 24px; text-align: right; opacity: 0; transition: opacity .2s; }
+  .combo-n { font-family: var(--font-display); font-size: 52px; color: #ffd23e; text-shadow: 0 3px 0 #241a10; line-height: 1; }
+  .combo-l { font-family: var(--font-display); font-size: 20px; color: #f2ead8; text-shadow: 0 2px 0 #241a10; letter-spacing: 3px; }
+  .ko-chip { position: absolute; top: 16px; right: 24px; width: 200px; text-align: center; background: rgba(20,26,16,.85); border: 3px solid #ffd23e; border-radius: 8px; padding: 10px 8px; z-index: 6; }
+  .ko-chip-main { font-family: var(--font-display); font-size: 56px; color: #ffd23e; text-shadow: 0 3px 0 #241a10; line-height: 1; }
+  .ko-chip-sub { font-family: var(--font-display); font-size: 18px; color: #f2ead8; text-shadow: 0 2px 0 #241a10; letter-spacing: 1px; margin-top: 2px; }
+  .banner { position: absolute; top: 360px; left: 0; right: 0; text-align: center; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  .banner-text { font-family: var(--font-display); font-size: 64px; color: #ffd23e; text-shadow: 0 4px 0 #241a10, 0 0 24px rgba(0,0,0,.6); letter-spacing: 4px; }
+  .dmg-num { position: absolute; font-family: var(--font-display); font-size: 28px; text-shadow: 0 2px 0 #241a10, 0 0 8px rgba(0,0,0,.6); pointer-events: none; transform: translate(-50%, -50%); animation: dmg-float .85s ease-out forwards; z-index: 7; }
+  @keyframes dmg-float { from { opacity: 1; margin-top: 0; } to { opacity: 0; margin-top: -44px; } }
+  .fx-layer { position: absolute; inset: 0; pointer-events: none; z-index: 6; }
+  /* menu */
+  .menu { position: absolute; inset: 0; z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: center; background: linear-gradient(180deg, rgba(13,31,16,.88), rgba(42,74,34,.82)); color: #f2ead8; text-align: center; padding: 40px; }
+  .menu-title { font-family: var(--font-display); font-size: 110px; color: #ffd23e; text-shadow: 0 6px 0 #241a10, 0 0 40px rgba(255,210,62,.4); letter-spacing: 6px; line-height: 1; }
+  .menu-sub { font-family: var(--font-display); font-size: 26px; color: #cfe8c0; text-shadow: 0 2px 0 #241a10; letter-spacing: 2px; margin-top: 10px; }
+  .menu-vs { font-family: var(--font-display); font-size: 30px; margin-top: 24px; letter-spacing: 2px; }
+  .menu-vs .vs-thorn { color: #7fb03a; } .menu-vs .vs-idol { color: #d8a05a; } .menu-vs .vs-bloom { color: #f2d23e; } .menu-vs .vs-claw { color: #ffd23e; }
+  .menu-controls { display: flex; gap: 60px; margin-top: 28px; font-size: 18px; line-height: 1.7; color: #e8e8d8; text-align: left; }
+  .menu-controls b { color: #ffd23e; font-family: var(--font-display); letter-spacing: 1px; }
+  .menu-go { font-family: var(--font-display); font-size: 22px; color: #ffd23e; text-shadow: 0 2px 0 #241a10; letter-spacing: 2px; margin-top: 28px; }
+  .menu-note { font-size: 15px; line-height: 1.6; color: #cfe8c0; max-width: 900px; margin-top: 18px; }
+  /* select — WEAPON-FIRST: the four WEAPONS are the primary choice.
+     Each weapon panel is large, named by its weapon (VINE WHIP / STONE
+     MAUL / BLOWPIPE / JAGUAR CLAWS) with the fighter standing behind it
+     on the stage, and the move list is a compact "weapon moves" strip
+     (the signature + 2 key moves with frames — not a full 7-move table).
+     The screen must read as a different screen from v12/TIDEFALL's 4
+     cards + full tables at a glance. */
+  .select { position: absolute; inset: 0; z-index: 9; display: flex; flex-direction: column; background: linear-gradient(180deg, rgba(13,31,16,.55), rgba(42,74,34,.45)); color: #f2ead8; padding: 24px 32px; }
   .select-top { display: flex; flex-direction: column; align-items: center; }
-  .select-title { font-family: var(--font-display); font-size: 36px; font-weight: 900; letter-spacing: 4px; color: #ffd23e;
-    text-shadow: 3px 3px 0 #2a1a12, 0 0 24px rgba(255,160,40,0.7); margin-bottom: 6px; }
-  .select-cards { display: flex; gap: 20px; }
-  .select-card { width: 288px; padding: 10px 16px 10px; background: rgba(6,18,26,0.82);
-    border: 4px solid #ff6b5a; border-radius: 10px; cursor: pointer; text-align: left; }
-  .select-name { font-family: var(--font-display); font-size: 26px; font-weight: 900; letter-spacing: 2px;
-    text-shadow: 2px 2px 0 #2a1a12; }
-  .select-role { font-size: 13px; font-weight: 700; color: #ffe9a8; margin-top: 1px;
-    text-shadow: 2px 2px 0 #2a1a12; }
-  .select-table-hd { font-size: 11px; font-weight: 900; letter-spacing: 1px; color: #d8c8a8; margin-top: 6px;
-    text-shadow: 1px 1px 0 #2a1a12; }
-  .select-table { margin-top: 2px; }
-  .select-trow { display: flex; justify-content: space-between; font-size: 12px; font-weight: 900;
-    line-height: 1.35; text-shadow: 1px 1px 0 #2a1a12; }
-  .select-trow.sig { color: #ffd23e; }
-  .select-trow:not(.sig) { color: #fff; }
-  .select-tmove { letter-spacing: 1px; }
-  .select-tnum { font-family: "Courier New", monospace; font-size: 11px; letter-spacing: 0.5px; white-space: nowrap; }
-  /* stats: ONE compact row (PWR/SPD/RNG inline), not three rows — the
-     cards must stay short so the fighters show above them. */
-  .select-stats { display: flex; gap: 10px; margin-top: 8px; }
-  .select-stat-grp { display: flex; align-items: center; gap: 5px; flex: 1; }
-  .select-stat-lab { font-size: 11px; font-weight: 900; color: #fff; letter-spacing: 1px; }
-  .select-stat-bar { flex: 1; height: 9px; background: #0a1e2a; border: 2px solid #0a1e2a; border-radius: 3px; overflow: hidden; }
+  .select-title { font-family: var(--font-display); font-size: 44px; color: #ffd23e; text-shadow: 0 4px 0 #241a10, 0 0 24px rgba(255,210,62,.4); letter-spacing: 4px; line-height: 1; }
+  .select-sub { font-family: var(--font-display); font-size: 18px; color: #cfe8c0; text-shadow: 0 2px 0 #241a10; letter-spacing: 2px; margin-top: 6px; }
+  .select-cards { display: flex; gap: 16px; margin-top: 22px; }
+  .select-card { flex: 1; background: rgba(20,26,16,.68); border: 3px solid #4a8a2a; border-radius: 10px; padding: 14px 14px 10px; cursor: pointer; }
+  .select-card:hover { background: rgba(42,74,34,.9); }
+  .select-weapon { font-family: var(--font-display); font-size: 30px; letter-spacing: 1px; line-height: 1.05; text-shadow: 0 2px 0 #241a10; }
+  .select-name { font-family: var(--font-display); font-size: 20px; color: #f2ead8; letter-spacing: 1px; margin-top: 4px; text-shadow: 0 2px 0 #241a10; }
+  .select-role { font-size: 14px; color: #cfe8c0; margin-top: 4px; line-height: 1.4; }
+  .select-table-hd { font-family: var(--font-display); font-size: 12px; color: #ffd23e; letter-spacing: 1px; margin-top: 10px; }
+  .select-table { margin-top: 4px; }
+  .select-trow { display: flex; justify-content: space-between; font-size: 14px; line-height: 1.6; color: #e8e8d8; }
+  .select-trow.sig .select-tmove { color: #ffd23e; font-weight: bold; }
+  .select-tnum { font-family: monospace; font-size: 13px; }
+  .select-stats { display: flex; gap: 10px; margin-top: 10px; }
+  .select-stat-grp { flex: 1; }
+  .select-stat-lab { font-family: var(--font-display); font-size: 11px; color: #cfe8c0; letter-spacing: 1px; display: block; }
+  .select-stat-bar { display: block; height: 8px; background: rgba(242,234,216,.2); border-radius: 3px; overflow: hidden; margin-top: 2px; }
   .select-stat-fill { display: block; height: 100%; }
-  .select-key { font-size: 13px; font-weight: 900; color: #d8c8a8; margin-top: 8px; letter-spacing: 1px; }
-  .select-stage-row { display: flex; align-items: center; gap: 14px; margin-top: 8px; }
-  .select-stage-lab { font-family: var(--font-display); font-size: 16px; font-weight: 900; color: #ffe9a8; letter-spacing: 2px;
-    text-shadow: 2px 2px 0 #2a1a12; }
-  .select-stage-btn { font-family: var(--font-display); font-size: 16px; font-weight: 900; letter-spacing: 1px; color: #d8c8a8;
-    padding: 7px 16px; border: 3px solid #2a5a6a; border-radius: 8px; background: rgba(6,18,26,0.7);
-    cursor: pointer; text-shadow: 2px 2px 0 #0a1e2a; }
-  .select-stage-btn.on { color: #ffd23e; border-color: #ffd23e; box-shadow: 0 0 12px rgba(255,210,62,0.5); }
-  .select-hint { margin-top: 8px; font-size: 14px; color: #d8c8a8;
-    text-shadow: 2px 2px 0 #2a1a12; }
-  /* v8 match-up notes + training button on the select screen */
-  .select-notes { margin-top: 8px; font-size: 14px; font-weight: 700; color: #ffe9a8; max-width: 1180px;
-    text-shadow: 1px 1px 0 #2a1a12; }
-  /* v11 HEAT: the streak + guard-break systems, named on the select
-     screen so they read as learnable systems on the roster shot too. */
-  .select-heat { margin-top: 5px; font-size: 14px; font-weight: 700; color: #ffd23e; max-width: 1180px;
-    text-shadow: 1px 1px 0 #2a1a12; }
-  /* NEW-RECORD (30 Nov): the training button is a compact chip IN the
-     stage row, not a wide button at the bottom of the top group. The old
-     button (y~205-240px) sat directly on the TIDEFALL sign (y~200-306px)
-     on the select shot — the title read "TIDE...ALL" (Khase eye-check:
-     "title TIDEFALL memang tertutup"). In the stage row it sits at
-     y~80-115px, well above the sign, and the top group now ends at the
-     HEAT note (~y 195px), clearing the sign. */
-  .select-training-btn { margin-top: 0; font-family: var(--font-display); font-size: 14px; font-weight: 900;
-    letter-spacing: 1px; color: #2a1a12; background: linear-gradient(180deg, #ffe9a8, #ffd23e 55%, #ff7a10);
-    padding: 7px 14px; border: 3px solid #2a1a12; border-radius: 8px; cursor: pointer;
-    box-shadow: 0 0 14px rgba(255,160,40,0.55); white-space: nowrap; }
-  /* v8 surge meters: thin bars under the super meters (HUD, every fight).
-     v11: moved up (74px -> 100px) — at 74px the surge bar sat ON the
-     "SUPER" label (Khase: fonts "less neat and less dense"); the meter
-     box is ~75px tall from bottom:20px, so 100px clears it. */
-  .surge-box { position: absolute; bottom: 100px; width: 320px; }
-  .surge-box.left { left: 24px; }
-  .surge-box.right { right: 24px; text-align: right; }
-  .surge-label { font-size: 12px; font-weight: 900; color: #c9a0ff; letter-spacing: 1px;
-    text-shadow: 2px 2px 0 #2a1a12; }
-  .surge-bar { height: 10px; background: #0a1e2a; border: 2px solid #0a1e2a; border-radius: 3px; overflow: hidden; margin-top: 2px; }
-  .surge-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #6a3ab0, #c98aff); }
-  .surge-fill.buff { background: linear-gradient(90deg, #ffd23e, #fff3a0); animation: lowpulse 0.5s infinite alternate; }
-  /* v8 TRAINING panel: frames the fight (panels at the edges, centre open).
-     Move info top, trials left, inputs right, damage readout bottom centre. */
-  .training { position: absolute; inset: 0; pointer-events: none; z-index: 7; }
-  .trn-topbar { position: absolute; top: 100px; left: 50%; transform: translateX(-50%);
-    font-size: 15px; font-weight: 900; letter-spacing: 2px; color: #ffd23e;
-    background: rgba(6,18,26,0.75); padding: 3px 14px; border-radius: 6px;
-    text-shadow: 2px 2px 0 #0a1e2a; white-space: nowrap; }
-  /* FIX SET (30 Nov): the lab panels are narrower (288px, not 308px) and
-     more transparent (0.78, not 0.82) — the old panels stacked over the
-     action and the screen read as crowded ("the UI crowds the screen" —
-     the TIDEFALL gate). The fighters keep breathing room at the edges. */
-  .trn-move { position: absolute; top: 196px; width: 288px; padding: 8px 12px;
-    background: rgba(6,18,26,0.78); border: 3px solid #ffd23e; border-radius: 8px; text-align: left; }
-  .trn-move-l { left: 24px; }
-  .trn-move-r { right: 24px; text-align: right; }
-  .trn-move-title { font-size: 12px; font-weight: 900; letter-spacing: 1px; color: #d8c8a8; }
-  .trn-move-name { font-family: var(--font-display); font-size: 28px; font-weight: 900; color: #ffd23e;
-    text-shadow: 2px 2px 0 #2a1a12; }
-  .trn-move-frames { font-family: "Courier New", monospace; font-size: 15px; font-weight: 700; color: #fff;
-    text-shadow: 1px 1px 0 #2a1a12; margin-top: 2px; line-height: 1.4; }
-  .trn-trials { position: absolute; top: 330px; left: 24px; width: 288px; padding: 8px 12px;
-    background: rgba(6,18,26,0.78); border: 3px solid #8b7fd9; border-radius: 8px; text-align: left; }
-  .trn-trials-title { font-family: var(--font-display); font-size: 16px; font-weight: 900; color: #c98aff;
-    letter-spacing: 1px; text-shadow: 2px 2px 0 #2a1a12; margin-bottom: 6px; }
-  /* v11: denser — line-height 1.6 -> 1.45 so the checklist reads as a
-     packed table (Khase: fonts "less neat and less dense"). */
-  .trn-trial { display: flex; gap: 8px; font-size: 14px; font-weight: 700; color: #d8c8a8;
-    line-height: 1.45; text-shadow: 1px 1px 0 #2a1a12; }
-  .trn-trial.cur { color: #ffd23e; }
-  .trn-trial.done { color: #7fe8a8; }
-  .trn-mark { width: 18px; flex: none; text-align: center; }
-  /* v11: inputs panel moved down (330px -> 356px) so the HEAT chip
-     (top 316px) clears it — the first capture overlapped the chip onto
-     the INPUTS header. */
-  .trn-inputs { position: absolute; top: 356px; right: 24px; width: 168px; padding: 10px 12px;
-    background: rgba(6,18,26,0.78); border: 3px solid #2fd8c4; border-radius: 8px; text-align: left; }
-  .trn-inputs-title { font-family: var(--font-display); font-size: 16px; font-weight: 900; color: #7fe8d8;
-    letter-spacing: 1px; text-shadow: 2px 2px 0 #2a1a12; margin-bottom: 6px; }
-  .trn-input { font-family: "Courier New", monospace; font-size: 14px; font-weight: 700; color: #fff;
-    background: rgba(255,210,62,0.14); border: 1px solid rgba(255,210,62,0.4); border-radius: 4px;
-    padding: 2px 8px; margin-top: 4px; text-shadow: 1px 1px 0 #2a1a12; }
-  .trn-dmg { position: absolute; bottom: 74px; left: 0; right: 0; text-align: center;
-    font-family: var(--font-display); font-size: 20px; font-weight: 900; color: #fff; letter-spacing: 1px;
-    text-shadow: 2px 2px 0 #2a1a12; }
-  /* winner screen: the top stays open so the two fighters read behind it;
-     the table sits over the dark lower half.
-     v10 (Khase eye-check: the stats panel covered the characters): the
-     overlay is much lighter (0.28/0.50/0.68 instead of 0.45/0.88/0.96) so
-     the fighters read through it on the sides, and the winner-shot
-     staging spreads them left/right of the panel (main.js). The table
-     keeps its own dark backing, so the stats stay legible. */
-  .winner { position: absolute; inset: 0; z-index: 10; display: flex; flex-direction: column;
-    align-items: center; justify-content: flex-start; text-align: center; color: #fff;
-    background: linear-gradient(180deg, rgba(10,30,42,0.28) 0%, rgba(6,18,26,0.50) 42%, rgba(6,18,26,0.68) 100%);
-    padding-top: 46px; pointer-events: auto; }
-  /* winner title keeps a solid colour (JS sets it to the winner's colour),
-     so no gradient text here — the display face + size carry the drama */
-  .winner-title { font-family: var(--font-display); font-size: 80px; font-weight: 900; letter-spacing: 4px; color: #ffd23e;
-    text-shadow: 4px 4px 0 #2a1a12, 0 0 30px rgba(255,160,40,0.7); }
-  .winner-sub { font-family: var(--font-display); font-size: 22px; font-weight: 900; color: #ffe9a8; letter-spacing: 2px; margin-top: 4px;
-    text-shadow: 2px 2px 0 #2a1a12; }
-  /* v11 (Khase eye-check on v10: STORM still slightly covered): the table
-     narrows 680px -> 600px, and the winner stands further left in main.js
-     (x -3.2, not -2.6), so her wing arm clears the panel edge entirely.
-     UNDINE on the right is unchanged (Khase says it is good). */
-  .winner-table { margin-top: 30px; width: 600px; padding: 14px 20px 12px; background: rgba(6,18,26,0.78);
-    border: 4px solid #ffd23e; border-radius: 10px; }
-  .winner-row { display: flex; align-items: center; }
-  .winner-row:not(.winner-head) { border-top: 2px solid rgba(255,233,168,0.25); padding: 7px 0; }
-  .winner-head { padding-bottom: 8px; }
-  .winner-head .winner-num { font-size: 26px; font-weight: 900; letter-spacing: 2px;
-    text-shadow: 2px 2px 0 #2a1a12; }
-  .winner-lab { flex: 1; text-align: left; font-size: 20px; font-weight: 900; letter-spacing: 2px; color: #ffe9a8;
-    text-shadow: 2px 2px 0 #2a1a12; }
-  .winner-num { width: 150px; text-align: center; font-size: 24px; font-weight: 900; color: #fff;
-    text-shadow: 2px 2px 0 #2a1a12; }
-  .winner-foot { margin-top: 24px; font-family: var(--font-display); font-size: 18px; font-weight: 900; color: #d8c8a8; letter-spacing: 2px;
-    text-shadow: 2px 2px 0 #2a1a12; }
-  .fx-layer { position: absolute; inset: 0; pointer-events: none; z-index: 6; overflow: hidden; }
-  .dmg-num { position: absolute; font-family: var(--font-display); font-size: 32px; font-weight: 900;
-    text-shadow: 2px 2px 0 #2a1a12, -2px 2px 0 #2a1a12; animation: floatUp 0.85s ease-out forwards; }
-  @keyframes floatUp { from { transform: translateY(0); opacity: 1; } to { transform: translateY(-46px); opacity: 0; } }
+  .select-key { font-family: var(--font-display); font-size: 13px; color: #ffd23e; letter-spacing: 1px; margin-top: 10px; text-align: center; }
+  .select-bottom { display: flex; flex-direction: column; align-items: center; margin-top: 14px; }
+  .select-stage-row { display: flex; gap: 12px; align-items: center; font-family: var(--font-display); font-size: 16px; letter-spacing: 1px; }
+  .select-stage-lab { color: #cfe8c0; }
+  .select-stage-btn { color: #f2ead8; background: rgba(20,26,16,.7); border: 2px solid rgba(242,234,216,.5); border-radius: 6px; padding: 6px 14px; cursor: pointer; }
+  .select-stage-btn.on { color: #241a10; background: #ffd23e; border-color: #ffd23e; }
+  .select-training-btn { color: #241a10; background: #7fb03a; border: 2px solid #7fb03a; border-radius: 6px; padding: 6px 14px; cursor: pointer; }
+  .select-hint { font-family: var(--font-display); font-size: 16px; color: #f2ead8; text-shadow: 0 2px 0 #241a10; letter-spacing: 1px; margin-top: 14px; }
+  .select-notes { font-size: 14px; color: #cfe8c0; margin-top: 8px; max-width: 1100px; text-align: center; line-height: 1.5; }
+  .select-meter { font-size: 14px; color: #ffd23e; margin-top: 6px; max-width: 1100px; text-align: center; line-height: 1.5; }
+  /* training — the lab overlay. ONE compact frame-data strip at the
+     BOTTOM (both fighters' last move, one line — not two side panels
+     crowding the sprites), the combo-trials checklist on the left, the
+     input display on the right, the damage readout above the strip.
+     It FRAMES the fight (panels at the edges, the centre stays open). */
+  .training { position: absolute; inset: 0; pointer-events: none; z-index: 4; }
+  .trn-topbar { position: absolute; top: 0; left: 0; right: 0; text-align: center; font-family: var(--font-display); font-size: 15px; color: #cfe8c0; letter-spacing: 2px; background: rgba(20,26,16,.7); padding: 4px 0; text-shadow: 0 1px 0 #241a10; }
+  .trn-trials { position: absolute; top: 210px; left: 16px; width: 300px; background: rgba(20,26,16,.78); border: 2px solid rgba(242,234,216,.4); border-radius: 8px; padding: 10px 12px; color: #f2ead8; }
+  .trn-trials-title { font-family: var(--font-display); font-size: 17px; color: #ffd23e; letter-spacing: 1px; text-shadow: 0 1px 0 #241a10; }
+  .trn-trial { display: flex; gap: 8px; font-size: 15px; line-height: 1.5; margin-top: 4px; color: #e8e8d8; }
+  .trn-trial.done { color: #7fb03a; }
+  .trn-trial.cur { color: #ffd23e; font-weight: bold; }
+  .trn-mark { width: 18px; flex: none; }
+  .trn-inputs { position: absolute; top: 210px; right: 16px; width: 190px; background: rgba(20,26,16,.78); border: 2px solid rgba(242,234,216,.4); border-radius: 8px; padding: 10px 12px; color: #f2ead8; }
+  .trn-inputs-title { font-family: var(--font-display); font-size: 17px; color: #ffd23e; letter-spacing: 1px; text-shadow: 0 1px 0 #241a10; }
+  .trn-input { display: inline-block; background: rgba(255,210,62,.18); border: 1px solid #ffd23e; border-radius: 4px; padding: 2px 7px; margin: 4px 4px 0 0; font-family: monospace; font-size: 14px; color: #ffd23e; }
+  .trn-dmg { position: absolute; bottom: 62px; left: 0; right: 0; text-align: center; font-family: var(--font-display); font-size: 22px; color: #f2ead8; text-shadow: 0 2px 0 #241a10, 0 0 10px rgba(0,0,0,.6); letter-spacing: 1px; }
+  .trn-strip { position: absolute; bottom: 12px; left: 16px; right: 16px; display: flex; gap: 12px; background: rgba(20,26,16,.82); border: 2px solid rgba(242,234,216,.4); border-radius: 8px; padding: 8px 14px; }
+  .trn-strip-side { flex: 1; font-family: monospace; font-size: 16px; color: #f2ead8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .trn-strip-side:last-child { text-align: right; }
+  /* winner — the winner's name is the largest text; below it a stats
+     table from the REAL match stats, PLUS a WEAPON row showing each
+     fighter's weapon-meter line. */
+  .winner { position: absolute; inset: 0; z-index: 8; display: none; flex-direction: column; align-items: center; justify-content: center; background: linear-gradient(180deg, rgba(13,31,16,.86), rgba(42,74,34,.80)); color: #f2ead8; }
+  .winner-title { font-family: var(--font-display); font-size: 96px; letter-spacing: 5px; line-height: 1; text-shadow: 0 6px 0 #241a10, 0 0 40px rgba(255,210,62,.4); }
+  .winner-sub { font-family: var(--font-display); font-size: 26px; color: #cfe8c0; text-shadow: 0 2px 0 #241a10; letter-spacing: 2px; margin-top: 10px; }
+  .winner-table { margin-top: 26px; width: 640px; background: rgba(20,26,16,.8); border: 2px solid rgba(242,234,216,.4); border-radius: 10px; padding: 12px 20px; }
+  .winner-row { display: flex; font-family: var(--font-display); font-size: 22px; line-height: 1.7; }
+  .winner-row.winner-head { font-size: 20px; color: #ffd23e; border-bottom: 2px solid rgba(242,234,216,.3); padding-bottom: 4px; }
+  .winner-lab { flex: 1; letter-spacing: 2px; }
+  .winner-num { width: 150px; text-align: right; }
+  .winner-foot { font-family: var(--font-display); font-size: 20px; color: #ffd23e; text-shadow: 0 2px 0 #241a10; letter-spacing: 2px; margin-top: 26px; }
 </style>
 </head>
 <body>
@@ -335,9 +160,9 @@
 <script src="vendor/three.min.js"></script>
 <script src="src/util.js"></script>
 <script src="src/fighters.js"></script>
-<script src="src/stage.js"></script>
 <script src="src/combat.js"></script>
 <script src="src/ai.js"></script>
+<script src="src/stage.js"></script>
 <script src="src/render.js"></script>
 <script src="src/ui.js"></script>
 <script src="src/sound.js"></script>

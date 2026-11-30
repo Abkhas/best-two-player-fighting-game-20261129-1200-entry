@@ -1,21 +1,20 @@
-// TIDEFALL — fighters.js. REEF (coral golem), UNDINE (wave-serpent),
-// TIDE (tide-mage), STORM (storm-bird). Silhouette-first, non-box main
-// body shapes: the v12 panel's binding ding was "near-uniform in
-// silhouette (rounded rectangles with limbs)" — so every fighter's main
-// body is built from spheres, cones and cylinders, never a box, and the
-// four are radically different in SHAPE, not just colour. Every part gets
-// a dark outline (#0e1a2a, cool navy, never pure black) via an inverted-
-// hull clone. Cel shading (MeshToonMaterial + 4-step gradientMap) from
-// v12 stays — it is what makes the flat illustrated read.
+// RUINBLOOM — fighters.js. THORN (vine-whip hunter), IDOL (stone-maul
+// guardian), BLOOM (blowpipe shaman), CLAW (jaguar-claw brawler).
+// Silhouette-first, non-box main bodies: spheres, cones and cylinders,
+// four radically different SHAPES, not just colours. Every part gets a
+// dark outline (deep jungle brown, never pure black) via an inverted-hull
+// clone. Cel shading (MeshToonMaterial + 4-step gradientMap) from v12.
+// Each fighter carries a WEAPON that drives a unique visible meter — the
+// per-fighter economy that replaces the shared parry → next → +N% loop:
+// THORN SNAG (whip hits snag + pull), IDOL QUAKE (heavy slams shake the
+// ground), BLOOM SPORE (darts plant delayed spores), CLAW HUNT (rapid
+// hits build a frenzy). No two fighters share a move's reach, recovery,
+// or economy — the frame data is written per-fighter, not copied per-role.
 (function () {
   'use strict';
   var U = window.EMBER.util;
-  var OUTLINE = 0x0e1a2a;
+  var OUTLINE = 0x241a10;
 
-  // v12 ART DIRECTION (kept): a 4-step gradient map gives flat illustrated
-  // colour bands — the fighters read as outlined comic characters. The
-  // gradient map is a 4-pixel RGBA DataTexture, NearestFilter so the bands
-  // are hard steps, not a smooth ramp.
   var TOON_GRAD = (function () {
     var steps = [110, 165, 215, 255];
     var data = new Uint8Array(16);
@@ -38,12 +37,6 @@
     });
   }
 
-  function box(w, h, d, material) {
-    return new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
-  }
-
-  // Inverted-hull outline: a BackSide clone, slightly enlarged, as a child so
-  // it follows every pivot. k is tuned per part (thin parts need more).
   function outline(mesh, k) {
     var o = new THREE.Mesh(
       mesh.geometry,
@@ -58,7 +51,7 @@
   function shadowBlob(rx, rz) {
     var m = new THREE.Mesh(
       new THREE.CircleGeometry(1, 24),
-      new THREE.MeshBasicMaterial({ color: 0x0a1a24, transparent: true, opacity: 0.32, depthWrite: false })
+      new THREE.MeshBasicMaterial({ color: 0x0a1408, transparent: true, opacity: 0.35, depthWrite: false })
     );
     m.rotation.x = -Math.PI / 2;
     m.position.y = 0.02;
@@ -66,267 +59,261 @@
     return m;
   }
 
-  // ---------------- REEF ----------------
-  // A coral golem — the heavy. BROAD + BRANCHING: a wide sphere body,
-  // coral branches (cones) sprouting up and out, a crown of branches on
-  // the head, a thick coral club as the weapon. Coral pink/orange, the
-  // warmest fighter in a cool game. The club lives in the `hammer` field
-  // (pose() uses view.hammer for the heavy swing / idle rest).
-  function buildReef() {
-    var reefTex = U.reefTexture(11);
-    var darkTex = U.reefTexture(23);
-    var coral = mat(reefTex, { roughness: 0.7, metalness: 0.05 });
-    var coralDark = mat(darkTex, { roughness: 0.75, metalness: 0.05 });
-    coralDark.color = new THREE.Color(0xd8553f);
-    var stone = mat(null, { roughness: 0.8, metalness: 0.05 });
-    stone.color = new THREE.Color(0x8a7a6a);
-    var glow = mat(null, { roughness: 0.4, metalness: 0.1, emissive: 0xff6b5a, ei: 1.6 });
-    glow.color = new THREE.Color(0xff8a70);
+  // ---------------- THORN ----------------
+  // A vine-whip hunter — TALL + LEAN. A slim figure wrapped in living
+  // vines: an elongated torso, long limbs, a vine whip (a curved chain of
+  // small spheres) in the right hand, leaf accents, a thorn crown. The
+  // whip IS the range game — the longest reach in the game, slow to
+  // recover. Deep jungle green + sun-gold thorns + bone-white leaf tips.
+  function buildThorn() {
+    var tex = U.thornTexture(11);
+    var vine = mat(tex, { roughness: 0.7, metalness: 0.05 });
+    var vineDark = mat(tex, { roughness: 0.75, metalness: 0.05 });
+    vineDark.color = new THREE.Color(0x1e4a22);
+    var gold = mat(null, { roughness: 0.4, metalness: 0.25, emissive: 0xd8a018, ei: 0.9 });
+    gold.color = new THREE.Color(0xffd23e);
+    var bone = mat(null, { roughness: 0.55, metalness: 0.05 });
+    bone.color = new THREE.Color(0xf2ead8);
 
     var root = new THREE.Group();
-    root.add(shadowBlob(0.95, 0.65));
-    var hips = new THREE.Group(); hips.position.y = 0.82; root.add(hips);
+    root.add(shadowBlob(0.85, 0.55));
+    var hips = new THREE.Group(); hips.position.y = 0.95; root.add(hips);
 
-    // legs (pivot at hips) — thick coral columns, wide stance
     function leg(side) {
-      var g = new THREE.Group(); g.position.set(0, 0, side * 0.32); hips.add(g);
-      var thigh = outline(new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.24, 0.42, 10), coral), 1.08);
-      thigh.position.y = -0.21; g.add(thigh);
-      var shin = outline(new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 0.4, 10), coralDark), 1.08);
-      shin.position.y = -0.6; g.add(shin);
-      var foot = outline(box(0.44, 0.16, 0.6, stone), 1.08); foot.position.set(0.06, -0.78, 0); g.add(foot);
+      var g = new THREE.Group(); g.position.set(0, 0, side * 0.26); hips.add(g);
+      var thigh = outline(new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.16, 0.5, 8), vine), 1.1);
+      thigh.position.y = -0.25; g.add(thigh);
+      var shin = outline(new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 0.48, 8), vineDark), 1.1);
+      shin.position.y = -0.68; g.add(shin);
+      var foot = outline(new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.4, 6), vine), 1.1);
+      foot.rotation.z = -Math.PI / 2; foot.position.set(0.16, -0.92, 0); g.add(foot);
       return g;
     }
     var legL = leg(-1), legR = leg(1);
 
-    // torso — a broad sphere, wider than tall: the branching base
-    var torso = outline(new THREE.Mesh(new THREE.SphereGeometry(0.55, 14, 12), coral), 1.05);
-    torso.scale.set(1.15, 0.95, 0.85); torso.position.y = 0.55; hips.add(torso);
-    var chest = outline(new THREE.Mesh(new THREE.SphereGeometry(0.42, 12, 10), coralDark), 1.05);
-    chest.scale.set(1.1, 0.8, 0.8); chest.position.set(0.1, 0.72, 0); hips.add(chest);
-    // coral branches sprouting from the shoulders — the silhouette spike:
-    // nothing else in the game has branches. Cones, angled up and out.
-    function branch(x, y, z, rx, rz, len, r) {
-      var b = outline(new THREE.Mesh(new THREE.ConeGeometry(r, len, 8), coralDark), 1.1);
-      b.position.set(x, y, z); b.rotation.z = rz; b.rotation.x = rx; hips.add(b);
-      return b;
-    }
-    branch(-0.5, 1.05, 0.35, 0.2, 0.5, 0.55, 0.1);
-    branch(-0.5, 1.05, -0.35, -0.2, 0.5, 0.5, 0.09);
-    branch(0.35, 1.0, 0.45, 0.3, -0.4, 0.45, 0.08);
-    branch(0.35, 1.0, -0.45, -0.3, -0.4, 0.42, 0.08);
-    // glowing polyp tips on the branches — small bright dots
-    [[-0.72, 1.28, 0.35], [-0.7, 1.26, -0.35], [0.5, 1.2, 0.45], [0.5, 1.18, -0.45]].forEach(function (p) {
-      var polyp = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), glow);
-      polyp.position.set(p[0], p[1], p[2]); hips.add(polyp);
+    // torso: a tall narrow cone, vine-wrapped — the lean hunter
+    var torso = outline(new THREE.Mesh(new THREE.ConeGeometry(0.42, 1.05, 10), vine), 1.06);
+    torso.rotation.x = Math.PI; torso.position.y = 0.5; hips.add(torso);
+    // vine coils around the torso: three thin tori, gold-tipped
+    [-0.1, 0.25, 0.6].forEach(function (y, i) {
+      var coil = new THREE.Mesh(new THREE.TorusGeometry(0.4 - i * 0.05, 0.04, 6, 16), i === 1 ? gold : vineDark);
+      coil.rotation.x = Math.PI / 2; coil.position.y = y; hips.add(coil);
+    });
+    // leaf accents on the chest: small flattened cones, bone-white tips
+    [[0.35, 0.7, 0.25], [0.35, 0.55, -0.25], [0.3, 0.85, 0]].forEach(function (p) {
+      var leaf = outline(new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.34, 4), bone), 1.12);
+      leaf.scale.set(1, 1, 0.3); leaf.position.set(p[0], p[1], p[2]); leaf.rotation.z = -0.6; hips.add(leaf);
     });
 
-    // head — a round coral boulder with a crown of branches
-    var headG = new THREE.Group(); headG.position.y = 1.3; hips.add(headG);
-    var head = outline(new THREE.Mesh(new THREE.SphereGeometry(0.34, 12, 10), coral), 1.07);
-    head.scale.set(1.05, 0.95, 0.9); headG.add(head);
-    // branch crown: three cones on top of the head
-    [-0.16, 0, 0.16].forEach(function (z, i) {
-      var c = outline(new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.42, 6), coralDark), 1.12);
-      c.position.set(-0.02, 0.5, z); c.rotation.z = (i - 1) * 0.25; headG.add(c);
-    });
-    // eyes: two glowing coral dots on the front
+    // head: a lean vine-wrapped head with a thorn crown
+    var headG = new THREE.Group(); headG.position.y = 1.28; hips.add(headG);
+    var head = outline(new THREE.Mesh(new THREE.SphereGeometry(0.3, 12, 10), vine), 1.07);
+    head.scale.set(0.95, 1.1, 0.9); headG.add(head);
+    // thorn crown: five gold cones ringing the head
+    for (var c = 0; c < 5; c++) {
+      var ang = (c / 5) * Math.PI * 2;
+      var th = outline(new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.38, 5), gold), 1.12);
+      th.position.set(Math.cos(ang) * 0.22, 0.32, Math.sin(ang) * 0.22);
+      th.rotation.z = -Math.cos(ang) * 0.5; th.rotation.x = Math.sin(ang) * 0.5;
+      headG.add(th);
+    }
     function eye(side) {
-      var e = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), glow);
-      e.position.set(0.3, 0.06, side * 0.13); headG.add(e);
-      return e;
-    }
-    eye(-1); eye(1);
-    // a wide mouth slit — a dark crescent under the eyes
-    var mouth = outline(new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.03, 6, 12, Math.PI * 0.8), stone), 1.1);
-    mouth.rotation.y = Math.PI / 2; mouth.rotation.z = Math.PI + Math.PI * 0.1;
-    mouth.position.set(0.3, -0.12, 0); headG.add(mouth);
-
-    // arms (pivot at shoulders) — thick coral columns, big fists
-    function arm(side) {
-      var g = new THREE.Group(); g.position.set(0, 0.92, side * 0.68); hips.add(g);
-      var shoulder = outline(new THREE.Mesh(new THREE.SphereGeometry(0.3, 10, 8), coralDark), 1.07);
-      shoulder.scale.set(1, 0.9, 1); g.add(shoulder);
-      var upper = outline(new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, 0.5, 10), coral), 1.08);
-      upper.position.y = -0.4; g.add(upper);
-      var fore = outline(new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.46, 10), coral), 1.08);
-      fore.position.y = -0.82; g.add(fore);
-      var fist = outline(new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), coralDark), 1.08);
-      fist.position.y = -1.12; g.add(fist);
-      return g;
-    }
-    var armL = arm(-1), armR = arm(1);
-
-    // coral club in the right fist: a thick knotted branch — cylinder
-    // handle, a big knobbly sphere head with branch nubs, a glowing tip.
-    // The head is the weapon; it must read as a club, not a block.
-    var hammer = new THREE.Group(); hammer.position.set(0, -1.12, 0); armR.add(hammer);
-    var handle = outline(new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 1.2, 8), stone), 1.15);
-    handle.rotation.z = Math.PI / 2; handle.position.x = 0.42; hammer.add(handle);
-    var hHead = outline(new THREE.Mesh(new THREE.SphereGeometry(0.34, 12, 10), coralDark), 1.06);
-    hHead.scale.set(1.2, 0.9, 0.9); hHead.position.set(1.0, 0, 0); hammer.add(hHead);
-    var hNub = outline(new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.35, 6), coral), 1.1);
-    hNub.rotation.z = -Math.PI / 2; hNub.position.set(1.3, 0.15, 0); hammer.add(hNub);
-    var hTip = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), glow);
-    hTip.position.set(1.32, 0, 0); hammer.add(hTip);
-
-    return {
-      def: 'REEF', root: root, hips: hips, head: headG, torso: torso,
-      armL: armL, armR: armR, legL: legL, legR: legR, hammer: hammer,
-      height: 2.05, reach: 1.9, speed: 1.0, damage: 1.0, health: 100,
-    };
-  }
-
-  // ---------------- UNDINE ----------------
-  // A wave-serpent — the rush fighter. LONG + LOW + HORIZONTAL: a
-  // serpentine body of tapering spheres in an S-curve, a fin crest, a
-  // wave-like head. The only horizontal fighter — nothing else in the
-  // game lies low and long. Aqua/teal, the coolest colour in the game.
-  function buildUndine() {
-    var tex = U.undineTexture(31);
-    var aqua = mat(tex, { roughness: 0.6, metalness: 0.05 });
-    var aquaDark = mat(tex, { roughness: 0.65, metalness: 0.05 });
-    aquaDark.color = new THREE.Color(0x1a8a80);
-    var foam = mat(null, { roughness: 0.5, metalness: 0.05, emissive: 0x2fd8c4, ei: 0.8 });
-    foam.color = new THREE.Color(0xbfFFF2);
-    var eyeMat = mat(null, { roughness: 0.3, metalness: 0.1, emissive: 0x37e6d4, ei: 1.8 });
-    eyeMat.color = new THREE.Color(0x2fe8d8);
-
-    var root = new THREE.Group();
-    root.add(shadowBlob(0.7, 0.4));
-    var hips = new THREE.Group(); hips.position.y = 0.58; root.add(hips);
-
-    function leg(side) {
-      var g = new THREE.Group(); g.position.set(0, 0, side * 0.16); hips.add(g);
-      var thigh = outline(new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 0.32, 8), aqua), 1.12);
-      thigh.position.y = -0.16; g.add(thigh);
-      var shin = outline(new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 0.28, 8), aquaDark), 1.12);
-      shin.position.y = -0.42; g.add(shin);
-      var foot = outline(box(0.22, 0.08, 0.3, aquaDark), 1.12); foot.position.set(0.05, -0.55, 0); g.add(foot);
-      return g;
-    }
-    var legL = leg(-1), legR = leg(1);
-
-    // torso: a tapered wave — a cone leaning forward, plus a belly sphere,
-    // so the body reads as a curling wave, not a dart
-    var torso = outline(new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.38, 0.8, 10), aqua), 1.07);
-    torso.position.y = 0.42; torso.rotation.z = 0.15; hips.add(torso);
-    var belly = outline(new THREE.Mesh(new THREE.SphereGeometry(0.26, 10, 8), aquaDark), 1.07);
-    belly.scale.set(1, 1.25, 0.8); belly.position.set(0.08, 0.3, 0); hips.add(belly);
-    // fin crest along the spine: three flattened cones, the wave's crest
-    [-0.1, 0.18, 0.46].forEach(function (y, i) {
-      var fin = outline(new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.3 - i * 0.05, 4), foam), 1.15);
-      fin.scale.set(1, 1, 0.35); fin.position.set(-0.28 + i * 0.06, y, 0); fin.rotation.z = 0.5; hips.add(fin);
-    });
-
-    // tail: three tapering segments, foam-tipped, pivot at the back — the
-    // serpent's tail, kept in the `tail` field (pose() uses view.tail in
-    // the super branch).
-    var tail = new THREE.Group(); tail.position.set(-0.32, 0.25, 0); hips.add(tail);
-    var t1 = outline(new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.55, 8), aqua), 1.1);
-    t1.rotation.z = Math.PI / 2 + 0.5; t1.position.set(-0.25, 0.1, 0); tail.add(t1);
-    var t2 = outline(new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.45, 8), aqua), 1.1);
-    t2.rotation.z = Math.PI / 2 + 0.9; t2.position.set(-0.5, 0.32, 0); tail.add(t2);
-    var tip = outline(new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.46, 8), foam), 1.12);
-    tip.rotation.z = Math.PI / 2 + 1.2; tip.position.set(-0.62, 0.58, 0); tail.add(tip);
-
-    // head: a wave-like sphere with a crest fin on top
-    var headG = new THREE.Group(); headG.position.y = 1.0; hips.add(headG);
-    var head = outline(new THREE.Mesh(new THREE.SphereGeometry(0.3, 12, 10), aqua), 1.07);
-    head.scale.set(1.05, 0.95, 0.9); headG.add(head);
-    var snout = outline(new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.3, 8), aquaDark), 1.12);
-    snout.rotation.z = -Math.PI / 2; snout.position.set(0.36, -0.05, 0); headG.add(snout);
-    var nose = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), foam);
-    nose.position.set(0.5, -0.03, 0); headG.add(nose);
-    // crest fin on the head — the wave's peak
-    var crest = outline(new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.42, 4), foam), 1.12);
-    crest.scale.set(1, 1, 0.3); crest.position.set(-0.05, 0.42, 0); crest.rotation.z = 0.2; headG.add(crest);
-    function eye(side) {
-      var e = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), eyeMat);
-      e.position.set(0.24, 0.08, side * 0.13); headG.add(e);
+      var e = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), gold);
+      e.position.set(0.26, 0.05, side * 0.12); headG.add(e);
       return e;
     }
     eye(-1); eye(1);
 
-    // arms: slim, finned
+    // arms: long and lean, the right one holds the whip
     function arm(side) {
-      var g = new THREE.Group(); g.position.set(0, 0.68, side * 0.3); hips.add(g);
-      var upper = outline(new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 0.4, 8), aqua), 1.12);
-      upper.position.y = -0.2; g.add(upper);
-      var fore = outline(new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.36, 8), aquaDark), 1.12);
-      fore.position.y = -0.52; g.add(fore);
-      var paw = outline(new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6), aquaDark), 1.15);
-      paw.position.y = -0.74; g.add(paw);
+      var g = new THREE.Group(); g.position.set(0, 0.85, side * 0.55); hips.add(g);
+      var upper = outline(new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 0.55, 8), vine), 1.1);
+      upper.position.y = -0.28; g.add(upper);
+      var fore = outline(new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 0.5, 8), vineDark), 1.1);
+      fore.position.y = -0.78; g.add(fore);
+      var hand = outline(new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 6), vine), 1.12);
+      hand.position.y = -1.08; g.add(hand);
       return g;
     }
     var armL = arm(-1), armR = arm(1);
 
+    // the vine whip: a curved chain of small vine spheres + a gold thorn
+    // tip, hanging from the right fist. Lives in the `whip` field (pose()
+    // swings it in the heavy / super branches). The whip is the weapon —
+    // it must read as a living vine, not a stick.
+    var whip = new THREE.Group(); whip.position.set(0, -1.08, 0); armR.add(whip);
+    var whipPts = [[0.1, -0.1, 0], [0.35, -0.35, 0.08], [0.6, -0.7, 0], [0.75, -1.1, -0.08], [0.8, -1.5, 0]];
+    whipPts.forEach(function (p, i) {
+      var s = new THREE.Mesh(new THREE.SphereGeometry(0.09 - i * 0.008, 8, 6), i === whipPts.length - 1 ? gold : vineDark);
+      s.position.set(p[0], p[1], p[2]); whip.add(s);
+    });
+    var tip = outline(new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.3, 5), gold), 1.15);
+    tip.rotation.z = -Math.PI / 2 - 0.4; tip.position.set(0.95, -1.75, 0); whip.add(tip);
+
     return {
-      def: 'UNDINE', root: root, hips: hips, head: headG, torso: torso, tail: tail,
+      def: 'THORN', root: root, hips: hips, head: headG, torso: torso, whip: whip,
       armL: armL, armR: armR, legL: legL, legR: legR, hammer: null,
-      height: 1.55, reach: 1.1, speed: 1.6, damage: 0.6, health: 100,
+      height: 2.0, reach: 2.6, speed: 1.3, damage: 0.8, health: 100,
     };
   }
 
-  // ---------------- TIDE ----------------
-  // A tide-mage — the zoner. TALL + NARROW TRIANGLE: a big cone robe,
-  // a floating hood sphere, a long staff (thin cylinder + glowing orb);
-  // hovers, no legs. The only robed fighter — nothing else in the game
-  // is a triangle. Deep navy + seafoam.
-  function buildTide() {
-    var tex = U.tideTexture(47);
-    // FIX SET (30 Nov): a subtle blue emissive on the robe so TIDE reads
-    // against the dark sign plate on the select screen — her deep navy
-    // vanished into it. The robe is still navy; it just lifts out of the
-    // dark now.
-    var navy = mat(tex, { roughness: 0.7, metalness: 0.05, emissive: 0x0e2a4a, ei: 0.7 });
-    var navyDark = mat(tex, { roughness: 0.75, metalness: 0.05 });
-    navyDark.color = new THREE.Color(0x2a4a72);
-    var foam = mat(null, { roughness: 0.5, metalness: 0.05, emissive: 0x7fd4ff, ei: 0.9 });
-    foam.color = new THREE.Color(0xd8f2ff);
-    var orbMat = mat(null, { roughness: 0.3, metalness: 0.1, emissive: 0x2fd8c4, ei: 2.2 });
-    orbMat.color = new THREE.Color(0x7fe8d8);
-    var eyeMat = mat(null, { roughness: 0.3, metalness: 0.1, emissive: 0x7fd4ff, ei: 1.8 });
-    eyeMat.color = new THREE.Color(0x9fd8ff);
+  // ---------------- IDOL ----------------
+  // A stone-maul guardian — BROAD + HEAVY. A massive stone figure: a wide
+  // sphere torso, thick column legs, a broken column fragment used as a
+  // maul (big cylinder + blocky head), moss patches, a flat stone head
+  // with glowing gold eyes. The grappler — short range, armoured, the
+  // tank (130 health). Terracotta stone + moss green + sun-gold.
+  function buildIdol() {
+    var tex = U.idolTexture(23);
+    var stone = mat(tex, { roughness: 0.85, metalness: 0.05 });
+    var stoneDark = mat(tex, { roughness: 0.9, metalness: 0.05 });
+    stoneDark.color = new THREE.Color(0x8a5a3a);
+    var moss = mat(null, { roughness: 0.8, metalness: 0.05 });
+    moss.color = new THREE.Color(0x3a6a2a);
+    var gold = mat(null, { roughness: 0.4, metalness: 0.25, emissive: 0xd8a018, ei: 1.4 });
+    gold.color = new THREE.Color(0xffd23e);
+
+    var root = new THREE.Group();
+    root.add(shadowBlob(1.0, 0.7));
+    var hips = new THREE.Group(); hips.position.y = 0.85; root.add(hips);
+
+    function leg(side) {
+      var g = new THREE.Group(); g.position.set(0, 0, side * 0.36); hips.add(g);
+      var thigh = outline(new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 0.42, 8), stone), 1.07);
+      thigh.position.y = -0.21; g.add(thigh);
+      var shin = outline(new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 0.4, 8), stoneDark), 1.07);
+      shin.position.y = -0.6; g.add(shin);
+      var foot = outline(new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.18, 0.62), stone), 1.07);
+      foot.position.set(0.06, -0.78, 0); g.add(foot);
+      return g;
+    }
+    var legL = leg(-1), legR = leg(1);
+
+    // torso: a broad stone sphere, wider than tall — the guardian's mass
+    var torso = outline(new THREE.Mesh(new THREE.SphereGeometry(0.58, 14, 12), stone), 1.05);
+    torso.scale.set(1.2, 0.95, 0.9); torso.position.y = 0.55; hips.add(torso);
+    // moss patches on the shoulders — the temple's age, in green
+    [[-0.45, 0.9, 0.3], [0.4, 0.95, -0.3], [-0.2, 1.0, -0.4]].forEach(function (p) {
+      var m = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6), moss);
+      m.scale.set(1, 0.6, 1); m.position.set(p[0], p[1], p[2]); hips.add(m);
+    });
+    // a carved sun-disc on the chest: a gold ring + disc, the idol's mark
+    var disc = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.045, 6, 20), gold);
+    disc.position.set(0.55, 0.6, 0); disc.rotation.y = Math.PI / 2; hips.add(disc);
+    var discDot = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), gold);
+    discDot.position.set(0.56, 0.6, 0); hips.add(discDot);
+
+    // head: a flat-topped stone block with glowing gold eyes
+    var headG = new THREE.Group(); headG.position.y = 1.32; hips.add(headG);
+    var head = outline(new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.44, 0.46), stoneDark), 1.06);
+    headG.add(head);
+    // a mossy brow ridge over the eyes
+    var brow = outline(new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.1, 0.48), moss), 1.08);
+    brow.position.y = 0.16; headG.add(brow);
+    function eye(side) {
+      var e = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), gold);
+      e.position.set(0.27, 0.02, side * 0.13); headG.add(e);
+      return e;
+    }
+    eye(-1); eye(1);
+
+    // arms: thick stone columns, big blocky fists
+    function arm(side) {
+      var g = new THREE.Group(); g.position.set(0, 0.9, side * 0.72); hips.add(g);
+      var shoulder = outline(new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 8), stoneDark), 1.06);
+      g.add(shoulder);
+      var upper = outline(new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.2, 0.5, 8), stone), 1.07);
+      upper.position.y = -0.4; g.add(upper);
+      var fore = outline(new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, 0.46, 8), stone), 1.07);
+      fore.position.y = -0.82; g.add(fore);
+      var fist = outline(new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.3, 0.34), stoneDark), 1.07);
+      fist.position.y = -1.14; g.add(fist);
+      return g;
+    }
+    var armL = arm(-1), armR = arm(1);
+
+    // the maul: a broken column fragment — a thick cylinder handle + a
+    // big blocky stone head with a gold band. Lives in the `maul` field
+    // (pose() swings it in the heavy / super branches). The head is the
+    // weapon; it must read as a column fragment, not a box.
+    var maul = new THREE.Group(); maul.position.set(0, -1.14, 0); armR.add(maul);
+    var handle = outline(new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 1.3, 8), stoneDark), 1.12);
+    handle.rotation.z = Math.PI / 2; handle.position.x = 0.45; maul.add(handle);
+    var mHead = outline(new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.5, 0.5), stone), 1.05);
+    mHead.position.set(1.15, 0, 0); maul.add(mHead);
+    var band = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.05, 6, 12), gold);
+    band.rotation.y = Math.PI / 2; band.position.set(0.85, 0, 0); maul.add(band);
+    var mTip = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6), gold);
+    mTip.position.set(1.5, 0.1, 0); maul.add(mTip);
+
+    return {
+      def: 'IDOL', root: root, hips: hips, head: headG, torso: torso, maul: maul,
+      armL: armL, armR: armR, legL: legL, legR: legR, hammer: null,
+      height: 1.9, reach: 1.9, speed: 0.8, damage: 1.2, health: 130,
+    };
+  }
+
+  // ---------------- BLOOM ----------------
+  // A blowpipe shaman — TALL + NARROW. A robed figure: a bone-white cone
+  // robe, a long blowpipe (thin cylinder + seed pouch at the hip), a
+  // flower headdress (petals around the head). Hovers, no legs. The
+  // zoner — darts plant spores that bloom after a delay, damage is
+  // delayed but stacking. Bone white + deep green + terracotta.
+  function buildBloom() {
+    var tex = U.bloomTexture(47);
+    var bone = mat(tex, { roughness: 0.7, metalness: 0.05, emissive: 0x2a1a10, ei: 0.5 });
+    var boneDark = mat(tex, { roughness: 0.75, metalness: 0.05 });
+    boneDark.color = new THREE.Color(0xc8b898);
+    var leaf = mat(null, { roughness: 0.65, metalness: 0.05 });
+    leaf.color = new THREE.Color(0x2a5a22);
+    var terra = mat(null, { roughness: 0.7, metalness: 0.05, emissive: 0xc85a2a, ei: 0.7 });
+    terra.color = new THREE.Color(0xff7a4a);
+    var gold = mat(null, { roughness: 0.4, metalness: 0.2, emissive: 0xd8a018, ei: 1.2 });
+    gold.color = new THREE.Color(0xffd23e);
 
     var root = new THREE.Group();
     root.add(shadowBlob(0.55, 0.4));
-    // TIDE hovers: the hips group sits high (0.78) and the body floats above
-    // the floor with a bob — no legs, the shadow blob grounds it.
     var hips = new THREE.Group(); hips.position.y = 0.78; root.add(hips);
 
-    // robe: a big cone, wide at the hem, narrow at the shoulders — the
-    // tall narrow triangle. The silhouette spike.
-    var torso = outline(new THREE.Mesh(new THREE.ConeGeometry(0.5, 1.15, 12), navy), 1.06);
+    // robe: a tall narrow cone, bone-white — the shaman's triangle
+    var torso = outline(new THREE.Mesh(new THREE.ConeGeometry(0.48, 1.2, 12), bone), 1.06);
     torso.position.y = 0.28; hips.add(torso);
-    // robe hem: a wider, darker cone at the base, like a breaking wave
-    var hem = outline(new THREE.Mesh(new THREE.ConeGeometry(0.58, 0.3, 12), navyDark), 1.06);
-    hem.position.y = -0.18; hips.add(hem);
-    // foam trim: a pale ring where the robe meets the hem
-    var trim = new THREE.Mesh(new THREE.TorusGeometry(0.52, 0.05, 6, 16), foam);
-    trim.rotation.x = Math.PI / 2; trim.position.y = -0.05; hips.add(trim);
-    // a glowing tide-rune on the chest: a small aqua disc on the front
-    var rune = new THREE.Mesh(new THREE.CircleGeometry(0.14, 16), orbMat);
-    rune.position.set(0.42, 0.45, 0); rune.rotation.y = Math.PI / 2; hips.add(rune);
+    // robe hem: a wider terracotta cone at the base, like a blooming flower
+    var hem = outline(new THREE.Mesh(new THREE.ConeGeometry(0.56, 0.32, 12), terra), 1.06);
+    hem.position.y = -0.2; hips.add(hem);
+    // a green sash: a torus ring where the robe meets the hem
+    var sash = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.05, 6, 16), leaf);
+    sash.rotation.x = Math.PI / 2; sash.position.y = -0.04; hips.add(sash);
+    // a seed pouch at the hip: a small terracotta sphere + gold clasp
+    var pouch = outline(new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6), terra), 1.1);
+    pouch.position.set(0.1, -0.1, 0.45); hips.add(pouch);
+    var clasp = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 4), gold);
+    clasp.position.set(0.1, 0.02, 0.58); hips.add(clasp);
 
-    // staff: a long thin cylinder with a glowing orb on top, held in the
-    // right arm's grip — the zoner's tool. Lives in the `staff` field
-    // (pose() uses view.staff in the super branch).
-    var staff = new THREE.Group(); staff.position.set(0.15, 0.5, 0.45); hips.add(staff);
-    var shaft = outline(new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 1.5, 8), navyDark), 1.2);
-    shaft.position.y = 0.1; staff.add(shaft);
-    var orb = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 10), orbMat);
-    orb.position.y = 0.95; staff.add(orb);
-    var orbRing = outline(new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.03, 6, 16), foam), 1.15);
-    orbRing.position.y = 0.95; staff.add(orbRing);
+    // blowpipe: a long thin cylinder with a gold mouthpiece, held up to
+    // the face in the heavy pose. Lives in the `pipe` field (pose() raises
+    // it in the heavy / super branches).
+    var pipe = new THREE.Group(); pipe.position.set(0.2, 0.55, 0.4); hips.add(pipe);
+    var tube = outline(new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.055, 1.4, 8), boneDark), 1.2);
+    tube.rotation.z = Math.PI / 2 - 0.25; tube.position.set(0.3, 0.15, 0); pipe.add(tube);
+    var mouth = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.05, 0.18, 8), gold);
+    mouth.rotation.z = Math.PI / 2 - 0.25; mouth.position.set(-0.35, -0.05, 0); pipe.add(mouth);
 
-    // hood: a floating sphere with two glowing eyes — the face under the
-    // hood. (headG is an empty pivot at the eye line so pose() can tilt it.)
-    var headG = new THREE.Group(); headG.position.y = 0.95; hips.add(headG);
-    var hood = outline(new THREE.Mesh(new THREE.SphereGeometry(0.3, 12, 10), navyDark), 1.07);
+    // head: a flower headdress — a bone-white hood sphere ringed with
+    // terracotta petals (flattened spheres), two glowing gold eyes
+    var headG = new THREE.Group(); headG.position.y = 0.98; hips.add(headG);
+    var hood = outline(new THREE.Mesh(new THREE.SphereGeometry(0.3, 12, 10), boneDark), 1.07);
     hood.scale.set(1, 1.1, 0.95); hood.position.y = 0.05; hips.add(hood);
+    for (var p = 0; p < 6; p++) {
+      var pa = (p / 6) * Math.PI * 2;
+      var petal = outline(new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 6), terra), 1.12);
+      petal.scale.set(1, 0.45, 1.6);
+      petal.position.set(Math.cos(pa) * 0.3, 0.3, Math.sin(pa) * 0.3);
+      petal.rotation.y = -pa;
+      hips.add(petal);
+    }
     function eye(side) {
-      var e = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), eyeMat);
+      var e = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), gold);
       e.position.set(0.26, 0.08, side * 0.11); hips.add(e);
       return e;
     }
@@ -335,239 +322,217 @@
     // arms: thin, sleeved — the robe's sleeves, not fists
     function arm(side) {
       var g = new THREE.Group(); g.position.set(0, 0.5, side * 0.34); hips.add(g);
-      var sleeve = outline(new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.5, 8), navy), 1.12);
+      var sleeve = outline(new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.5, 8), bone), 1.12);
       sleeve.position.y = -0.22; sleeve.rotation.z = side * 0.15; g.add(sleeve);
-      var hand = outline(new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 6), foam), 1.15);
+      var hand = outline(new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 6), leaf), 1.15);
       hand.position.y = -0.5; g.add(hand);
       return g;
     }
     var armL = arm(-1), armR = arm(1);
 
-    // tide motes orbiting the mage: three tiny glowing dots that drift.
+    // drifting spores around the shaman: three tiny glowing dots
     var motes = new THREE.Group(); hips.add(motes);
-    [[0.45, 0.75, 0.3], [-0.3, 0.85, -0.35], [0.1, 0.2, 0.45]].forEach(function (p) {
-      var m = new THREE.Mesh(new THREE.SphereGeometry(0.045, 6, 4), orbMat);
-      m.position.set(p[0], p[1], p[2]); motes.add(m);
+    [[0.45, 0.75, 0.3], [-0.3, 0.85, -0.35], [0.1, 0.2, 0.45]].forEach(function (q) {
+      var m = new THREE.Mesh(new THREE.SphereGeometry(0.045, 6, 4), gold);
+      m.position.set(q[0], q[1], q[2]); motes.add(m);
     });
 
     return {
-      def: 'TIDE', root: root, hips: hips, head: headG, torso: torso, staff: staff,
+      def: 'BLOOM', root: root, hips: hips, head: headG, torso: torso, pipe: pipe,
       armL: armL, armR: armR, legL: new THREE.Group(), legR: new THREE.Group(), hammer: null,
-      height: 1.15, reach: 0.8, speed: 1.4, damage: 0.4, health: 100,
+      height: 1.7, reach: 0.9, speed: 1.4, damage: 0.5, health: 100,
     };
   }
 
-  // ---------------- STORM ----------------
-  // A storm-bird — the grappler. TALL + WIDE WINGS: swept wing planes
-  // (flattened cones), a sharp beak cone, talon feet. The only winged
-  // fighter — nothing else in the game has wings. Storm slate-violet +
-  // lightning yellow. The wings live in the `wings` field (pose() uses
-  // view.wings in the super branch).
-  function buildStorm() {
-    var tex = U.stormTexture(59);
-    var slate = mat(tex, { roughness: 0.65, metalness: 0.15 });
-    var slateDark = mat(tex, { roughness: 0.7, metalness: 0.1 });
-    slateDark.color = new THREE.Color(0x5a4a9a);
-    var iron = mat(null, { roughness: 0.45, metalness: 0.35 });
-    iron.color = new THREE.Color(0x3a3630);
-    var bolt = mat(null, { roughness: 0.4, metalness: 0.1, emissive: 0xffd23e, ei: 2.0 });
-    bolt.color = new THREE.Color(0xffe066);
+  // ---------------- CLAW ----------------
+  // A jaguar-claw brawler — LOW + WIDE. A crouched jaguar-humanoid: a low
+  // sphere torso, big clawed hands (bone-white cone claws on the fists),
+  // a jaguar tail (tapering cones), spotted gold hide, ear cones. The
+  // rushdown fighter — fast, short range, hits in quick succession build
+  // HUNT into a frenzy. Sun-gold + dark brown spots + bone-white claws.
+  function buildClaw() {
+    var tex = U.clawTexture(59);
+    var gold = mat(tex, { roughness: 0.65, metalness: 0.1 });
+    var goldDark = mat(tex, { roughness: 0.7, metalness: 0.1 });
+    goldDark.color = new THREE.Color(0x8a5a1a);
+    var bone = mat(null, { roughness: 0.5, metalness: 0.05 });
+    bone.color = new THREE.Color(0xf2ead8);
+    var spot = mat(null, { roughness: 0.7, metalness: 0.05 });
+    spot.color = new THREE.Color(0x3a2410);
 
     var root = new THREE.Group();
-    root.add(shadowBlob(0.9, 0.6));
-    var hips = new THREE.Group(); hips.position.y = 0.8; root.add(hips);
+    root.add(shadowBlob(0.8, 0.55));
+    var hips = new THREE.Group(); hips.position.y = 0.62; root.add(hips);
 
-    // legs: thin, wide stance — the bird plants herself, talons out
     function leg(side) {
       var g = new THREE.Group(); g.position.set(0, 0, side * 0.3); hips.add(g);
-      var thigh = outline(new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.17, 0.4, 8), slate), 1.1);
-      thigh.position.y = -0.2; g.add(thigh);
-      var shin = outline(new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 0.38, 8), slateDark), 1.1);
-      shin.position.y = -0.58; g.add(shin);
-      // talon foot: a flattened cone pointing forward + two claw cones
-      var foot = outline(new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.4, 6), iron), 1.12);
-      foot.rotation.z = -Math.PI / 2; foot.position.set(0.18, -0.76, 0); g.add(foot);
+      var thigh = outline(new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.19, 0.36, 8), gold), 1.1);
+      thigh.position.y = -0.18; g.add(thigh);
+      var shin = outline(new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 0.34, 8), goldDark), 1.1);
+      shin.position.y = -0.5; g.add(shin);
+      var paw = outline(new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6), goldDark), 1.12);
+      paw.scale.set(1.3, 0.6, 1); paw.position.set(0.08, -0.66, 0); g.add(paw);
       return g;
     }
     var legL = leg(-1), legR = leg(1);
 
-    // torso: a sleek cone, narrow at the waist, broad at the chest — a
-    // bird's body, not a box. The outline is a touch thicker here (1.08,
-    // not 1.05) so STORM separates from the teal floor — the TIDEFALL
-    // gate read her as sinking into it.
-    var torso = outline(new THREE.Mesh(new THREE.ConeGeometry(0.42, 1.0, 12), slate), 1.08);
-    torso.rotation.x = Math.PI; torso.position.y = 0.5; hips.add(torso);
-    var belt = outline(new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.06, 6, 16), iron), 1.06);
-    belt.rotation.x = Math.PI / 2; belt.position.y = 0.08; hips.add(belt);
-    // lightning bolt on the chest: a small glowing zigzag (two thin boxes,
-    // a small part — the only boxes on the body, and they are a symbol)
-    var boltMark = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.3, 0.12), bolt);
-    boltMark.position.set(0.4, 0.55, 0); boltMark.rotation.z = 0.4; hips.add(boltMark);
+    // torso: a low wide sphere — the crouching jaguar's body
+    var torso = outline(new THREE.Mesh(new THREE.SphereGeometry(0.5, 14, 12), gold), 1.06);
+    torso.scale.set(1.25, 0.85, 0.9); torso.position.y = 0.4; hips.add(torso);
+    // jaguar spots on the back: dark dots, deterministic positions
+    [[-0.4, 0.6, 0.35], [-0.1, 0.75, -0.35], [0.25, 0.55, 0.4], [0.45, 0.7, -0.2], [-0.3, 0.4, -0.45]].forEach(function (p) {
+      var s = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), spot);
+      s.position.set(p[0], p[1], p[2]); hips.add(s);
+    });
 
-    // wings: two big swept planes (flattened cones) on the back — the
-    // silhouette spike. They fold back at rest and spread in the super.
-    var wings = new THREE.Group(); hips.add(wings);
-    function wing(side) {
-      var w = new THREE.Group(); w.position.set(-0.1, 0.85, side * 0.3); wings.add(w);
-      var plane = outline(new THREE.Mesh(new THREE.ConeGeometry(0.55, 1.5, 4), slateDark), 1.08);
-      plane.scale.set(1, 1, 0.18); plane.rotation.z = -0.9; plane.position.set(-0.5, 0.35, 0); w.add(plane);
-      var tip = outline(new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.5, 4), bolt), 1.1);
-      tip.scale.set(1, 1, 0.3); tip.rotation.z = -0.9; tip.position.set(-1.1, 0.75, 0); w.add(tip);
-      return w;
-    }
-    wing(-1); wing(1);
+    // tail: three tapering segments, bone-tipped — the jaguar's tail.
+    // Lives in the `tail` field (pose() swishes it in the super branch).
+    var tail = new THREE.Group(); tail.position.set(-0.55, 0.35, 0); hips.add(tail);
+    var t1 = outline(new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.55, 8), goldDark), 1.1);
+    t1.rotation.z = Math.PI / 2 + 0.5; t1.position.set(-0.25, 0.1, 0); tail.add(t1);
+    var t2 = outline(new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.45, 8), gold), 1.1);
+    t2.rotation.z = Math.PI / 2 + 0.9; t2.position.set(-0.5, 0.32, 0); tail.add(t2);
+    var tip = outline(new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.4, 8), bone), 1.12);
+    tip.rotation.z = Math.PI / 2 + 1.2; tip.position.set(-0.62, 0.58, 0); tail.add(tip);
 
-    // head: a sharp bird head — sphere + long beak cone + crest
-    var headG = new THREE.Group(); headG.position.y = 1.15; hips.add(headG);
-    var head = outline(new THREE.Mesh(new THREE.SphereGeometry(0.3, 12, 10), slateDark), 1.07);
-    head.scale.set(1.05, 0.95, 0.9); headG.add(head);
-    var beak = outline(new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.5, 6), bolt), 1.12);
-    beak.rotation.z = -Math.PI / 2; beak.position.set(0.45, -0.02, 0); headG.add(beak);
-    // crest: three swept feathers (flattened cones) on the back of the head
-    [-0.14, 0, 0.14].forEach(function (z, i) {
-      var f = outline(new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.4, 4), slate), 1.12);
-      f.scale.set(1, 1, 0.3); f.position.set(-0.2, 0.32, z); f.rotation.z = 0.7 + (i - 1) * 0.15; headG.add(f);
+    // head: a jaguar head — wide sphere + snout + ear cones + gold eyes
+    var headG = new THREE.Group(); headG.position.y = 0.95; hips.add(headG);
+    var head = outline(new THREE.Mesh(new THREE.SphereGeometry(0.32, 12, 10), gold), 1.07);
+    head.scale.set(1.1, 0.9, 0.95); headG.add(head);
+    var snout = outline(new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6), goldDark), 1.1);
+    snout.scale.set(1.2, 0.8, 1); snout.position.set(0.28, -0.08, 0); headG.add(snout);
+    var nose = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), spot);
+    nose.position.set(0.42, -0.05, 0); headG.add(nose);
+    [-0.14, 0.14].forEach(function (z) {
+      var ear = outline(new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.3, 5), goldDark), 1.12);
+      ear.position.set(-0.05, 0.32, z); ear.rotation.z = 0.3; headG.add(ear);
     });
     function eye(side) {
-      var e = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), bolt);
-      e.position.set(0.24, 0.06, side * 0.12); headG.add(e);
+      var e = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), bone);
+      e.position.set(0.26, 0.08, side * 0.13); headG.add(e);
       return e;
     }
     eye(-1); eye(1);
 
-    // arms: the grappler's weapons — long, taloned, the right hand bigger
+    // arms: the brawler's weapons — long, clawed. The claws live in the
+    // `claws` field (pose() spreads them in the super branch).
+    var claws = new THREE.Group(); hips.add(claws);
     function arm(side) {
-      var g = new THREE.Group(); g.position.set(0, 0.88, side * 0.62); hips.add(g);
-      var shoulder = outline(new THREE.Mesh(new THREE.SphereGeometry(0.26, 10, 8), slateDark), 1.07);
+      var g = new THREE.Group(); g.position.set(0, 0.68, side * 0.58); hips.add(g);
+      var shoulder = outline(new THREE.Mesh(new THREE.SphereGeometry(0.26, 10, 8), goldDark), 1.07);
       g.add(shoulder);
-      var upper = outline(new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.15, 0.46, 8), slate), 1.08);
-      upper.position.y = -0.36; g.add(upper);
-      var fore = outline(new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.44, 8), slateDark), 1.08);
-      fore.position.y = -0.76; g.add(fore);
-      var fistR = side === 1 ? 0.24 : 0.2;
-      var fist = outline(new THREE.Mesh(new THREE.SphereGeometry(fistR, 10, 8), iron), 1.08);
-      fist.position.y = -1.06; g.add(fist);
-      // talon claws on the fist: three small cones
-      [-0.08, 0, 0.08].forEach(function (z) {
-        var claw = outline(new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.2, 4), bolt), 1.15);
-        claw.rotation.z = -Math.PI / 2; claw.position.set(0.22, -1.06, z); g.add(claw);
+      var upper = outline(new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.15, 0.42, 8), gold), 1.08);
+      upper.position.y = -0.32; g.add(upper);
+      var fore = outline(new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.4, 8), goldDark), 1.08);
+      fore.position.y = -0.68; g.add(fore);
+      var fist = outline(new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 8), gold), 1.08);
+      fist.position.y = -0.95; g.add(fist);
+      // three bone-white claws on each fist
+      [-0.07, 0, 0.07].forEach(function (z) {
+        var claw = outline(new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.28, 4), bone), 1.15);
+        claw.rotation.z = -Math.PI / 2; claw.position.set(0.22, -0.95, z); g.add(claw);
       });
       return g;
     }
     var armL = arm(-1), armR = arm(1);
 
     return {
-      def: 'STORM', root: root, hips: hips, head: headG, torso: torso, wings: wings,
+      def: 'CLAW', root: root, hips: hips, head: headG, torso: torso, tail: tail, claws: claws,
       armL: armL, armR: armR, legL: legL, legR: legR, hammer: null,
-      height: 1.9, reach: 2.2, speed: 0.9, damage: 1.0, health: 130,
+      height: 1.5, reach: 1.1, speed: 1.7, damage: 0.7, health: 100,
     };
   }
 
   // ---- move lists ----
-  // Every fighter has 7 named moves, each REAL (implemented in combat.js,
-  // usable by the player and the AI): a name, startup / active / recovery
-  // (frames), reach (metres — null for a projectile/trap, shown as PROJ),
-  // damage, and whether the hit is heavy (hit-stop + shake). Frame data is
-  // copied per-role from EMBERFALL (only the names change) so the sim's
-  // balance is unchanged. kind: 'melee' (default), 'toss' (bubble),
-  // 'trap' (tide pool), 'mortar' (lobbed shell). grab: the move yanks the
-  // opponent to point-blank on a clean hit (STORM's TALON SNATCH only).
+  // Every fighter has 7 named moves, each REAL (implemented in combat.js):
+  // name, startup / active / recovery (frames), reach (metres — null for a
+  // projectile/spore, shown as PROJ), damage, and whether the hit is heavy.
+  // The frame data is written PER FIGHTER — no two fighters share a move's
+  // reach, recovery, or economy. kind: 'toss' (dart), 'mortar' (lobbed
+  // spore), 'spore' (planted seed). grab: the move yanks the opponent to
+  // point-blank on a clean hit (THORN's VINE SNAG super only).
   var MOVES = {
-    REEF: [
-      { key: 'heavy', name: 'CLUB', startup: 14, active: 4, recovery: 26, range: 1.95, dmg: 12, big: true },
-      { key: 'jab', name: 'JAB', startup: 5, active: 3, recovery: 10, range: 1.15, dmg: 4, big: false },
-      { key: 'fwdJab', name: 'BRANCH', startup: 8, active: 3, recovery: 14, range: 1.5, dmg: 7, big: false },
-      { key: 'fwdHeavy', name: 'CRUSH', startup: 18, active: 4, recovery: 30, range: 2.1, dmg: 16, big: true },
-      { key: 'backJab', name: 'ELBOW', startup: 6, active: 3, recovery: 12, range: 1.0, dmg: 5, big: false },
-      { key: 'backHeavy', name: 'SWING', startup: 12, active: 4, recovery: 24, range: 1.8, dmg: 10, big: true },
-      { key: 'super', name: 'CORAL QUAKE', startup: 10, active: 14, recovery: 20, range: 2.35, dmg: 22, big: true },
+    THORN: [
+      { key: 'heavy', name: 'VINE LASH', startup: 16, active: 4, recovery: 28, range: 2.6, dmg: 14, big: true },
+      { key: 'jab', name: 'THORN JAB', startup: 6, active: 3, recovery: 11, range: 1.3, dmg: 5, big: false },
+      { key: 'fwdJab', name: 'SNAG REACH', startup: 9, active: 3, recovery: 14, range: 2.2, dmg: 9, big: false },
+      { key: 'fwdHeavy', name: 'COIL SLAM', startup: 20, active: 4, recovery: 32, range: 2.8, dmg: 15, big: true },
+      { key: 'backJab', name: 'BRAMBLE', startup: 7, active: 3, recovery: 12, range: 1.2, dmg: 5, big: false },
+      { key: 'backHeavy', name: 'ROOT SWEEP', startup: 14, active: 4, recovery: 26, range: 2.0, dmg: 10, big: true },
+      { key: 'super', name: 'VINE SNAG', startup: 10, active: 14, recovery: 20, range: 3.2, dmg: 18, big: true, grab: true },
     ],
-    UNDINE: [
-      { key: 'heavy', name: 'SURGE', startup: 10, active: 4, recovery: 18, range: 1.35, dmg: 8, big: true },
-      { key: 'jab', name: 'JAB', startup: 4, active: 3, recovery: 7, range: 1.05, dmg: 3, big: false },
-      { key: 'fwdJab', name: 'RIP', startup: 6, active: 3, recovery: 10, range: 1.4, dmg: 5, big: false },
-      { key: 'fwdHeavy', name: 'UNDERCUT', startup: 11, active: 4, recovery: 20, range: 1.6, dmg: 9, big: true },
-      { key: 'backJab', name: 'FLICK', startup: 5, active: 3, recovery: 9, range: 1.1, dmg: 4, big: false },
-      { key: 'backHeavy', name: 'SPIN', startup: 13, active: 4, recovery: 22, range: 1.5, dmg: 11, big: true },
-      { key: 'super', name: 'TIDAL DASH', startup: 10, active: 14, recovery: 20, range: 1.75, dmg: 18, big: true },
+    IDOL: [
+      { key: 'heavy', name: 'MAUL', startup: 15, active: 4, recovery: 27, range: 1.9, dmg: 13, big: true },
+      { key: 'jab', name: 'STONE JAB', startup: 6, active: 3, recovery: 12, range: 1.0, dmg: 5, big: false },
+      { key: 'fwdJab', name: 'SHOVE', startup: 8, active: 3, recovery: 15, range: 1.5, dmg: 7, big: false },
+      { key: 'fwdHeavy', name: 'QUAKE SLAM', startup: 19, active: 4, recovery: 31, range: 2.1, dmg: 15, big: true },
+      { key: 'backJab', name: 'ELBOW', startup: 7, active: 3, recovery: 13, range: 0.9, dmg: 5, big: false },
+      { key: 'backHeavy', name: 'PILLAR SWING', startup: 13, active: 4, recovery: 25, range: 1.8, dmg: 11, big: true },
+      { key: 'super', name: 'TEMPLE QUAKE', startup: 10, active: 14, recovery: 20, range: 3.0, dmg: 22, big: true },
     ],
-    TIDE: [
-      { key: 'heavy', name: 'BOLT', startup: 7, active: 4, recovery: 16, range: null, dmg: 7, big: false, kind: 'toss' },
-      { key: 'jab', name: 'JAB', startup: 4, active: 3, recovery: 8, range: 0.8, dmg: 3, big: false },
-      { key: 'fwdJab', name: 'LANCE', startup: 6, active: 3, recovery: 11, range: 1.2, dmg: 5, big: false },
-      { key: 'fwdHeavy', name: 'SHELL', startup: 9, active: 4, recovery: 18, range: null, dmg: 10, big: true, kind: 'mortar' },
-      { key: 'backJab', name: 'FLICK', startup: 5, active: 3, recovery: 9, range: 1.0, dmg: 4, big: false },
-      { key: 'backHeavy', name: 'POOL', startup: 7, active: 4, recovery: 16, range: null, dmg: 10, big: true, kind: 'trap' },
-      { key: 'super', name: 'HIGH TIDE', startup: 10, active: 14, recovery: 20, range: 1.9, dmg: 20, big: true },
+    BLOOM: [
+      { key: 'heavy', name: 'DART', startup: 8, active: 4, recovery: 17, range: null, dmg: 7, big: false, kind: 'toss' },
+      { key: 'jab', name: 'SEED JAB', startup: 5, active: 3, recovery: 9, range: 0.9, dmg: 3, big: false },
+      { key: 'fwdJab', name: 'THORN DART', startup: 7, active: 3, recovery: 12, range: null, dmg: 6, big: false, kind: 'toss' },
+      { key: 'fwdHeavy', name: 'SPORE LOB', startup: 10, active: 4, recovery: 19, range: null, dmg: 9, big: true, kind: 'mortar' },
+      { key: 'backJab', name: 'FLICK', startup: 6, active: 3, recovery: 10, range: 1.0, dmg: 4, big: false },
+      { key: 'backHeavy', name: 'SEED TRAP', startup: 8, active: 4, recovery: 17, range: null, dmg: 8, big: true, kind: 'spore' },
+      { key: 'super', name: 'SPORE BLOOM', startup: 10, active: 14, recovery: 20, range: 2.0, dmg: 20, big: true },
     ],
-    STORM: [
-      { key: 'heavy', name: 'SNATCH', startup: 14, active: 4, recovery: 30, range: 2.2, dmg: 14, big: true, grab: true },
-      { key: 'jab', name: 'JAB', startup: 5, active: 3, recovery: 9, range: 1.0, dmg: 4, big: false },
-      { key: 'fwdJab', name: 'TALON', startup: 7, active: 3, recovery: 12, range: 1.6, dmg: 6, big: false },
-      { key: 'fwdHeavy', name: 'DIVE', startup: 16, active: 4, recovery: 28, range: 2.4, dmg: 15, big: true },
-      { key: 'backJab', name: 'KNEE', startup: 6, active: 3, recovery: 11, range: 1.0, dmg: 5, big: false },
-      { key: 'backHeavy', name: 'SWEEP', startup: 13, active: 4, recovery: 24, range: 2.0, dmg: 11, big: true },
-      { key: 'super', name: 'STORMBREAK', startup: 10, active: 14, recovery: 20, range: 2.6, dmg: 22, big: true },
+    CLAW: [
+      { key: 'heavy', name: 'RAKE', startup: 9, active: 4, recovery: 16, range: 1.3, dmg: 8, big: true },
+      { key: 'jab', name: 'CLAW JAB', startup: 4, active: 3, recovery: 7, range: 1.0, dmg: 3, big: false },
+      { key: 'fwdJab', name: 'POUNCE', startup: 6, active: 3, recovery: 10, range: 1.5, dmg: 5, big: false },
+      { key: 'fwdHeavy', name: 'REND', startup: 12, active: 4, recovery: 20, range: 1.7, dmg: 10, big: true },
+      { key: 'backJab', name: 'SWIPE', startup: 5, active: 3, recovery: 9, range: 1.1, dmg: 4, big: false },
+      { key: 'backHeavy', name: 'TAIL SWEEP', startup: 11, active: 4, recovery: 19, range: 1.6, dmg: 9, big: true },
+      { key: 'super', name: 'HUNT FRENZY', startup: 10, active: 14, recovery: 20, range: 1.8, dmg: 18, big: true },
     ],
   };
 
-  // The attack states (every move key that puts the fighter in an attack).
   var ATTACK_STATES = ['jab', 'heavy', 'fwdJab', 'fwdHeavy', 'backJab', 'backHeavy', 'super'];
 
-  // On-block advantage: a blocked move leaves the attacker at
-  // (blockstun - recovery) frames. Blockstun is 12f for every move, so a
-  // fast jab is plus on block and a slow heavy is very minus — the numbers
-  // a lab player reads to know what is safe. Computed from the move table
-  // (single source of truth), not hand-written.
   var BLOCKSTUN = 12;
   Object.keys(MOVES).forEach(function (k) {
     MOVES[k].forEach(function (mv) { mv.onBlock = BLOCKSTUN - mv.recovery; });
   });
 
   // ---- combo trials ----
-  // Per-fighter trial lists: each trial is a sequence of move KEYS that
-  // must LAND in order (the tracker watches P1's landed moves; intervening
-  // moves are ignored, so a trial is a move checklist, not a strict
-  // frame-perfect combo — the AI can clear them, and a human learns the
-  // sequence). The sequences are copied per-role from EMBERFALL (only the
-  // names change) so a live run clears the first two inside a round.
   var TRIALS = {
-    REEF: [
-      { name: 'Coral Time', seq: ['jab', 'heavy'] },
-      { name: 'Branch Charge', seq: ['jab', 'fwdJab'] },
-      { name: 'Polyp Room', seq: ['backJab', 'heavy'] },
-      { name: 'Reef Finish', seq: ['fwdJab', 'super'] },
+    THORN: [
+      { name: 'First Snag', seq: ['jab', 'fwdJab'] },
+      { name: 'Vine Dance', seq: ['jab', 'jab', 'heavy'] },
+      { name: 'Root Work', seq: ['backJab', 'backHeavy'] },
+      { name: 'Thorn Finish', seq: ['fwdJab', 'super'] },
     ],
-    UNDINE: [
-      { name: 'First Ripple', seq: ['jab', 'jab', 'fwdJab'] },
-      { name: 'Low Tide', seq: ['jab', 'fwdJab'] },
-      { name: 'Sea Foam', seq: ['backJab', 'backHeavy'] },
-      { name: 'Tidal Finish', seq: ['fwdJab', 'super'] },
+    IDOL: [
+      { name: 'Stone Time', seq: ['jab', 'heavy'] },
+      { name: 'Pillar Charge', seq: ['jab', 'fwdJab'] },
+      { name: 'Temple Room', seq: ['backJab', 'heavy'] },
+      { name: 'Idol Finish', seq: ['fwdJab', 'super'] },
     ],
-    TIDE: [
-      { name: 'Bubble Up', seq: ['jab', 'heavy'] },
-      { name: 'Shell Line', seq: ['jab', 'fwdJab'] },
-      { name: 'Pool Door', seq: ['backJab', 'backHeavy'] },
-      { name: 'High-Tide Finish', seq: ['fwdJab', 'super'] },
+    BLOOM: [
+      { name: 'First Seed', seq: ['jab', 'heavy'] },
+      { name: 'Dart Line', seq: ['jab', 'fwdJab'] },
+      { name: 'Spore Door', seq: ['backJab', 'backHeavy'] },
+      { name: 'Bloom Finish', seq: ['fwdJab', 'super'] },
     ],
-    STORM: [
-      { name: 'First Snatch', seq: ['jab', 'jab', 'heavy'] },
-      { name: 'Wing Dance', seq: ['jab', 'fwdJab'] },
-      { name: 'Talon Drop', seq: ['backJab', 'heavy'] },
-      { name: 'Storm Finish', seq: ['fwdJab', 'super'] },
+    CLAW: [
+      { name: 'First Scratch', seq: ['jab', 'jab', 'fwdJab'] },
+      { name: 'Low Pounce', seq: ['jab', 'fwdJab'] },
+      { name: 'Tail Work', seq: ['backJab', 'backHeavy'] },
+      { name: 'Hunt Finish', seq: ['fwdJab', 'super'] },
     ],
   };
 
   // Match-up notes: one line per fighter, shown on the select screen.
-  // Our own reads on the match-up, not el-net's text.
   var MATCHUP_NOTES = {
-    REEF: 'REEF club out-ranges UNDINE rip — punish the whiff',
-    UNDINE: 'UNDINE rip crosses REEF club range before CLUB (14f) comes out',
-    TIDE: 'TIDE bolt zones STORM snatch — keep the gap, lob the shell',
-    STORM: 'STORM snatch beats block — jump the dive, never hold guard',
+    THORN: 'THORN whip out-ranges IDOL maul — snag from 2.6m, never let him close',
+    IDOL: 'IDOL maul armours through THORN whip — walk in, slam, quake the ground',
+    BLOOM: 'BLOOM darts plant spores — keep the gap, bloom them where CLAW lands',
+    CLAW: 'CLAW claws are fastest in the game — stay on BLOOM, never let her breathe',
   };
 
-  // Look up a fighter's move by state key. Returns null for a non-attack state.
   function moveFor(defKey, key) {
     var list = MOVES[defKey];
     if (!list) return null;
@@ -575,17 +540,50 @@
     return null;
   }
 
-  // Format an on-block value the way a lab player reads it (+5, -14, 0).
   function fmtOnBlock(v) {
     return (v > 0 ? '+' : '') + v;
   }
 
-  var DEFS = {
-    REEF: { name: 'REEF', color: 0xff6b5a, walkSpeed: 1.6, dashSpeed: 4.2, jabRange: 1.15, jabDmg: 4, jabStartup: 5, jabActive: 3, jabRecovery: 10, heavyRange: 1.95, heavyDmg: 12, heavyStartup: 14, heavyActive: 4, heavyRecovery: 26, superDmg: 22, jumpV: 5.2, moves: MOVES.REEF },
-    UNDINE: { name: 'UNDINE', color: 0x2fd8c4, walkSpeed: 2.6, dashSpeed: 6.5, jabRange: 1.05, jabDmg: 3, jabStartup: 4, jabActive: 3, jabRecovery: 7, heavyRange: 1.35, heavyDmg: 8, heavyStartup: 10, heavyActive: 4, heavyRecovery: 18, superDmg: 18, jumpV: 6.0, moves: MOVES.UNDINE },
-    TIDE: { name: 'TIDE', color: 0x4a7ab8, walkSpeed: 2.2, dashSpeed: 5.5, jabRange: 0.8, jabDmg: 3, jabStartup: 4, jabActive: 3, jabRecovery: 8, heavyRange: 1.5, heavyDmg: 6, heavyStartup: 7, heavyActive: 4, heavyRecovery: 16, superDmg: 20, jumpV: 5.6, moves: MOVES.TIDE },
-    STORM: { name: 'STORM', color: 0x8b7fd9, walkSpeed: 1.4, dashSpeed: 3.6, jabRange: 1.0, jabDmg: 4, jabStartup: 5, jabActive: 3, jabRecovery: 9, heavyRange: 2.2, heavyDmg: 14, heavyStartup: 14, heavyActive: 4, heavyRecovery: 30, superDmg: 22, jumpV: 4.8, health: 130, moves: MOVES.STORM },
+  // ---- weapon economies ----
+  // Each fighter's weapon drives a unique meter. The meter IS the super
+  // meter (0-100; the weapon special fires at 100) — but the BUILD rules
+  // differ per fighter, so the two sides never run the same economy:
+  // SNAG builds on whip hits (+7) and jabs (+3); QUAKE on heavy slams
+  // (+9) and jabs (+2); SPORE on dart hits (+6) and jabs (+3); HUNT on
+  // any hit (+5) but DECAYS (-2 per 30 frames without a hit) — the
+  // frenzy timer. Taking a hit builds +1 for everyone (the defender's
+  // meter). The meter gain for a landed hit is computed in combat.js
+  // from this table (move kind: 'whip' | 'slam' | 'dart' | 'claw' | 'jab').
+  var WEAPONS = {
+    THORN: { name: 'VINE WHIP', meter: 'SNAG', color: 0x4a8a2a, build: { whip: 10, jab: 5 }, taken: 2, superName: 'VINE SNAG', superDesc: 'long-range grab — pulls the idol in' },
+    IDOL: { name: 'STONE MAUL', meter: 'QUAKE', color: 0xc85a2a, build: { slam: 12, jab: 4 }, taken: 2, superName: 'TEMPLE QUAKE', superDesc: 'shockwave slam — hits at 3.0m' },
+    BLOOM: { name: 'BLOWPIPE', meter: 'SPORE', color: 0xd8a018, build: { dart: 9, jab: 5 }, taken: 2, superName: 'SPORE BLOOM', superDesc: 'plants 3 spores that bloom for 6 each' },
+    CLAW: { name: 'JAGUAR CLAWS', meter: 'HUNT', color: 0xffd23e, build: { claw: 8, jab: 6 }, taken: 2, superName: 'HUNT FRENZY', superDesc: 'frenzy — recovery halved for 5s', decay: { idleFrames: 90, perFrames: 30, amount: 2 } },
   };
 
-  window.EMBER.fighters = { buildReef, buildUndine, buildTide, buildStorm, DEFS, MOVES, ATTACK_STATES, moveFor, OUTLINE, TRIALS, MATCHUP_NOTES, BLOCKSTUN, fmtOnBlock };
+  // Which build bucket a move falls in, per fighter (for the meter gain).
+  function meterBucket(defKey, moveKey) {
+    if (defKey === 'THORN') {
+      if (moveKey === 'jab' || moveKey === 'backJab') return 'jab';
+      return 'whip';
+    }
+    if (defKey === 'IDOL') {
+      if (moveKey === 'jab' || moveKey === 'backJab' || moveKey === 'fwdJab') return 'jab';
+      return 'slam';
+    }
+    if (defKey === 'BLOOM') {
+      if (moveKey === 'jab' || moveKey === 'backJab') return 'jab';
+      return 'dart';
+    }
+    return 'claw'; // CLAW: every hit builds the same
+  }
+
+  var DEFS = {
+    THORN: { name: 'THORN', color: 0x4a8a2a, walkSpeed: 2.0, dashSpeed: 5.0, jabRange: 1.3, jabDmg: 5, jabStartup: 6, jabActive: 3, jabRecovery: 11, heavyRange: 2.6, heavyDmg: 14, heavyStartup: 16, heavyActive: 4, heavyRecovery: 28, superDmg: 18, jumpV: 5.6, weapon: WEAPONS.THORN, moves: MOVES.THORN },
+    IDOL: { name: 'IDOL', color: 0xc85a2a, walkSpeed: 1.3, dashSpeed: 3.4, jabRange: 1.0, jabDmg: 5, jabStartup: 6, jabActive: 3, jabRecovery: 12, heavyRange: 1.9, heavyDmg: 13, heavyStartup: 15, heavyActive: 4, heavyRecovery: 27, superDmg: 22, jumpV: 4.6, health: 110, weapon: WEAPONS.IDOL, moves: MOVES.IDOL },
+    BLOOM: { name: 'BLOOM', color: 0xd8a018, walkSpeed: 2.2, dashSpeed: 5.5, jabRange: 0.9, jabDmg: 3, jabStartup: 5, jabActive: 3, jabRecovery: 9, heavyRange: 1.5, heavyDmg: 6, heavyStartup: 8, heavyActive: 4, heavyRecovery: 17, superDmg: 20, jumpV: 5.6, weapon: WEAPONS.BLOOM, moves: MOVES.BLOOM },
+    CLAW: { name: 'CLAW', color: 0xffd23e, walkSpeed: 2.7, dashSpeed: 6.8, jabRange: 1.0, jabDmg: 3, jabStartup: 4, jabActive: 3, jabRecovery: 7, heavyRange: 1.3, heavyDmg: 8, heavyStartup: 9, heavyActive: 4, heavyRecovery: 16, superDmg: 18, jumpV: 6.0, weapon: WEAPONS.CLAW, moves: MOVES.CLAW },
+  };
+
+  window.EMBER.fighters = { buildThorn, buildIdol, buildBloom, buildClaw, DEFS, MOVES, ATTACK_STATES, moveFor, OUTLINE, TOON_GRAD, TRIALS, MATCHUP_NOTES, BLOCKSTUN, fmtOnBlock, WEAPONS, meterBucket };
 })();
