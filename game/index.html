@@ -84,7 +84,7 @@
     text-shadow: 3px 3px 0 #2a1a12, -3px 3px 0 #2a1a12, 3px -3px 0 #2a1a12, -3px -3px 0 #2a1a12; }
   .round-label { font-family: var(--font-display); font-size: 17px; font-weight: 900; color: #ffe9a8; letter-spacing: 2px;
     text-shadow: 2px 2px 0 #2a1a12; margin-top: 2px; }
-  .callout { position: absolute; top: 128px; left: 0; right: 0; text-align: center; opacity: 0; }
+  .callout { position: absolute; top: 120px; left: 0; right: 0; text-align: center; opacity: 0; }
   .callout-main { font-family: var(--font-display); font-size: 58px; font-weight: 900; letter-spacing: 2px;
     transform: skewX(-4deg);
     background: linear-gradient(180deg, #fff3a0 0%, #ffd23e 40%, #ff7a10 72%, #ff3b1f 100%);
@@ -150,53 +150,63 @@
   .menu-controls b { color: #ffd23e; font-size: 20px; }
   .menu-go { margin-top: 34px; font-size: 21px; font-weight: 900; color: #fff; letter-spacing: 1px; }
   .menu-note { margin-top: 12px; font-size: 16px; color: #d8c8a8; }
-  /* character select: the top half stays clear so the 4 fighters standing on
-     the stage read behind the cards; the cards sit in a row at the bottom. */
+  /* character select: TWO bands — a top group (title, stage, notes) and
+     the cards at the bottom — with the middle left OPEN so the 4 fighters
+     standing on the stage read fully (FIX SET 30 Nov). The old layout
+     stacked everything at the bottom (flex-end) and the cards covered the
+     fighters entirely. space-between puts the top group at the top and the
+     cards at the bottom; the fighters show through the clear middle band
+     (main.js lifts + scales them to fit it). */
   .select { position: absolute; inset: 0; z-index: 10; display: flex; flex-direction: column;
-    align-items: center; justify-content: flex-end; text-align: center; color: #fff;
+    align-items: center; justify-content: space-between; text-align: center; color: #fff;
     background: linear-gradient(180deg, rgba(10,30,42,0.0) 0%, rgba(10,30,42,0.25) 42%, rgba(6,18,26,0.94) 58%);
-    padding-bottom: 30px; pointer-events: auto; }
-  .select-title { font-family: var(--font-display); font-size: 44px; font-weight: 900; letter-spacing: 4px; color: #ffd23e;
-    text-shadow: 3px 3px 0 #2a1a12, 0 0 24px rgba(255,160,40,0.7); margin-bottom: 18px; }
+    padding-top: 14px; padding-bottom: 24px; pointer-events: auto; }
+  .select-top { display: flex; flex-direction: column; align-items: center; }
+  .select-title { font-family: var(--font-display); font-size: 36px; font-weight: 900; letter-spacing: 4px; color: #ffd23e;
+    text-shadow: 3px 3px 0 #2a1a12, 0 0 24px rgba(255,160,40,0.7); margin-bottom: 8px; }
   .select-cards { display: flex; gap: 20px; }
-  .select-card { width: 288px; padding: 14px 16px 12px; background: rgba(6,18,26,0.82);
+  .select-card { width: 288px; padding: 10px 16px 10px; background: rgba(6,18,26,0.82);
     border: 4px solid #ff6b5a; border-radius: 10px; cursor: pointer; text-align: left; }
-  .select-name { font-family: var(--font-display); font-size: 32px; font-weight: 900; letter-spacing: 2px;
+  .select-name { font-family: var(--font-display); font-size: 26px; font-weight: 900; letter-spacing: 2px;
     text-shadow: 2px 2px 0 #2a1a12; }
-  .select-role { font-size: 15px; font-weight: 700; color: #ffe9a8; margin-top: 2px;
+  .select-role { font-size: 13px; font-weight: 700; color: #ffe9a8; margin-top: 1px;
     text-shadow: 2px 2px 0 #2a1a12; }
-  .select-table-hd { font-size: 11px; font-weight: 900; letter-spacing: 1px; color: #d8c8a8; margin-top: 8px;
+  .select-table-hd { font-size: 11px; font-weight: 900; letter-spacing: 1px; color: #d8c8a8; margin-top: 6px;
     text-shadow: 1px 1px 0 #2a1a12; }
-  .select-table { margin-top: 3px; }
-  .select-trow { display: flex; justify-content: space-between; font-size: 13px; font-weight: 900;
-    line-height: 1.5; text-shadow: 1px 1px 0 #2a1a12; }
+  .select-table { margin-top: 2px; }
+  .select-trow { display: flex; justify-content: space-between; font-size: 12px; font-weight: 900;
+    line-height: 1.35; text-shadow: 1px 1px 0 #2a1a12; }
   .select-trow.sig { color: #ffd23e; }
   .select-trow:not(.sig) { color: #fff; }
   .select-tmove { letter-spacing: 1px; }
   .select-tnum { font-family: "Courier New", monospace; font-size: 11px; letter-spacing: 0.5px; white-space: nowrap; }
-  .select-stat { display: flex; align-items: center; gap: 8px; margin-top: 7px; }
-  .select-stat-lab { font-size: 13px; font-weight: 900; color: #fff; width: 36px; letter-spacing: 1px; }
-  .select-stat-bar { flex: 1; height: 11px; background: #0a1e2a; border: 2px solid #0a1e2a; border-radius: 3px; overflow: hidden; }
+  /* stats: ONE compact row (PWR/SPD/RNG inline), not three rows — the
+     cards must stay short so the fighters show above them. */
+  .select-stats { display: flex; gap: 10px; margin-top: 8px; }
+  .select-stat-grp { display: flex; align-items: center; gap: 5px; flex: 1; }
+  .select-stat-lab { font-size: 11px; font-weight: 900; color: #fff; letter-spacing: 1px; }
+  .select-stat-bar { flex: 1; height: 9px; background: #0a1e2a; border: 2px solid #0a1e2a; border-radius: 3px; overflow: hidden; }
   .select-stat-fill { display: block; height: 100%; }
-  .select-key { font-size: 13px; font-weight: 900; color: #d8c8a8; margin-top: 10px; letter-spacing: 1px; }
-  .select-stage-row { display: flex; align-items: center; gap: 14px; margin-top: 16px; }
+  .select-key { font-size: 13px; font-weight: 900; color: #d8c8a8; margin-top: 8px; letter-spacing: 1px; }
+  .select-stage-row { display: flex; align-items: center; gap: 14px; margin-top: 10px; }
   .select-stage-lab { font-family: var(--font-display); font-size: 16px; font-weight: 900; color: #ffe9a8; letter-spacing: 2px;
     text-shadow: 2px 2px 0 #2a1a12; }
   .select-stage-btn { font-family: var(--font-display); font-size: 16px; font-weight: 900; letter-spacing: 1px; color: #d8c8a8;
     padding: 7px 16px; border: 3px solid #2a5a6a; border-radius: 8px; background: rgba(6,18,26,0.7);
     cursor: pointer; text-shadow: 2px 2px 0 #0a1e2a; }
   .select-stage-btn.on { color: #ffd23e; border-color: #ffd23e; box-shadow: 0 0 12px rgba(255,210,62,0.5); }
-  .select-hint { margin-top: 14px; font-size: 16px; color: #d8c8a8; }
+  .select-hint { margin-top: 8px; font-size: 14px; color: #d8c8a8;
+    text-shadow: 2px 2px 0 #2a1a12; }
   /* v8 match-up notes + training button on the select screen */
-  .select-notes { margin-top: 10px; font-size: 14px; font-weight: 700; color: #ffe9a8; max-width: 1180px;
+  .select-notes { margin-top: 8px; font-size: 14px; font-weight: 700; color: #ffe9a8; max-width: 1180px;
     text-shadow: 1px 1px 0 #2a1a12; }
   /* v11 HEAT: the streak + guard-break systems, named on the select
      screen so they read as learnable systems on the roster shot too. */
-  .select-heat { margin-top: 6px; font-size: 14px; font-weight: 700; color: #ffd23e; max-width: 1180px;
+  .select-heat { margin-top: 5px; font-size: 14px; font-weight: 700; color: #ffd23e; max-width: 1180px;
     text-shadow: 1px 1px 0 #2a1a12; }
-  .select-training-btn { margin-top: 12px; font-family: var(--font-display); font-size: 18px; font-weight: 900;
+  .select-training-btn { margin-top: 10px; font-family: var(--font-display); font-size: 17px; font-weight: 900;
     letter-spacing: 2px; color: #2a1a12; background: linear-gradient(180deg, #ffe9a8, #ffd23e 55%, #ff7a10);
-    padding: 10px 22px; border: 3px solid #2a1a12; border-radius: 8px; cursor: pointer;
+    padding: 8px 22px; border: 3px solid #2a1a12; border-radius: 8px; cursor: pointer;
     box-shadow: 0 0 14px rgba(255,160,40,0.55); }
   /* v8 surge meters: thin bars under the super meters (HUD, every fight).
      v11: moved up (74px -> 100px) — at 74px the surge bar sat ON the
@@ -217,8 +227,12 @@
     font-size: 15px; font-weight: 900; letter-spacing: 2px; color: #ffd23e;
     background: rgba(6,18,26,0.75); padding: 3px 14px; border-radius: 6px;
     text-shadow: 2px 2px 0 #0a1e2a; white-space: nowrap; }
-  .trn-move { position: absolute; top: 196px; width: 308px; padding: 8px 12px;
-    background: rgba(6,18,26,0.82); border: 3px solid #ffd23e; border-radius: 8px; text-align: left; }
+  /* FIX SET (30 Nov): the lab panels are narrower (288px, not 308px) and
+     more transparent (0.78, not 0.82) — the old panels stacked over the
+     action and the screen read as crowded ("the UI crowds the screen" —
+     the TIDEFALL gate). The fighters keep breathing room at the edges. */
+  .trn-move { position: absolute; top: 196px; width: 288px; padding: 8px 12px;
+    background: rgba(6,18,26,0.78); border: 3px solid #ffd23e; border-radius: 8px; text-align: left; }
   .trn-move-l { left: 24px; }
   .trn-move-r { right: 24px; text-align: right; }
   .trn-move-title { font-size: 12px; font-weight: 900; letter-spacing: 1px; color: #d8c8a8; }
@@ -226,8 +240,8 @@
     text-shadow: 2px 2px 0 #2a1a12; }
   .trn-move-frames { font-family: "Courier New", monospace; font-size: 15px; font-weight: 700; color: #fff;
     text-shadow: 1px 1px 0 #2a1a12; margin-top: 2px; line-height: 1.4; }
-  .trn-trials { position: absolute; top: 330px; left: 24px; width: 308px; padding: 8px 12px;
-    background: rgba(6,18,26,0.82); border: 3px solid #8b7fd9; border-radius: 8px; text-align: left; }
+  .trn-trials { position: absolute; top: 330px; left: 24px; width: 288px; padding: 8px 12px;
+    background: rgba(6,18,26,0.78); border: 3px solid #8b7fd9; border-radius: 8px; text-align: left; }
   .trn-trials-title { font-family: var(--font-display); font-size: 16px; font-weight: 900; color: #c98aff;
     letter-spacing: 1px; text-shadow: 2px 2px 0 #2a1a12; margin-bottom: 6px; }
   /* v11: denser — line-height 1.6 -> 1.45 so the checklist reads as a
@@ -241,7 +255,7 @@
      (top 316px) clears it — the first capture overlapped the chip onto
      the INPUTS header. */
   .trn-inputs { position: absolute; top: 356px; right: 24px; width: 168px; padding: 10px 12px;
-    background: rgba(6,18,26,0.82); border: 3px solid #2fd8c4; border-radius: 8px; text-align: left; }
+    background: rgba(6,18,26,0.78); border: 3px solid #2fd8c4; border-radius: 8px; text-align: left; }
   .trn-inputs-title { font-family: var(--font-display); font-size: 16px; font-weight: 900; color: #7fe8d8;
     letter-spacing: 1px; text-shadow: 2px 2px 0 #2a1a12; margin-bottom: 6px; }
   .trn-input { font-family: "Courier New", monospace; font-size: 14px; font-weight: 700; color: #fff;

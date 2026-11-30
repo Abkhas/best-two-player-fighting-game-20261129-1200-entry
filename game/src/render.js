@@ -274,8 +274,23 @@
     view.hips.position.y = (view.def === 'REEF' ? 0.82 : view.def === 'TIDE' ? 0.78 : view.def === 'STORM' ? 0.8 : 0.58) + bob + hover;
 
     if (f.state === 'ko') {
-      g.rotation.z = f.facing === 1 ? -1.35 : 1.35;
-      view.hips.position.y = 0.35;
+      if (view.def === 'REEF') {
+        // REEF's downed form must read as a CHARACTER, not a blob pile:
+        // the old flat 1.35 rad lie buried the branches, the crown and
+        // the club under the body ("a loose pile of red blobs" — the
+        // TIDEFALL gate). Tilt less (the shoulder branches + head crown
+        // stay up, pointing out of the pile), raise the club arm so the
+        // coral club + glowing tip show above the body, and tilt the head
+        // so the glowing eyes face the camera. The body still reads as
+        // downed — the pose is a lying figure, not a standing one.
+        g.rotation.z = f.facing === 1 ? -1.05 : 1.05;
+        view.hips.position.y = 0.45;
+        view.armR.rotation.z = -1.6;
+        view.head.rotation.z = -0.35;
+      } else {
+        g.rotation.z = f.facing === 1 ? -1.35 : 1.35;
+        view.hips.position.y = 0.35;
+      }
       return;
     }
     if (f.state === 'walk') {

@@ -222,12 +222,18 @@
 
   // Poses for the select screen: the 4 fighters standing in a row, in the
   // same left-to-right order as their cards (REEF / UNDINE / TIDE / STORM).
+  // FIX SET (30 Nov): the fighters are LIFTED (y 0.7) and SCALED to 0.8
+  // (renderFrame, below) so they fit the clear middle band between the
+  // top group and the cards — the old layout hid them entirely behind
+  // the cards. They hover slightly (their shadow lifts with them), which
+  // reads as a display pose on a select screen, not a bug. x nudged to
+  // -3.0/-1.0/1.0/3.0 so each fighter stands above its own card.
   var DEFS = window.EMBER.fighters.DEFS;
   var selectStates = {
-    REEF: { defKey: 'REEF', def: DEFS.REEF, x: -2.7, y: 0, state: 'idle', stateT: 0, facing: 1, walkPhase: 0, flashT: 0 },
-    UNDINE: { defKey: 'UNDINE', def: DEFS.UNDINE, x: -0.9, y: 0, state: 'idle', stateT: 0, facing: 1, walkPhase: 0, flashT: 0 },
-    TIDE: { defKey: 'TIDE', def: DEFS.TIDE, x: 0.9, y: 0, state: 'idle', stateT: 0, facing: 1, walkPhase: 0, flashT: 0 },
-    STORM: { defKey: 'STORM', def: DEFS.STORM, x: 2.7, y: 0, state: 'idle', stateT: 0, facing: 1, walkPhase: 0, flashT: 0 },
+    REEF: { defKey: 'REEF', def: DEFS.REEF, x: -3.0, y: 0.7, state: 'idle', stateT: 0, facing: 1, walkPhase: 0, flashT: 0 },
+    UNDINE: { defKey: 'UNDINE', def: DEFS.UNDINE, x: -1.0, y: 0.7, state: 'idle', stateT: 0, facing: 1, walkPhase: 0, flashT: 0 },
+    TIDE: { defKey: 'TIDE', def: DEFS.TIDE, x: 1.0, y: 0.7, state: 'idle', stateT: 0, facing: 1, walkPhase: 0, flashT: 0 },
+    STORM: { defKey: 'STORM', def: DEFS.STORM, x: 3.0, y: 0.7, state: 'idle', stateT: 0, facing: 1, walkPhase: 0, flashT: 0 },
   };
 
   // the stage the next match starts on (select screen pick, or the URL param)
@@ -361,6 +367,11 @@
         // + a mid-expansion shockwave at the parry point, so the defensive
         // read is unmissable at 256px. Only P1's parry counts (the lab
         // player's read, not the dummy's).
+        // FIX SET (30 Nov): the number is 36px (not 48px) and sits ABOVE
+        // the fighters (y -70, not -30) — the 48px number sat ON the
+        // fighters and crowded the sprites. The text is shortened to
+        // 'PERFECT PARRY!' — the +20/+30 already reads in the 'PUNISH'
+        // callout, and a 28-char number spans the whole screen.
         if (e.fighter === p1Def) training.parriedAt = simFrames;
         R.spawnSpark(fx, e.x, e.y + 0.3, 0.3, true);
         R.spawnSpark(fx, e.x - 0.3, e.y + 0.6, 0.3, false);
@@ -368,7 +379,7 @@
         fx.shock.position.x = e.x;
         fx.shock.visible = true; fx.shockLife = 11;
         var psp = R.toScreen(view.camera, e.x, e.y, 0);
-        UI.damageNumber(hud, psp.x - 160, psp.y - 30, e.text, '#ffd23e', 48);
+        UI.damageNumber(hud, psp.x - 180, psp.y - 70, 'PERFECT PARRY!', '#ffd23e', 36);
         SND.parry();
       } else if (e.type === 'guardbreak') {
         logEvent('guardbreak', e.text);
@@ -380,14 +391,19 @@
         // counts (the lab player breaking the dummy's guard is the punish
         // fantasy; the dummy breaking P1's guard is the player getting
         // opened up).
+        // FIX SET (30 Nov): NO middle "GUARD BREAK!" damage number — the
+        // callout at the top already says GUARD BREAK!, so the middle
+        // number was a DUPLICATE sitting on the fighters (the "UI crowds
+        // the sprites" ding). The sparks + shockwave carry the moment;
+        // the text is carried once, by the callout. (The parry keeps its
+        // "PERFECT PARRY!" number — that one is NOT duplicated by a
+        // callout.)
         if (e.fighter === p2Def) training.guardBrokenAt = simFrames;
         R.spawnSpark(fx, e.x, e.y + 0.3, 0.3, true);
         R.spawnSpark(fx, e.x - 0.3, e.y + 0.6, 0.3, false);
         R.spawnSpark(fx, e.x + 0.3, e.y - 0.2, 0.3, false);
         fx.shock.position.x = e.x;
         fx.shock.visible = true; fx.shockLife = 11;
-        var gsp = R.toScreen(view.camera, e.x, e.y, 0);
-        UI.damageNumber(hud, gsp.x - 160, gsp.y - 30, 'GUARD BREAK!', '#ffd23e', 48);
         SND.hit(true);
       } else if (e.type === 'landed') {
         // v8 training: a move LANDED — advance the trial checklist + the
@@ -511,6 +527,16 @@
 
   function renderFrame() {
     frame++;
+    // FIX SET (30 Nov): on the select screen the fighters are scaled to
+    // 0.8 so they fit the clear middle band between the top group and the
+    // cards (their lift is in selectStates). The scale is set every frame
+    // (idempotent) so no mode transition can leave a fighter scaled in a
+    // fight or a full-size fighter on the select screen.
+    var selScale = (mode === 'select') ? 0.8 : 1;
+    views.REEF.root.scale.setScalar(selScale);
+    views.UNDINE.root.scale.setScalar(selScale);
+    views.TIDE.root.scale.setScalar(selScale);
+    views.STORM.root.scale.setScalar(selScale);
     if (mode === 'select') {
       R.pose(views.REEF, selectStates.REEF, frame);
       R.pose(views.UNDINE, selectStates.UNDINE, frame);

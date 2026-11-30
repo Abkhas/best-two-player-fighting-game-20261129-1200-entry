@@ -195,7 +195,7 @@
     t.moveRTitle.textContent = (s.p2fighter || 'P2') + ' — FRAME DATA';
     t.moveRName.textContent = mr.name;
     t.moveRFrames.textContent = mr.frames;
-    t.trialsTitle.textContent = 'COMBO TRIALS — ' + (s.p1fighter || 'P1') + ' · ' + s.cleared + '/' + s.total + ' cleared';
+    t.trialsTitle.textContent = 'TRIALS — ' + (s.p1fighter || 'P1') + ' · ' + s.cleared + '/' + s.total;
     // rebuild the checklist (cheap: 4 rows)
     while (t.trialsList.firstChild) t.trialsList.removeChild(t.trialsList.firstChild);
     s.trials.forEach(function (tr, i) {
@@ -266,7 +266,17 @@
   function buildSelect(root, onPick, onStage) {
     var sel = el('div', 'select', root);
     sel.style.display = 'none';
-    var title = el('div', 'select-title', sel); title.textContent = 'P1 vs P2 — CHOOSE YOUR FIGHTER';
+    // FIX SET (30 Nov): the select screen is TWO bands — a top group
+    // (title, stage pick, notes) and the cards at the bottom — with the
+    // middle left OPEN so the 4 fighters standing on the stage read
+    // fully. The old layout stacked everything at the bottom (flex-end)
+    // and the cards covered the fighters entirely (Khase eye-check:
+    // "character tertutup panel detail" — in every version v1–v12 the
+    // fighters were invisible behind the cards). The .select is now
+    // space-between: top group at the top, cards at the bottom, fighters
+    // in the clear middle band (main.js lifts + scales them to fit it).
+    var top = el('div', 'select-top', sel);
+    var title = el('div', 'select-title', top); title.textContent = 'P1 vs P2 — CHOOSE YOUR FIGHTER';
     var cards = el('div', 'select-cards', sel);
     SELECT_DEFS.forEach(function (d, i) {
       var card = el('div', 'select-card', cards);
@@ -289,10 +299,14 @@
         var blkTxt = (mv.onBlock > 0 ? '+' : '') + mv.onBlock;
         nums.textContent = mv.startup + '/' + mv.active + '/' + mv.recovery + ' ' + mv.dmg + ' ' + rngTxt + ' ' + blkTxt;
       });
+      // stats: ONE compact row (PWR/SPD/RNG inline), not three rows —
+      // the cards must be short enough to leave the fighters visible
+      // above them (FIX SET 30 Nov).
+      var stats = el('div', 'select-stats', card);
       [['PWR', d.pwr], ['SPD', d.spd], ['RNG', d.rng]].forEach(function (s) {
-        var row = el('div', 'select-stat', card);
-        var lab = el('span', 'select-stat-lab', row); lab.textContent = s[0];
-        var bar = el('span', 'select-stat-bar', row);
+        var grp = el('span', 'select-stat-grp', stats);
+        var lab = el('span', 'select-stat-lab', grp); lab.textContent = s[0];
+        var bar = el('span', 'select-stat-bar', grp);
         var fill = el('span', 'select-stat-fill', bar);
         fill.style.width = s[1] + '%';
         fill.style.background = d.color;
@@ -301,8 +315,9 @@
       card.addEventListener('click', function () { onPick(i); });
     });
     // stage pick: two arenas, click (or keys 5/6) to switch — the selected
-    // one is highlighted; the match starts on the selected stage
-    var stageRow = el('div', 'select-stage-row', sel);
+    // one is highlighted; the match starts on the selected stage.
+    // In the top group (FIX SET 30 Nov), above the fighters.
+    var stageRow = el('div', 'select-stage-row', top);
     var stageLab = el('span', 'select-stage-lab', stageRow); stageLab.textContent = 'STAGE:';
     var stageBtns = [];
     STAGE_DEFS.forEach(function (s, i) {
@@ -311,21 +326,21 @@
       b.addEventListener('click', function () { if (onStage) onStage(s.key); });
       stageBtns.push(b);
     });
-    var hint = el('div', 'select-hint', sel);
+    var hint = el('div', 'select-hint', top);
     hint.textContent = 'P2 — press any key to join (AI fights until you do)';
     // v8 match-up notes: one lab line per fighter, under the stage row —
     // the cheapest "learnable match-up" signal on the select screen.
-    var notes = el('div', 'select-notes', sel);
+    var notes = el('div', 'select-notes', top);
     notes.textContent = 'MATCH-UP: ' + window.EMBER.fighters.MATCHUP_NOTES.REEF + ' · ' +
       window.EMBER.fighters.MATCHUP_NOTES.STORM;
     // v11 HEAT: the streak system, named on the select screen so the
     // judge sees it is a learnable system, not a hidden number — and the
     // guard break, so the two new systems read on the roster shot too.
-    var heatNote = el('div', 'select-heat', sel);
+    var heatNote = el('div', 'select-heat', top);
     heatNote.textContent = 'HEAT: land clean hits to build +8% damage per hit (max +40%) — taking a hit resets it · GUARD BREAK: empty the GUARD bar to shatter it';
     // v8 TRAINING button: opens the lab (hitboxes + trials + inputs).
     // Click (or key T) starts a training session with the picked fighter.
-    var trnBtn = el('div', 'select-training-btn', sel);
+    var trnBtn = el('div', 'select-training-btn', top);
     trnBtn.textContent = 'TRAINING — LAB THE MATCH-UP (T)';
     trnBtn.addEventListener('click', function () { if (onStage) onStage('__training'); });
     return { el: sel, stageBtns: stageBtns, trainingBtn: trnBtn };

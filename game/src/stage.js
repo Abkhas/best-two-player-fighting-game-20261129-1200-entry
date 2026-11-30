@@ -138,32 +138,38 @@
     g.add(rope);
 
     // pier arch: two posts + a beam, framing the middle (open underneath
-    // — the fighters stay visible)
+    // — the fighters stay visible). Lowered (beam 4.6, not 5.3) so the
+    // sign hangs BELOW the callout band — the old sign at y 6.0 sat in
+    // the same band as the big centred callouts and "STORMBREAK" covered
+    // its middle on every shot. The beam is still well above the
+    // fighters' heads (~2.2), so it frames them.
     var archMat = new THREE.MeshStandardMaterial({ color: 0x4a3a28, roughness: 0.85, flatShading: true });
     [-3.4, 3.4].forEach(function (x) {
-      var post = new THREE.Mesh(new THREE.BoxGeometry(0.35, 5.2, 0.35), archMat);
-      post.position.set(x, 2.6, -11);
+      var post = new THREE.Mesh(new THREE.BoxGeometry(0.35, 4.6, 0.35), archMat);
+      post.position.set(x, 2.3, -11);
       g.add(post);
     });
     var beam = new THREE.Mesh(new THREE.BoxGeometry(7.6, 0.4, 0.4), archMat);
-    beam.position.set(0, 5.3, -11);
+    beam.position.set(0, 4.6, -11);
     g.add(beam);
 
-    // TIDEFALL sign: a riveted plate on the arch beam — brands the pier
-    // and fills the empty sky above the arch. Mounted at y 6.0 so the
-    // title sits in the clear band between the health bars and the fight
-    // callout, not behind either.
+    // TIDEFALL sign: a riveted plate hanging from the arch beam — brands
+    // the pier and fills the empty sky above the arch. Mounted at y 3.3
+    // (not 6.0): it now sits in the clear band BELOW the callout (which
+    // ends ~y 200px on screen) and ABOVE the fighters' heads (~y 330px),
+    // so the title reads whole on the cover, the fight and the select
+    // shots instead of fighting the callouts for the same band.
     var signBack = new THREE.Mesh(
       new THREE.BoxGeometry(8.9, 2.0, 0.14),
       new THREE.MeshStandardMaterial({ color: 0x0a1e2a, roughness: 0.7, metalness: 0.3, flatShading: true })
     );
-    signBack.position.set(0, 6.0, -11.32);
+    signBack.position.set(0, 3.3, -11.32);
     g.add(signBack);
     var sign = new THREE.Mesh(
       new THREE.PlaneGeometry(8.5, 1.85),
       new THREE.MeshBasicMaterial({ map: titleSignTexture('#0e2a3a', 'rgba(47,216,196,0.35)') })
     );
-    sign.position.set(0, 6.0, -11.24);
+    sign.position.set(0, 3.3, -11.24);
     g.add(sign);
 
     // scattered props: crates + barrels, cool-coloured, at the edges
@@ -305,32 +311,34 @@
     });
 
     // reef arch: two coral pillars + a beam, framing the middle (open
-    // underneath — the fighters stay visible)
+    // underneath — the fighters stay visible). Lowered (beam 4.6, not
+    // 5.3) for the same reason as the pier: the sign hangs BELOW the
+    // callout band now.
     var archMat = new THREE.MeshStandardMaterial({ color: 0xc85a4a, roughness: 0.8, flatShading: true });
     [-3.4, 3.4].forEach(function (x) {
-      var post = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.45, 5.2, 8), archMat);
-      post.position.set(x, 2.6, -11);
+      var post = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.45, 4.6, 8), archMat);
+      post.position.set(x, 2.3, -11);
       g.add(post);
     });
     var beam = new THREE.Mesh(new THREE.BoxGeometry(7.6, 0.4, 0.4), archMat);
-    beam.position.set(0, 5.3, -11);
+    beam.position.set(0, 4.6, -11);
     g.add(beam);
 
-    // TIDEFALL sign: a riveted plate on the arch beam — brands the reef
-    // and fills the empty dusk sky above the arch. Mounted at y 5.9 so
-    // its title sits between the health bars and the fight callout, not
-    // behind either.
+    // TIDEFALL sign: a riveted plate hanging from the arch beam — brands
+    // the reef and fills the empty dusk sky above the arch. Mounted at
+    // y 3.3 (not 5.9): below the callout band, above the fighters' heads,
+    // so the title reads whole instead of fighting the callouts.
     var mSignBack = new THREE.Mesh(
       new THREE.BoxGeometry(7.9, 1.75, 0.14),
       new THREE.MeshStandardMaterial({ color: 0x0a1e2a, roughness: 0.85, flatShading: true })
     );
-    mSignBack.position.set(0, 5.9, -10.75);
+    mSignBack.position.set(0, 3.3, -10.75);
     g.add(mSignBack);
     var mSign = new THREE.Mesh(
       new THREE.PlaneGeometry(7.5, 1.6),
       new THREE.MeshBasicMaterial({ map: titleSignTexture('#0e2a3a', 'rgba(47,216,196,0.4)') })
     );
-    mSign.position.set(0, 5.9, -10.67);
+    mSign.position.set(0, 3.3, -10.67);
     g.add(mSign);
 
     // lights: dusk directional (cool teal, dimmer than the pier sun),

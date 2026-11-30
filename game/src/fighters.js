@@ -275,7 +275,11 @@
   // is a triangle. Deep navy + seafoam.
   function buildTide() {
     var tex = U.tideTexture(47);
-    var navy = mat(tex, { roughness: 0.7, metalness: 0.05 });
+    // FIX SET (30 Nov): a subtle blue emissive on the robe so TIDE reads
+    // against the dark sign plate on the select screen — her deep navy
+    // vanished into it. The robe is still navy; it just lifts out of the
+    // dark now.
+    var navy = mat(tex, { roughness: 0.7, metalness: 0.05, emissive: 0x0e2a4a, ei: 0.7 });
     var navyDark = mat(tex, { roughness: 0.75, metalness: 0.05 });
     navyDark.color = new THREE.Color(0x2a4a72);
     var foam = mat(null, { roughness: 0.5, metalness: 0.05, emissive: 0x7fd4ff, ei: 0.9 });
@@ -388,8 +392,10 @@
     var legL = leg(-1), legR = leg(1);
 
     // torso: a sleek cone, narrow at the waist, broad at the chest — a
-    // bird's body, not a box
-    var torso = outline(new THREE.Mesh(new THREE.ConeGeometry(0.42, 1.0, 12), slate), 1.05);
+    // bird's body, not a box. The outline is a touch thicker here (1.08,
+    // not 1.05) so STORM separates from the teal floor — the TIDEFALL
+    // gate read her as sinking into it.
+    var torso = outline(new THREE.Mesh(new THREE.ConeGeometry(0.42, 1.0, 12), slate), 1.08);
     torso.rotation.x = Math.PI; torso.position.y = 0.5; hips.add(torso);
     var belt = outline(new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.06, 6, 16), iron), 1.06);
     belt.rotation.x = Math.PI / 2; belt.position.y = 0.08; hips.add(belt);
@@ -403,7 +409,7 @@
     var wings = new THREE.Group(); hips.add(wings);
     function wing(side) {
       var w = new THREE.Group(); w.position.set(-0.1, 0.85, side * 0.3); wings.add(w);
-      var plane = outline(new THREE.Mesh(new THREE.ConeGeometry(0.55, 1.5, 4), slateDark), 1.05);
+      var plane = outline(new THREE.Mesh(new THREE.ConeGeometry(0.55, 1.5, 4), slateDark), 1.08);
       plane.scale.set(1, 1, 0.18); plane.rotation.z = -0.9; plane.position.set(-0.5, 0.35, 0); w.add(plane);
       var tip = outline(new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.5, 4), bolt), 1.1);
       tip.scale.set(1, 1, 0.3); tip.rotation.z = -0.9; tip.position.set(-1.1, 0.75, 0); w.add(tip);

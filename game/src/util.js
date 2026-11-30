@@ -164,21 +164,25 @@
     }, seed);
   }
 
-  // Tidepool pier floor: weathered wood planks, cool grey-brown + grain.
-  // A wave-battered pier, not a foundry floor.
+  // Tidepool pier floor: weathered wood planks, DARK warm brown + grain.
+  // A wave-battered pier, not a foundry floor. The planks are dark and
+  // warm on purpose: STORM (blue-violet) must pop against the floor, not
+  // sink into it — the old mid grey-brown planks were too close in value
+  // to her slate, and the cool light made the floor read teal ("the cooler
+  // palette gives the fighters less separation" — the TIDEFALL gate).
   function pierTexture(seed) {
     return makeTexture(512, 512, function (ctx, w, h, rng) {
-      ctx.fillStyle = '#6a5a48'; ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = '#3a2a1c'; ctx.fillRect(0, 0, w, h);
       var plank = 64;
       for (var row = 0; row < h / plank; row++) {
         var off = (row % 2) * plank;
         for (var col = -1; col < w / plank + 1; col++) {
           var shade = 0.85 + rng() * 0.3;
-          ctx.fillStyle = 'rgb(' + Math.floor(118 * shade) + ',' + Math.floor(100 * shade) + ',' + Math.floor(80 * shade) + ')';
+          ctx.fillStyle = 'rgb(' + Math.floor(84 * shade) + ',' + Math.floor(62 * shade) + ',' + Math.floor(40 * shade) + ')';
           ctx.fillRect(col * plank + off + 2, row * plank + 2, plank - 4, plank - 4);
           // grain lines
           for (var g = 0; g < 5; g++) {
-            ctx.strokeStyle = 'rgba(40,30,20,0.4)';
+            ctx.strokeStyle = 'rgba(20,12,6,0.5)';
             ctx.lineWidth = 1 + rng() * 1.5;
             var gy = row * plank + 6 + rng() * (plank - 12);
             ctx.beginPath(); ctx.moveTo(col * plank + off + 4, gy);
@@ -186,12 +190,12 @@
           }
           // salt stains: pale patches where the tide dried
           if (rng() < 0.3) {
-            ctx.fillStyle = 'rgba(220,235,240,0.12)';
+            ctx.fillStyle = 'rgba(220,235,240,0.10)';
             ctx.fillRect(col * plank + off + 6, row * plank + 6, plank - 12, plank - 12);
           }
         }
       }
-      ctx.strokeStyle = 'rgba(30,22,14,0.6)'; ctx.lineWidth = 3;
+      ctx.strokeStyle = 'rgba(18,12,6,0.7)'; ctx.lineWidth = 3;
       for (var i = 0; i < h / plank + 1; i++) {
         ctx.beginPath(); ctx.moveTo(0, i * plank); ctx.lineTo(w, i * plank); ctx.stroke();
       }
@@ -263,24 +267,50 @@
     return tex;
   }
 
-  // Splash burst sprite (foam-white core, aqua rays) — the water-hit burst,
-  // replacing the amber spark sprite for fx.
+  // Water splash sprite (aqua droplets + foam + ripples) — the water-hit
+  // burst. The old version was 8 white rays + a white core, which rendered
+  // as blown-out white star flashes under additive blending ("white generic
+  // sparks over a water theme" — the TIDEFALL gate). This one is WATER:
+  // no white core, no rays — a soft aqua foam blob, a crown of aqua/teal
+  // droplets arcing upward, and two thin ripple rings. Under additive
+  // blending it glows aqua/teal, never white.
   function splashTexture() {
     return makeTexture(128, 128, function (ctx, w, h) {
       ctx.clearRect(0, 0, w, h);
-      var cx = 64, cy = 64;
-      ctx.strokeStyle = 'rgba(200,240,255,0.95)'; ctx.lineWidth = 5; ctx.lineCap = 'round';
-      for (var i = 0; i < 8; i++) {
-        var a = (i / 8) * Math.PI * 2 + 0.2;
-        ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * 12, cy + Math.sin(a) * 12);
-        ctx.lineTo(cx + Math.cos(a) * 58, cy + Math.sin(a) * 58); ctx.stroke();
-      }
+      var cx = 64, cy = 74;
+      // ripple rings: thin aqua circles, the water's surface
+      ctx.strokeStyle = 'rgba(127,216,196,0.85)'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(cx, cy, 52, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = 'rgba(47,184,168,0.6)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(cx, cy, 40, 0, Math.PI * 2); ctx.stroke();
+      // splash crown: droplets arcing upward, aqua/teal, biggest in the
+      // middle, smaller at the edges — the shape of a water splash
+      var drops = [
+        [0, -46, 9], [-14, -40, 7], [14, -40, 7], [-26, -28, 6], [26, -28, 6],
+        [-36, -12, 5], [36, -12, 5], [-8, -52, 6], [8, -52, 6], [0, -30, 7],
+      ];
+      drops.forEach(function (d, i) {
+        var dx = cx + d[0], dy = cy + d[1], dr = d[2];
+        var col = i % 2 ? '47,184,168' : '127,216,196';
+        var dg = ctx.createRadialGradient(dx, dy, 0, dx, dy, dr);
+        dg.addColorStop(0, 'rgba(' + col + ',0.95)');
+        dg.addColorStop(1, 'rgba(' + col + ',0)');
+        ctx.fillStyle = dg;
+        ctx.beginPath(); ctx.arc(dx, dy, dr, 0, Math.PI * 2); ctx.fill();
+      });
+      // foam blob: soft aqua-white centre, NOT pure white — a pale foam
+      // core that fades to transparent aqua at the edge
       var g = ctx.createRadialGradient(cx, cy, 0, cx, cy, 30);
-      g.addColorStop(0, 'rgba(255,255,255,1)');
-      g.addColorStop(0.4, 'rgba(127,216,196,0.9)');
+      g.addColorStop(0, 'rgba(200,242,255,0.95)');
+      g.addColorStop(0.45, 'rgba(127,216,196,0.85)');
       g.addColorStop(1, 'rgba(47,184,168,0)');
       ctx.fillStyle = g;
       ctx.beginPath(); ctx.arc(cx, cy, 30, 0, Math.PI * 2); ctx.fill();
+      // foam flecks: tiny pale dots inside the blob, the splash's spray
+      ctx.fillStyle = 'rgba(220,250,255,0.9)';
+      [[-12, -8, 3], [10, -12, 2.5], [4, 6, 3], [-4, 12, 2], [14, 4, 2]].forEach(function (f) {
+        ctx.beginPath(); ctx.arc(cx + f[0], cy + f[1], f[2], 0, Math.PI * 2); ctx.fill();
+      });
     }, 5);
   }
 
